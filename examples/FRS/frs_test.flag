@@ -12,17 +12,29 @@
   (testing "dir reader"
     (is (> (count (scan-directories)) 4))))
 
-(deftest  test-sex
-  (testing "see if gender converter works"
-    (is (= (get-sex-from-string "M") :male))
-    (is (= (get-sex-from-string "F") :female))
-    (is (= (get-sex-from-string "m") :male))
-    (is (= (get-sex-from-string "f") :female))
-    (is (= (get-sex-from-string "MALE") :male))
-    (is (= (get-sex-from-string "FEMALE") :female))
-    (is (= (get-sex-from-string "") nil))
-    (is (= (get-sex-from-string "ZZ") nil))
-    (is (= (get-sex-from-string nil) nil))))
+(deftest test-sex
+  (testing "male and female"
+    (is (= (gender-from-string "M") :male))
+    (is (= (gender-from-string "F") :female))
+    (is (= (gender-from-string "m") :male))
+    (is (= (gender-from-string "f") :female))
+    (is (= (gender-from-string "MALE") :male))
+    (is (= (gender-from-string "FEMALE") :female))
+    (is (= (get-sex-from-string "M") :male)))
+  (testing "non-binary"
+    (is (= (gender-from-string "N") :non-binary))
+    (is (= (gender-from-string "n") :non-binary))
+    (is (= (gender-from-string "NB") :non-binary))
+    (is (= (gender-from-string "non-binary") :non-binary))
+    (is (= (gender-from-string "Non Binary") :non-binary))
+    (is (= (gender-from-string "BINARY") :non-binary))
+    (is (= (gender-from-string "*N") :non-binary)))
+  (testing "none and nil"
+    (is (= (gender-from-string "") :none))
+    (is (= (gender-from-string "ZZ") :none))
+    (is (= (gender-from-string "X") :none))
+    (is (= (gender-from-string "unknown") :none))
+    (is (= (gender-from-string nil) nil))))
 
 (deftest test-athlete-from-row
   (testing "test athlete from row"
@@ -111,6 +123,135 @@
       (is (= 50 (:points-scored stephanie)))
       (is (= 1 (:overall-rank stephanie))))))
 
+(defn scored-by-name [scored name]
+  (first (filter #(= name (:name %)) scored)))
+
+(deftest test-gender-fields-and-scoring
+  (let [header {:race-name "MIXED RACE" :race-points 100 :date 1}
+        athletes [{:name "FAST MAN" :sex :male}
+                  {:name "NB RACER" :sex :non-binary}
+                  {:name "FAST WOMAN" :sex :female}
+                  {:name "SLOW MAN" :sex :male}
+                  {:name "UNKNOWN" :sex :none}]
+        race (distinct-separate header athletes)]
+    (testing "fields split by gender; :all keeps finish order including :none"
+      (is (= ["FAST MAN" "SLOW MAN"] (map :name (:male race))))
+      (is (= ["FAST WOMAN"] (map :name (:female race))))
+      (is (= ["NB RACER"] (map :name (:non-binary race))))
+      (is (= ["FAST MAN" "NB RACER" "FAST WOMAN" "SLOW MAN" "UNKNOWN"]
+             (map :name (:all race))))
+      (is (= [] (:non-binary (distinct-separate header [{:name "ONLY MAN" :sex :male}])))))
+    (testing "non-binary field gives first-place points to the first NB athlete"
+      (let [scored (add-scores-and-rank (:non-binary race) header)
+            nb (scored-by-name scored "NB RACER")]
+        (is (= 1 (count scored)))
+        (is (= 100 (:points-scored nb)))
+        (is (= 1 (:overall-rank nb)))))
+    (testing "male and female fields ignore other genders"
+      (let [male (add-scores-and-rank (:male race) header)
+            female (add-scores-and-rank (:female race) header)]
+        (is (= 100 (:points-scored (scored-by-name male "FAST MAN"))))
+        (is (= 1 (:overall-rank (scored-by-name male "FAST MAN"))))
+        (is (= 500/6 (:points-scored (scored-by-name male "SLOW MAN"))))
+        (is (= 2 (:overall-rank (scored-by-name male "SLOW MAN"))))
+        (is (= 100 (:points-scored (scored-by-name female "FAST WOMAN"))))
+        (is (= 1 (:overall-rank (scored-by-name female "FAST WOMAN"))))))
+    (testing "all field scores every gender together in finish order"
+      (let [scored (add-scores-and-rank (:all race) header)]
+        (is (= 100 (:points-scored (scored-by-name scored "FAST MAN"))))
+        (is (= 1 (:overall-rank (scored-by-name scored "FAST MAN"))))
+        (is (= 500/6 (:points-scored (scored-by-name scored "NB RACER"))))
+        (is (= 2 (:overall-rank (scored-by-name scored "NB RACER"))))
+        (is (= 500/7 (:points-scored (scored-by-name scored "FAST WOMAN"))))
+        (is (= 3 (:overall-rank (scored-by-name scored "FAST WOMAN"))))
+        (is (= 500/8 (:points-scored (scored-by-name scored "SLOW MAN"))))
+        (is (= 4 (:overall-rank (scored-by-name scored "SLOW MAN"))))
+        (is (= 500/9 (:points-scored (scored-by-name scored "UNKNOWN"))))
+        (is (= 5 (:overall-rank (scored-by-name scored "UNKNOWN"))))))))
+
+(deftest test-overall-sheet-non-binary-and-all
+  (let [header {:race-name "MIXED RACE" :race-points 150 :date 1}
+        race (distinct-separate header
+                                [{:name "A" :sex :male}
+                                 {:name "B" :sex :non-binary}
+                                 {:name "C" :sex :female}])
+        sheet (compute-overall-result-sheet-from-races [race] :all)
+        event-pts (fn [field name]
+                    (:points-scored
+                     (first (:events (scored-by-name (field sheet) name)))))
+        event-rank (fn [field name]
+                     (:overall-rank
+                      (first (:events (scored-by-name (field sheet) name)))))]
+    (testing "each gender field awards its own first place"
+      (is (= 150 (event-pts :male "A")))
+      (is (= 1 (event-rank :male "A")))
+      (is (= 150 (event-pts :non-binary "B")))
+      (is (= 1 (event-rank :non-binary "B")))
+      (is (= 150 (event-pts :female "C")))
+      (is (= 1 (event-rank :female "C"))))
+    (testing "all field ranks across genders"
+      (is (= 150 (event-pts :all "A")))
+      (is (= 1 (event-rank :all "A")))
+      (is (= 125 (event-pts :all "B")))
+      (is (= 2 (event-rank :all "B")))
+      (is (= 750/7 (event-pts :all "C")))
+      (is (= 3 (event-rank :all "C"))))
+    (testing "non-binary sheet does not include other genders"
+      (is (= ["B"] (map :name (:non-binary sheet))))
+      (is (= ["A" "B" "C"] (map :name (:all sheet)))))))
+
+(deftest test-sheet-filename
+  (testing "gender and age fragments match content/ names"
+    (is (= "content/non-binary-all-all.html" (sheet-filename :non-binary nil :all)))
+    (is (= "content/all-all-all.html" (sheet-filename :all nil :all)))
+    (is (= "content/male-20-29-us-only.html" (sheet-filename :male [20 29] :us-only)))
+    (is (= "content/female-0-19-cup-championship.html"
+           (sheet-filename :female [0 19] :cup-championship)))))
+
+(deftest test-gender-tab-labels
+  (testing "index dropdown labels"
+    (is (= "Male" (gender-tab-label :male)))
+    (is (= "Female" (gender-tab-label :female)))
+    (is (= "Non-binary" (gender-tab-label :non-binary)))
+    (is (= "All" (gender-tab-label :all)))
+    (is (= "Under 20" (age-tab-label [0 19])))
+    (is (= "20–29" (age-tab-label [20 29])))
+    (is (= "All" (age-tab-label nil)))))
+
+(deftest test-index-includes-new-genders
+  (testing "index.html sex tab lists non-binary and all"
+    (let [html (index-page-html)]
+      (is (str/includes? html "value=\"male\""))
+      (is (str/includes? html "value=\"female\""))
+      (is (str/includes? html "value=\"non-binary\""))
+      (is (str/includes? html "Non-binary"))
+      (is (str/includes? html "value=\"all\""))
+      (is (str/includes? html ">All</option>"))
+      (is (str/includes? html "value=\"us-only\""))
+      (is (str/includes? html "value=\"cup-championship\"")))))
+
+(deftest test-csv-rows-split-into-gender-fields
+  (testing "N and unmatched sex strings land in non-binary / all, not male or female"
+    (let [rows [["MIXED"]
+                ["2026-1-1"]
+                [""]
+                ["50"]
+                ["1" "MAN" "30" "M"]
+                ["2" "ENBY" "28" "N"]
+                ["3" "WOMAN" "31" "F"]
+                ["4" "OTHER" "40" "X"]]
+          race (get-race-from-csv-strings rows (fn [_] true) "mixed.csv")]
+      (is (= ["MAN"] (map :name (:male race))))
+      (is (= ["WOMAN"] (map :name (:female race))))
+      (is (= ["ENBY"] (map :name (:non-binary race))))
+      (is (= :none (:sex (first (filter #(= "OTHER" (:name %)) (:all race))))))
+      (is (= ["MAN" "ENBY" "WOMAN" "OTHER"] (map :name (:all race))))
+      (let [all-scored (add-scores-and-rank (:all race) (:header race))
+            nb-scored (add-scores-and-rank (:non-binary race) (:header race))]
+        (is (= 50 (:points-scored (scored-by-name all-scored "MAN"))))
+        (is (= 250/6 (:points-scored (scored-by-name all-scored "ENBY"))))
+        (is (= 50 (:points-scored (scored-by-name nb-scored "ENBY"))))
+        (is (= 1 (:overall-rank (scored-by-name nb-scored "ENBY"))))))))
 
 (def hanleys
   [{:name "DAVID HANLEY" :age 30}
