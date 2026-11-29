@@ -1312,12 +1312,12 @@
     (is (not (nil? (str/index-of mapcat-src "flagrt.MapCat"))))
     (is (not (nil? (str/index-of mapcat-src "x := args[0]"))))
     (is (not (nil? (str/index-of mapcat-src "return rest")))))
-  (let [fn-src (ir/render-ir (lower/fn-to-ir "fn" ["x"] false [] [] (ir/ir-ident "x")))]
+  (let [fn-src (ir/render-ir (lower/fn-to-ir "fn" ["x"] false [] [] [] (ir/ir-ident "x")))]
     (is (not (nil? (str/index-of fn-src "flagrt.NewFunction"))))
     (is (not (nil? (str/index-of fn-src "x := args[0]"))))
     (is (not (nil? (str/index-of fn-src "fn expects exactly 1 arguments"))))
     (is (not (nil? (str/index-of fn-src "return x")))))
-  (let [rest-src (ir/render-ir (lower/fn-to-ir "fn" ["_"] true [] [] (ir/ir-ident "xs")))]
+  (let [rest-src (ir/render-ir (lower/fn-to-ir "fn" ["_"] true [] [] [] (ir/ir-ident "xs")))]
     (is (not (nil? (str/index-of rest-src "fn expects at least 1 arguments"))))
     (is (not (nil? (str/index-of rest-src "_ = args[0]"))))
     (is (not (nil? (str/index-of rest-src "return xs")))))
@@ -1326,13 +1326,13 @@
   (is (= "var x = flagrt.NewLong(1)\n"
          (ir/render-ir-stmt (lower/def-to-ir "x" (ir/rt-call "NewLong" [(ir/ir-int 1)])) "")))
   (let [defn-src (ir/render-ir-stmts (lower/defn-to-ir "foo_arity_1" "foo_variadic" "foo"
-                                                      ["x"] false [] [] (ir/ir-ident "x"))
+                                                      ["x"] false [] [] [] (ir/ir-ident "x"))
                                     "")]
     (is (not (nil? (str/index-of defn-src "func foo_arity_1(x flagrt.Value) flagrt.Value"))))
     (is (not (nil? (str/index-of defn-src "func foo_variadic(args ...flagrt.Value)"))))
     (is (not (nil? (str/index-of defn-src "return foo_arity_1(args[0])")))))
   (let [rest-defn (ir/render-ir-stmts (lower/defn-to-ir "ignored" "foo_variadic" "foo"
-                                                       ["x"] true [] [] (ir/ir-ident "x"))
+                                                       ["x"] true [] [] [] (ir/ir-ident "x"))
                                      "")]
     (is (not (nil? (str/index-of rest-defn "foo expects at least 1 arguments"))))
     (is (not (nil? (str/index-of rest-defn "x := args[0]"))))))
