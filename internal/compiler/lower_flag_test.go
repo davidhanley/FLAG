@@ -2077,13 +2077,16 @@ func TestFLAGCompileFormIntoConcat(t *testing.T) {
 	if renderIRExpr(irFromGoExpr(got)) != "flagrt.Into(to, from)" {
 		t.Fatalf("into %q", renderIRExpr(irFromGoExpr(got)))
 	}
-	_, err = flagCompileForm(ListExpr{Elements: []Expr{
+	got, err = flagCompileForm(ListExpr{Elements: []Expr{
 		SymbolExpr{Name: "into"},
 		StringExpr{Value: "to"},
 		SymbolExpr{Name: "from"},
 	}}, ctx, map[string]exprKind{"from": exprKindValue})
-	if err == nil {
-		t.Fatal("expected into string error")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if renderIRExpr(irFromGoExpr(got)) != `flagrt.Into(flagrt.NewString("to"), from)` {
+		t.Fatalf("into string %q", renderIRExpr(irFromGoExpr(got)))
 	}
 
 	got, err = flagCompileForm(ListExpr{Elements: []Expr{

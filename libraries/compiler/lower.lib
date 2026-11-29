@@ -3156,16 +3156,13 @@
     (= mode :into)
     (if (not (= 2 (count (stmt-list node))))
       (throw (ex-info "into expects exactly two arguments" {}))
-      (let [target (compile-form-node :form (first node) ctx)]
-        (if (not (= :value (:expr-kind target)))
-          (throw (ex-info "into expects a collection Value as the first argument" {}))
-          (let [from (compile-form-node :form (first (rest node)) (:ctx target))]
-            (if (not (= :value (:expr-kind from)))
-              (throw (ex-info "into expects a collection Value as the second argument" {}))
-              (form-result (concat-stmts (:stmts target) (:stmts from))
-                           (into-to-ir [(:expr target) (:expr from)])
-                           :value
-                           (:ctx from)))))))
+      (let [target (compile-form-node :form (first node) ctx)
+            from (compile-form-node :form (first (rest node)) (:ctx target))]
+        (form-result (concat-stmts (:stmts target) (:stmts from))
+                     (into-to-ir [(wrap-value-arg-ir target true "into expects a collection Value as the first argument")
+                                  (wrap-value-arg-ir from true "into expects a collection Value as the second argument")])
+                     :value
+                     (:ctx from))))
 
     (= mode :concat)
     (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]

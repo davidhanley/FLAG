@@ -30,6 +30,7 @@ var (
 	typeTransientVector = NewKeyword("transient-vector")
 	typeTransientMap    = NewKeyword("transient-map")
 	typeTransientSet    = NewKeyword("transient-set")
+	typeTransientString = NewKeyword("transient-string")
 )
 
 func TypeOf(v Value) Value {

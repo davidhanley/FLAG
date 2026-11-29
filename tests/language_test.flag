@@ -1880,6 +1880,27 @@
     (let [t (transient #{1})]
       (persistent! t)
       (expect-exception (conj! t 2) "persistent")
+      (expect-exception (count t) "persistent")))
+  (testing "string transients append only"
+    (is (= :transient-string (type-of (transient ""))))
+    (is (= "" (persistent! (transient ""))))
+    (is (= "hi" (persistent! (transient "hi"))))
+    (is (= "hello" (persistent! (conj! (transient "he") "llo"))))
+    (is (= "abc" (persistent! (conj! (transient "") "a" "b" "c"))))
+    (is (= 2 (count (transient "é日"))))
+    (let [s "he"
+          t (transient s)]
+      (conj! t "llo")
+      (is (= "he" s))
+      (is (= "hello" (persistent! t))))
+    (is (= "ab" (into "" "ab")))
+    (is (= "prexy" (into "pre" ["x" "y"])))
+    (expect-exception (conj! (transient "") 1) "string")
+    (expect-exception (assoc! (transient "") 0 "x") "map")
+    (expect-exception (pop! (transient "a")) "list")
+    (let [t (transient "x")]
+      (persistent! t)
+      (expect-exception (conj! t "y") "persistent")
       (expect-exception (count t) "persistent"))))
 
 (deftest persistent-vectors
