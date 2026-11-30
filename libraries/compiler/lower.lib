@@ -48,7 +48,7 @@
              emit-flagi seed-prologue-package-refs strip-inlined-prologue
              result-refs-package? compile-inline-modules compile-package-modules
              emitted-var-expr emitted-stmt-prelude emitted-stmt-code
-             emit-go-file compile-program
+             entry-uses-cli-args? emit-imports emit-go-file compile-program
              module-go-ident exported-go-ident def-go-ident bind-module-name
              prelude-go-name? can-rebind-module-name?
              type-hint-to-go-type exported-record-field-name
@@ -4038,12 +4038,17 @@
               item
               (recur (rest remaining)))))))))
 
+(defn entry-uses-cli-args? [entry]
+  (and (not (nil? entry))
+       (or (:has-rest entry) (< 0 (or (:param-count entry) 0)))))
+
 (defn emit-imports [needs-fmt include-main tests entry extra]
   (str "import (\n"
        (if needs-fmt "\t\"fmt\"\n" "")
        (if include-main
          (str "\t\"strings\"\n"
-              (if (or (not (or (nil? tests) (empty? tests))) entry)
+              (if (or (not (or (nil? tests) (empty? tests)))
+                      (entry-uses-cli-args? entry))
                 "\t\"os\"\n"
                 ""))
          "")
@@ -4113,7 +4118,7 @@
 (defn emit-entry-call [entry]
   (if (nil? entry)
     ""
-    (if (or (:has-rest entry) (< 0 (or (:param-count entry) 0)))
+    (if (entry-uses-cli-args? entry)
       (str "\targs := make([]flagrt.Value, 0, len(os.Args)-1)\n"
            "\tfor _, arg := range os.Args[1:] {\n"
            "\t\targs = append(args, flagrt.NewString(arg))\n"
@@ -4124,6 +4129,7 @@
 (defn emit-main [result entry]
   (let [tests (:tests result)]
     (str "func main() {\n"
+         "\tdefer flagrt.ExitOnPanic()\n"
          "\t_ = strings.HasSuffix\n"
          (if (or (nil? tests) (empty? tests))
            (str (emit-main-stmts (:stmts result))

@@ -29,7 +29,9 @@ go run flag-lang/internal/compiler/lowergen
 
 Generators strip `//line` from `*_flag_gen.go` (parse/format would otherwise
 turn those comments into blank lines inside every `for {` trampoline). User
-programs still get `//line` from `CompileProgram`.
+programs still get `//line` from `CompileProgram`. Generated `main` imports
+`os` only for CLI args (`main` with parameters or `& rest`) or test `os.Exit`;
+a zero-arg `(defn main [])` must not import `os` (Go rejects unused imports).
 
 `CompileProgram` (inlined imports) is what the generators run; they do not use
 package-mode emit. Interned constants are prefixed per file (`flag*`,

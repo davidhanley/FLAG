@@ -108,6 +108,36 @@ func TestStacktraceToStringsShowsFLAGThrowSite(t *testing.T) {
 	assertFLAGStackFrame(t, out, "boom.flag", 3)
 }
 
+func TestDivByZeroPrintsFLAGOnlyStack(t *testing.T) {
+	path := writeBoomFlag(t, `(defn foo [n] (/ 20 n))
+(defn bar [] (foo 0))
+(defn main [] (bar))
+`)
+	src, err := CompileProgram(path)
+	if err != nil {
+		t.Fatalf("CompileProgram: %v", err)
+	}
+	if !strings.Contains(string(src), "defer flagrt.ExitOnPanic()") {
+		t.Fatalf("generated main missing ExitOnPanic:\n%s", src)
+	}
+	out, runErr := runGeneratedMain(t, src)
+	if runErr == nil {
+		t.Fatalf("expected panic, got success:\n%s", out)
+	}
+	if !strings.Contains(out, "division by zero") {
+		t.Fatalf("missing panic message:\n%s", out)
+	}
+	if strings.Contains(out, "goroutine ") || strings.Contains(out, "math/big") || strings.Contains(out, ".go:") {
+		t.Fatalf("Go frames leaked:\n%s", out)
+	}
+	if !strings.Contains(out, "foo\t") || !strings.Contains(out, "bar\t") || !strings.Contains(out, "main\t") {
+		t.Fatalf("missing FLAG function names:\n%s", out)
+	}
+	assertFLAGStackFrame(t, out, "boom.flag", 1)
+	assertFLAGStackFrame(t, out, "boom.flag", 2)
+	assertFLAGStackFrame(t, out, "boom.flag", 3)
+}
+
 func TestPanicStackShowsFLAGNthSite(t *testing.T) {
 	path := writeBoomFlag(t, `{:namespace "boom"}
 (defn explode []

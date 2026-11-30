@@ -30,3 +30,6 @@ jobs:
 
       - name: FLAG language tests
         run: go run ./cmd/flag-lang test tests
+
+      - name: FLAG stacktrace paths
+        run: scripts/test-stacktrace.sh
