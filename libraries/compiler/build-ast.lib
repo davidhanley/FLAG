@@ -13,7 +13,7 @@
   [in]
   {:in in :la (atom :none) :last (atom nil)})
 
-(defn peek
+(defn peek-tok
   [p]
   (let [la (deref (:la p))]
     (if (= :none la)
@@ -30,7 +30,7 @@
 
 (defn next-tok
   [p]
-  (let [t (peek p)]
+  (let [t (peek-tok p)]
     (reset! (:la p) :none)
     t))
 
@@ -243,7 +243,7 @@
 
 (defn read-expr
   [p]
-  (let [tok (peek p)]
+  (let [tok (peek-tok p)]
     (if (= :eof tok)
       (let [pos (eof-line-col p)]
         (parse-error (first pos) (first (rest pos)) "unexpected end of input"))
@@ -268,7 +268,7 @@
                           true "missing closing \"}\"")
                 open (next-tok p)]
             (loop [elements []]
-              (let [cur (peek p)]
+              (let [cur (peek-tok p)]
                 (if (= :eof cur)
                   (parse-error (token-line open) (token-col open) missing)
                   (if (= closer (:token cur))
@@ -285,7 +285,7 @@
           (= token "#(")
           (let [open (next-tok p)]
             (loop [elements []]
-              (let [cur (peek p)]
+              (let [cur (peek-tok p)]
                 (if (= :eof cur)
                   (parse-error (token-line open) (token-col open) "missing closing \")\"")
                   (if (= ")" (:token cur))
@@ -402,7 +402,7 @@
     (go
       (try
         (loop [_more true]
-          (let [tok (peek p)]
+          (let [tok (peek-tok p)]
             (if (= :eof tok)
               nil
               (let [form (read-expr p)]
