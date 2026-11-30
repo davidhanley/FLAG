@@ -11,14 +11,22 @@
   (map #(* % base) fractions))
 (comment def get-scores-list (memoize get-scores-list-base))
 
-(defn get-sex-from-string
-  "Given a string describing the athlete's sex, return :male or :female"
-  [sex-string]
-  (some-> sex-string
-          (str/replace "*" "")
-          first
-          Character/toUpperCase
-          {\M :male \F :female}))
+(defn gender-from-string
+  "Parse a gender string to :male, :female, :non-binary, or :none.
+  N or any string containing non/binary (case-insensitive) is :non-binary.
+  Anything else that is not male or female is :none. nil stays nil."
+  [s]
+  (when-not (nil? s)
+    (let [text (-> s (str/replace "*" "") str/upper-case)
+          ch (first text)]
+      (cond
+        (or (str/includes? text "NON") (str/includes? text "BINARY")) :non-binary
+        (= ch \M) :male
+        (= ch \F) :female
+        (= ch \N) :non-binary
+        :else :none))))
+
+(def get-sex-from-string gender-from-string)
 
 (defn safe-parse-int [s]
   (some-> s string/trim long/parse))
@@ -111,13 +119,27 @@
   (map #(assoc %1 :header header :points-scored %2 :overall-rank (inc %3))
        athletes (get-scores-list (:race-points header)) (range)))
 
+(def gender-fields
+  "Scored fields. :all is every athlete in finish order; others are one gender."
+  [:male :female :non-binary :all])
+
+(defn athletes-for-gender
+  "Athletes in finish order for a scored gender field."
+  [athletes gender]
+  (if (= gender :all)
+    athletes
+    (filter #(= gender (:sex %)) athletes)))
+
 (defn distinct-separate
-  "Keep athletes distinct by name and age, separate by gender, and keep race results unscored."
+  "Keep athletes distinct by name and age, separate by gender, and keep race results unscored.
+   :all is the mixed field (every gender, original finish order)."
   [header athletes]
-  (let [{:keys [male female]} (group-by :sex (distinct-athletes athletes))]
-    {:header header
-     :male   male
-     :female female}))
+  (let [distincted (distinct-athletes athletes)]
+    {:header     header
+     :male       (athletes-for-gender distincted :male)
+     :female     (athletes-for-gender distincted :female)
+     :non-binary (athletes-for-gender distincted :non-binary)
+     :all        distincted}))
 
 (defn get-race-from-csv-strings
   """Given a sequence of strings, parse a race from that. The structure of a race is all the athletes who competed.
@@ -325,6 +347,10 @@
     :races-to-count 3
     :display-name "Cup Championship"}})
 
+(def category-fields
+  "Stable category order for sheets and the index dropdown."
+  [:all :us-only :cup-championship])
+
 (defn compute-sex-results
   """Build the athlete result sheet for one sex from race maps.
         Category rules determine foreign filtering, point minimum, and races to count."""
@@ -352,8 +378,10 @@
 
 (defn compute-overall-result-sheet-from-races [races category-key]
   (let [category-rules (get categories category-key)]
-    {:male   (compute-sex-results races :male category-rules)
-     :female (compute-sex-results races :female category-rules)}))
+    {:male       (compute-sex-results races :male category-rules)
+     :female     (compute-sex-results races :female category-rules)
+     :non-binary (compute-sex-results races :non-binary category-rules)
+     :all        (compute-sex-results races :all category-rules)}))
 
 (defn format-points [points]
   (format "%.2f" (double points)))
@@ -400,20 +428,46 @@
      (for [cell (concat event-cells (repeat 10 ""))]
        [:td (or cell "")])]))
 
+(defn age-range-str
+  "Filename fragment for an age range; nil means all ages."
+  [age-range]
+  (if (seq? age-range)
+    (str (first age-range) "-" (second age-range))
+    "all"))
+
+(defn sheet-filename
+  "content/{sex}-{age}-{category}.html"
+  [sex age-range category-key]
+  (str "content/"
+       (str/join "-" [(name sex) (age-range-str age-range) (name category-key)])
+       ".html"))
+
+(defn gender-tab-label [sex]
+  (cond
+    (= sex :male) "Male"
+    (= sex :female) "Female"
+    (= sex :non-binary) "Non-binary"
+    (= sex :all) "All"
+    :else (str/capitalize (name sex))))
+
+(defn age-tab-label [age-range]
+  (if (nil? age-range)
+    "All"
+    (let [lo (first age-range)
+          hi (second age-range)]
+      (if (= lo 0)
+        (str "Under " (inc hi))
+        (str lo "–" hi)))))
+
+(defn html-option [value label]
+  (str "<option value=\"" value "\">" label "</option>"))
+
 (defn print-to-file
   "Writes pre-ranked athletes to an HTML file as a simple table using Hiccup."
   [athletes sex age-range category-key]
-  (let [sex-str (name sex)
-        age-str (if (seq? age-range)
-                  (str (first age-range) "-" (second age-range))
-                  "all")
-        category-str (name category-key)
-
-        base-name (str/join "-" [sex-str age-str category-str])
-        filename (str "content/" base-name ".html")
-
+  (let [filename (sheet-filename sex age-range category-key)
         category-display (:display-name (get categories category-key))
-        title (str (str/capitalize sex-str) " — "
+        title (str (gender-tab-label sex) " — "
                    (if age-range
                      (str "Ages " (first age-range) "–" (second age-range))
                      "All Ages")
@@ -444,6 +498,78 @@
 
 (def age-ranges [[0 19] [20 29] [30 39] [40 49] [50 59] [60 69] [70 79] [80 89] [90 99] [100 200]])
 
+(defn index-page-html
+  "Gender/age/category browser. Sex options come from gender-fields."
+  []
+  (let [sex-opts (str/join "\n      "
+                           (map (fn [sex]
+                                  (html-option (name sex) (gender-tab-label sex)))
+                                gender-fields))
+        age-opts (str/join "\n      "
+                           (cons (html-option "all" "All")
+                                 (map (fn [r]
+                                        (html-option (age-range-str r) (age-tab-label r)))
+                                      age-ranges)))
+        cat-opts (str/join "\n      "
+                           (map (fn [k]
+                                  (html-option (name k) (:display-name (get categories k))))
+                                category-fields))]
+    (str
+     "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n"
+     "<meta charset=\"UTF-8\" />\n"
+     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"/>\n"
+     "<title>Race Results Browser</title>\n"
+     "<style>\n"
+     "body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f8f9fa; min-height: 100vh; }\n"
+     ".container { max-width: 1400px; margin: 0 auto; padding: 1rem; }\n"
+     ".controls { background: white; padding: 1.2rem 1.5rem; border-bottom: 1px solid #ddd; box-shadow: 0 2px 8px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 10; }\n"
+     ".controls label { font-weight: 600; margin-right: 0.8rem; color: #444; }\n"
+     "select { padding: 0.6rem 1rem; font-size: 1rem; border: 1px solid #ccc; border-radius: 6px; background: white; margin-right: 1.5rem; min-width: 140px; }\n"
+     ".content { padding: 1.5rem; background: white; min-height: 70vh; border-radius: 8px; margin-top: 1rem; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }\n"
+     ".loading, .error { padding: 2rem; text-align: center; }\n"
+     ".error { color: #c0392b; font-weight: 500; }\n"
+     "</style>\n</head>\n<body>\n"
+     "<div class=\"container\">\n"
+     "  <div class=\"controls\">\n"
+     "    <label>Sex:</label>\n"
+     "    <select id=\"sex\">\n      " sex-opts "\n    </select>\n"
+     "    <label>Age:</label>\n"
+     "    <select id=\"age\">\n      " age-opts "\n    </select>\n"
+     "    <label>Category:</label>\n"
+     "    <select id=\"category\">\n      " cat-opts "\n    </select>\n"
+     "    <a href='races-considered.html'>Races Considered</a>\n"
+     "  </div>\n"
+     "  <div id=\"content\" class=\"content\">\n"
+     "    <div class=\"loading\">Select filters to load results...</div>\n"
+     "  </div>\n</div>\n"
+     "<script>\n"
+     "document.addEventListener('DOMContentLoaded', () => {\n"
+     "  const sexSel = document.getElementById('sex');\n"
+     "  const ageSel = document.getElementById('age');\n"
+     "  const categorySel = document.getElementById('category');\n"
+     "  const contentDiv = document.getElementById('content');\n"
+     "  [sexSel, ageSel, categorySel].forEach(sel => sel.addEventListener('change', loadResults));\n"
+     "  loadResults();\n"
+     "  function loadResults() {\n"
+     "    const filename = sexSel.value + '-' + ageSel.value + '-' + categorySel.value + '.html';\n"
+     "    contentDiv.innerHTML = '<div class=\"loading\">Loading ' + filename + '...</div>';\n"
+     "    fetch(filename).then(response => {\n"
+     "      if (!response.ok) throw new Error('File not found: ' + filename);\n"
+     "      return response.text();\n"
+     "    }).then(html => { contentDiv.innerHTML = html; }).catch(err => {\n"
+     "      contentDiv.innerHTML = '<div class=\"error\">Could not load ' + filename + '<br><small>' + err + '</small></div>';\n"
+     "    });\n"
+     "  }\n"
+     "});\n"
+     "</script>\n</body>\n</html>\n")))
+
+(defn write-index
+  "Write content/index.html with Male, Female, Non-binary, and All gender tabs."
+  []
+  (with-open [w (io/writer "content/index.html")]
+    (.write w (index-page-html)))
+  (println "Wrote content/index.html"))
+
 (defn filter-ages [athletes [min-age max-age]]
   (filter (fn [athlete]
             (let [age (:age athlete)]
@@ -459,15 +585,17 @@
                         [cat-key (compute-overall-result-sheet-from-races races cat-key)])
                       (keys categories)))]
     (println races)
-    (doseq [sex [:male :female]
-            cat-key (keys categories)]
+    (doseq [sex gender-fields
+            cat-key category-fields]
+      (println "Writing sheets for" (name sex) (name cat-key))
       (let [athletes (get-in results-by-category [cat-key sex])
             sorted (sort-by :total > athletes)]
         (print-to-file (add-row-ranks sorted) sex nil cat-key)
         (dorun
          (map (fn [range]
                 (print-to-file (add-row-ranks (filter-ages sorted range)) sex range cat-key))
-              age-ranges))))))
+              age-ranges))))
+    (write-index)))
 
 (defn main
   [& _args]
