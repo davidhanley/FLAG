@@ -252,7 +252,6 @@
         (is (= 250/6 (:points-scored (scored-by-name all-scored "ENBY"))))
         (is (= 50 (:points-scored (scored-by-name nb-scored "ENBY"))))
         (is (= 1 (:overall-rank (scored-by-name nb-scored "ENBY"))))))))
-
 (def hanleys
   [{:name "DAVID HANLEY" :age 30}
    {:name "DAVID HANLEY" :age 50}
@@ -659,5 +658,4 @@
 (deftest  read-json-race-san-fran-does-not-throw-on-missing-or-nil-name
   (testing "reading 2026-ffa-san-fran.json should not NPE in name translation"
     (is (some? (read-json-race "TowerRunningRaceData/2026-ffa-san-fran.json" (constantly true))))))
-
 

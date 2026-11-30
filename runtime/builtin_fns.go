@@ -266,6 +266,22 @@ func FnFirst(args ...Value) Value {
 	return First(args[0])
 }
 
+// FnPeek implements builtin peek.
+func FnPeek(args ...Value) Value {
+	if len(args) != 1 {
+		panic("peek expects exactly one argument")
+	}
+	return Peek(args[0])
+}
+
+// FnPop implements builtin pop.
+func FnPop(args ...Value) Value {
+	if len(args) != 1 {
+		panic("pop expects exactly one argument")
+	}
+	return Pop(args[0])
+}
+
 // FnRest implements builtin rest.
 func FnRest(args ...Value) Value {
 	if len(args) != 1 {
@@ -418,6 +434,38 @@ func FnReduce(args ...Value) Value {
 	return Reduce(args[0], args[1:]...)
 }
 
+// FnReduced implements builtin reduced.
+func FnReduced(args ...Value) Value {
+	if len(args) != 1 {
+		panic("reduced expects exactly one argument")
+	}
+	return Reduced(args[0])
+}
+
+// FnReducedQ implements builtin reduced?.
+func FnReducedQ(args ...Value) Value {
+	if len(args) != 1 {
+		panic("reduced? expects exactly one argument")
+	}
+	return NewBool(IsReduced(args[0]))
+}
+
+// FnEnsureReduced implements builtin ensure-reduced.
+func FnEnsureReduced(args ...Value) Value {
+	if len(args) != 1 {
+		panic("ensure-reduced expects exactly one argument")
+	}
+	return EnsureReduced(args[0])
+}
+
+// FnUnreduced implements builtin unreduced.
+func FnUnreduced(args ...Value) Value {
+	if len(args) != 1 {
+		panic("unreduced expects exactly one argument")
+	}
+	return Unreduced(args[0])
+}
+
 // FnNotEmpty implements builtin not-empty.
 func FnNotEmpty(args ...Value) Value {
 	if len(args) != 1 {
@@ -480,6 +528,62 @@ func FnConj(args ...Value) Value {
 		panic("conj expects collection and at least one item")
 	}
 	return Conj(args[0], args[1:]...)
+}
+
+// FnTransient implements builtin transient.
+func FnTransient(args ...Value) Value {
+	if len(args) != 1 {
+		panic("transient expects exactly one argument")
+	}
+	return Transient(args[0])
+}
+
+// FnPersistentBang implements builtin persistent!.
+func FnPersistentBang(args ...Value) Value {
+	if len(args) != 1 {
+		panic("persistent! expects exactly one argument")
+	}
+	return PersistentBang(args[0])
+}
+
+// FnConjBang implements builtin conj!.
+func FnConjBang(args ...Value) Value {
+	if len(args) < 1 {
+		panic("conj! expects transient")
+	}
+	return ConjBang(args[0], args[1:]...)
+}
+
+// FnAssocBang implements builtin assoc!.
+func FnAssocBang(args ...Value) Value {
+	if len(args) < 1 {
+		panic("assoc! expects transient and key/value pairs")
+	}
+	return AssocBang(args[0], args[1:]...)
+}
+
+// FnPopBang implements builtin pop!.
+func FnPopBang(args ...Value) Value {
+	if len(args) != 1 {
+		panic("pop! expects exactly one argument")
+	}
+	return PopBang(args[0])
+}
+
+// FnDissocBang implements builtin dissoc!.
+func FnDissocBang(args ...Value) Value {
+	if len(args) < 1 {
+		panic("dissoc! expects transient")
+	}
+	return DissocBang(args[0], args[1:]...)
+}
+
+// FnDisjBang implements builtin disj!.
+func FnDisjBang(args ...Value) Value {
+	if len(args) < 1 {
+		panic("disj! expects transient")
+	}
+	return DisjBang(args[0], args[1:]...)
 }
 
 // FnContainsQ implements builtin contains?.
@@ -552,6 +656,15 @@ func FnDenominator(args ...Value) Value {
 		panic("denominator expects exactly one argument")
 	}
 	return Denominator(args[0])
+}
+
+// FnPrint implements builtin print.
+func FnPrint(args ...Value) Value {
+	anys := make([]any, len(args))
+	for i, arg := range args {
+		anys[i] = arg
+	}
+	return Print(anys...)
 }
 
 // FnFormat implements builtin format.
