@@ -22,6 +22,7 @@ binaries—not a JVM image with an always-on evaluator.
 | Sequence extras (`take-while`, `cycle`, `reduced`, `peek`/`pop`, …) | [seq.md](seq.md) |
 | Printing (`print`) | [print.md](print.md) |
 | Transients (`transient`, `conj!`, `persistent!`) | [transients.md](transients.md) |
+| Errors and FLAG stack traces (`//line`) | [errors.md](errors.md) |
 | `loop` / `fn` / `recur` tail position | [recur.md](recur.md) |
 | File lines (`line-seq`) | [io.md](io.md) |
 | Write and run tests | [Testing guide](#testing-guide) |
@@ -65,6 +66,9 @@ Read this for day-to-day “how do I write FLAG?”
 
 Companion: **[math.md](math.md)** — `math/sqrt`, `pow`, `exp`, `log`, `log10`,
 `sin`/`cos`/`tan`, `floor`, `ceil`, `round`, `IEEE-remainder`, and core `bit-*`.
+
+Companion: **[errors.md](errors.md)** — uncaught panics show FLAG file/line via
+Go `//line` directives.
 
 ---
 

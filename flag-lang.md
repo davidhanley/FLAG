@@ -234,7 +234,7 @@ Named-binding thread. Bind `name` to `expr`, then to each successive form.
 
 ### `try` / `catch` / `finally`
 
-Clojure-shaped. Compiles to Go `defer`/`recover`. `(throw x)` panics the FLAG value; runtime panics (strings) become strings in `catch`.
+Clojure-shaped. Compiles to Go `defer`/`recover`. `(throw x)` panics the FLAG value; runtime panics (strings) become strings in `catch`. Uncaught panics print a Go stack whose FLAG frames use `//line` mapping (file and line of the `.flag` form). See [docs/errors.md](docs/errors.md).
 
 ```clojure
 (try
