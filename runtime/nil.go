@@ -40,6 +40,7 @@ func (nilImpl) isEmpty(Value) bool { return true }
 func (nilImpl) notEmpty(Value) Value {
 	return NilValue
 }
+func (nilImpl) seq(Value) Value      { return NilValue }
 func (nilImpl) drop(Value, int) Value { return NewList() }
 func (nilImpl) cons(_ Value, item Value) Value {
 	return NewList(item)

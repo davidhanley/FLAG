@@ -390,6 +390,11 @@
                                      {:kind :keyword :name "a"}]}))))
   (is (= "flagrt.NewList()"
          (ir/render-ir (lower/quoted-ast-to-ir {:kind :quoted-list :elements []}))))
+  (is (= "flagrt.NewList(flagrt.NewString(\"a\"), flagrt.NewString(\"b\"))"
+         (ir/render-ir (lower/quoted-ast-to-ir
+                         {:kind :quoted-list
+                          :elements [{:kind :string :value "a"}
+                                     {:kind :string :value "b"}]}))))
   (is (= "flagrt.NewList(flagrt.NewSymbol(\"true\"))"
          (ir/render-ir (lower/quoted-ast-to-ir
                          {:kind :quoted-list
@@ -858,6 +863,8 @@
          (ir/render-ir (lower/ex-cause-to-ir (ir/ir-ident "e")))))
   (is (= "flagrt.Println(\"a\", x)"
          (ir/render-ir (lower/println-to-ir [(ir/ir-string "a") (ir/ir-ident "x")]))))
+  (is (= "flagrt.Print(\"a\", x)"
+         (ir/render-ir (lower/print-to-ir [(ir/ir-string "a") (ir/ir-ident "x")]))))
   (let [out (lower/compile-form-to-ir
               {:kind :list
                :elements [{:kind :symbol :name "type-of"}
@@ -897,6 +904,15 @@
                           {:kind :int :value 1}]}
               {})]
     (is (= "flagrt.Println(\"a\", flagrt.NewLong(1))"
+           (ir/render-ir (:expr out))))
+    (is (= :value (:expr-kind out))))
+  (let [out (lower/compile-form-to-ir
+              {:kind :list
+               :elements [{:kind :symbol :name "print"}
+                          {:kind :string :value "a"}
+                          {:kind :int :value 1}]}
+              {})]
+    (is (= "flagrt.Print(\"a\", flagrt.NewLong(1))"
            (ir/render-ir (:expr out))))
     (is (= :value (:expr-kind out)))))
 
@@ -1296,12 +1312,12 @@
     (is (not (nil? (str/index-of mapcat-src "flagrt.MapCat"))))
     (is (not (nil? (str/index-of mapcat-src "x := args[0]"))))
     (is (not (nil? (str/index-of mapcat-src "return rest")))))
-  (let [fn-src (ir/render-ir (lower/fn-to-ir "fn" ["x"] false [] [] (ir/ir-ident "x")))]
+  (let [fn-src (ir/render-ir (lower/fn-to-ir "fn" ["x"] false [] [] [] (ir/ir-ident "x")))]
     (is (not (nil? (str/index-of fn-src "flagrt.NewFunction"))))
     (is (not (nil? (str/index-of fn-src "x := args[0]"))))
     (is (not (nil? (str/index-of fn-src "fn expects exactly 1 arguments"))))
     (is (not (nil? (str/index-of fn-src "return x")))))
-  (let [rest-src (ir/render-ir (lower/fn-to-ir "fn" ["_"] true [] [] (ir/ir-ident "xs")))]
+  (let [rest-src (ir/render-ir (lower/fn-to-ir "fn" ["_"] true [] [] [] (ir/ir-ident "xs")))]
     (is (not (nil? (str/index-of rest-src "fn expects at least 1 arguments"))))
     (is (not (nil? (str/index-of rest-src "_ = args[0]"))))
     (is (not (nil? (str/index-of rest-src "return xs")))))
@@ -1310,13 +1326,13 @@
   (is (= "var x = flagrt.NewLong(1)\n"
          (ir/render-ir-stmt (lower/def-to-ir "x" (ir/rt-call "NewLong" [(ir/ir-int 1)])) "")))
   (let [defn-src (ir/render-ir-stmts (lower/defn-to-ir "foo_arity_1" "foo_variadic" "foo"
-                                                      ["x"] false [] [] (ir/ir-ident "x"))
+                                                      ["x"] false [] [] [] (ir/ir-ident "x"))
                                     "")]
     (is (not (nil? (str/index-of defn-src "func foo_arity_1(x flagrt.Value) flagrt.Value"))))
     (is (not (nil? (str/index-of defn-src "func foo_variadic(args ...flagrt.Value)"))))
     (is (not (nil? (str/index-of defn-src "return foo_arity_1(args[0])")))))
   (let [rest-defn (ir/render-ir-stmts (lower/defn-to-ir "ignored" "foo_variadic" "foo"
-                                                       ["x"] true [] [] (ir/ir-ident "x"))
+                                                       ["x"] true [] [] [] (ir/ir-ident "x"))
                                      "")]
     (is (not (nil? (str/index-of rest-defn "foo expects at least 1 arguments"))))
     (is (not (nil? (str/index-of rest-defn "x := args[0]"))))))
@@ -1707,8 +1723,9 @@
     (is (:needs-fmt printed))
     (is (= :call (:kind (:expr (first (:stmts printed))))))
     (is (= "Println" (:name (:fun (:expr (first (:stmts printed)))))))
-    (is (:needs-fmt printed2))
-    (is (= "Print" (:name (:fun (:expr (first (:stmts printed2))))))))
+    (is (not (:needs-fmt printed2)))
+    (is (= "Print" (:name (:fun (:expr (first (:stmts printed2)))))))
+    (is (= "flagrt" (:pkg (:fun (:expr (first (:stmts printed2))))))))
    (let [ctx {:locals {} :globals {} :functions {} :module {"square" "compiler__square"} :go-fns {}
              :self-function-name "" :self-variadic-name "" :self-arity-name ""
              :self-function-rest false :self-function-arity 0
