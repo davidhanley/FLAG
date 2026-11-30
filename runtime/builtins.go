@@ -240,6 +240,12 @@ func BuiltinFunction(name string) Value {
 		return NewFunction(FnExData)
 	case "ex-cause":
 		return NewFunction(FnExCause)
+	case "ex-stacktrace":
+		return NewFunction(FnExStacktrace)
+	case "stacktrace-to-strings":
+		return NewFunction(FnStacktraceToStrings)
+	case "print-stack-trace":
+		return NewFunction(FnPrintStackTrace)
 	default:
 		panic("unknown builtin function: " + name)
 	}

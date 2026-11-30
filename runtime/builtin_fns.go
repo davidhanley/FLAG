@@ -945,3 +945,27 @@ func FnExCause(args ...Value) Value {
 	}
 	return ExCause(args[0])
 }
+
+// FnExStacktrace implements builtin ex-stacktrace.
+func FnExStacktrace(args ...Value) Value {
+	if len(args) != 1 {
+		panic("ex-stacktrace expects exactly one argument")
+	}
+	return ExStacktrace(args[0])
+}
+
+// FnStacktraceToStrings implements builtin stacktrace-to-strings.
+func FnStacktraceToStrings(args ...Value) Value {
+	if len(args) != 1 {
+		panic("stacktrace-to-strings expects exactly one argument")
+	}
+	return StacktraceToStrings(args[0])
+}
+
+// FnPrintStackTrace implements builtin print-stack-trace.
+func FnPrintStackTrace(args ...Value) Value {
+	if len(args) != 2 {
+		panic("print-stack-trace expects an exception and a file or channel")
+	}
+	return PrintStackTrace(args[0], args[1])
+}

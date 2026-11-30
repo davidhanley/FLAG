@@ -3,6 +3,7 @@ package runtime
 import (
 	"fmt"
 	"reflect"
+	"runtime/debug"
 )
 
 var (
@@ -11,9 +12,36 @@ var (
 	exCauseKey   = NewKeyword("cause")
 )
 
+type panicStackHolder interface {
+	setPanicStack(string)
+	getPanicStack() string
+}
+
+func captureStack() string {
+	return string(debug.Stack())
+}
+
+func attachPanicStack(v Value, raw string) {
+	if raw == "" {
+		return
+	}
+	if h, ok := v.impl.(panicStackHolder); ok {
+		h.setPanicStack(raw)
+	}
+}
+
+func panicStackOf(v Value) string {
+	if h, ok := v.impl.(panicStackHolder); ok {
+		return h.getPanicStack()
+	}
+	return ""
+}
+
 // Throw panics v from native Go so compiled and Yaegi-interpreted try/catch
-// both recover the original FLAG value.
+// both recover the original FLAG value. Heap values keep the Go stack for
+// ex-stacktrace without changing identity or =.
 func Throw(v Value) {
+	attachPanicStack(v, captureStack())
 	panic(v)
 }
 
@@ -25,9 +53,11 @@ func PanicValue(r any) Value {
 	}
 	switch v := r.(type) {
 	case Value:
+		attachPanicStack(v, captureStack())
 		return v
 	case *Value:
 		if v != nil {
+			attachPanicStack(*v, captureStack())
 			return *v
 		}
 		return NilValue
@@ -36,7 +66,9 @@ func PanicValue(r any) Value {
 			return PanicValue(v.Interface())
 		}
 	}
-	return NewString(fmt.Sprint(r))
+	s := NewString(fmt.Sprint(r))
+	attachPanicStack(s, captureStack())
+	return s
 }
 
 // IsExInfo reports whether v is an ExceptionInfo map from ex-info.

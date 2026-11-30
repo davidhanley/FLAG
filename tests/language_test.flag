@@ -1566,6 +1566,28 @@
   (testing "catch runtime panic"
     (is (str/includes? (try (quot 1 0) (catch Exception e (ex-message e))) "zero"))))
 
+(deftest stack-traces
+  (testing "throw site is a FLAG file frame"
+    (let [e (try (throw "stack-probe") (catch Exception e e))
+          st (ex-stacktrace e)
+          lines (stacktrace-to-strings st)]
+      (is (= "stack-probe" e))
+      (is (= :stacktrace (type-of st)))
+      (is (some (fn [s] (str/includes? s "Throw")) lines))
+      (is (= lines (apply stacktrace-to-strings [st])))))
+  (testing "print-stack-trace uses stacktrace-to-strings"
+    (let [e (try (throw "stack-probe") (catch Exception e e))
+          st (ex-stacktrace e)
+          want (stacktrace-to-strings st)
+          path "/tmp/flag-lang-stacktrace-test.txt"
+          w (io/writer path)]
+      (is (= nil (print-stack-trace e w)))
+      (close-file w)
+      (is (= (vec want) (vec (file-to-strings path))))))
+  (testing "print-stack-trace rejects a non-file dest"
+    (let [e (try (throw "stack-probe") (catch Exception e e))]
+      (expect-exception (print-stack-trace e "not-a-file") "file or channel"))))
+
 (deftest records
   (testing "defrecord constructor and keyword lookup"
     (let [f (->food 10 200)]

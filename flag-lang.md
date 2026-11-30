@@ -122,7 +122,7 @@ Implemented special forms:
 - `#(...)` shorthand function literals (`%`, `%1`, `%2`, ...)
 - `(throw x)` / `(ex-info msg map)` / `(ex-info msg map cause)`
 - `(try expr* catch-clause* finally-clause?)` with `(catch Type name expr*)` and `(finally expr*)`
-- `(ex-message e)` / `(ex-data e)` / `(ex-cause e)`
+- `(ex-message e)` / `(ex-data e)` / `(ex-cause e)` / `(ex-stacktrace e)` / `(stacktrace-to-strings st)` / `(print-stack-trace e dest)`
 - `(symbol x)` / `(name x)` / `(keyword x)` / `(str …)` / `(print …)` / `(println …)` / `(format fmt args…)`
 - `_` and names starting with `_` are intentionally unused bindings (`fn`/`defn`/`let`/`loop`/`for`/`doseq`/destructuring). Multiple `_` are allowed. Prefixed names such as `_k` can still be referenced.
 - `(comment ...)` form comments, which the parser discards entirely
@@ -252,6 +252,8 @@ Catch types (first match wins):
 | `Exception` / `Throwable` / `:default` | any recovered panic |
 
 `(ex-message e)` / `(ex-data e)` / `(ex-cause e)` follow Clojure (`nil` when absent). Thrown strings yield themselves from `ex-message`.
+
+`(ex-stacktrace e)` is a `:stacktrace` (or `nil`). `(stacktrace-to-strings st)` is the seq of printable frame lines. `(print-stack-trace e dest)` writes those lines to a file or channel. See [docs/errors.md](docs/errors.md).
 
 ```clojure
 (try

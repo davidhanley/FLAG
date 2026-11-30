@@ -23,6 +23,7 @@ func TestTypeOfKeywords(t *testing.T) {
 		{name: "list", v: NewList(NewLong(1)), want: ":list"},
 		{name: "array", v: NewArray(NewLong(1)), want: ":array"},
 		{name: "vector", v: NewVector(NewLong(1)), want: ":vector"},
+		{name: "stacktrace", v: NewStacktrace("goroutine 1 [running]:"), want: ":stacktrace"},
 	}
 	for _, tc := range cases {
 		got := TypeOf(tc.v).String()

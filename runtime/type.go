@@ -25,6 +25,7 @@ var (
 	typeVector          = NewKeyword("vector")
 	typeAtom            = NewKeyword("atom")
 	typeReduced         = NewKeyword("reduced")
+	typeStacktrace      = NewKeyword("stacktrace")
 	typeTransientArray  = NewKeyword("transient-array")
 	typeTransientList   = NewKeyword("transient-list")
 	typeTransientVector = NewKeyword("transient-vector")

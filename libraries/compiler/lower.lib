@@ -170,6 +170,7 @@
     "bit-and" "bit-or" "bit-xor" "bit-not" "bit-shift-left" "bit-shift-right"
     "unsigned-bit-shift-right" "bit-test" "bit-set" "bit-clear" "bit-flip"
     "str" "println" "print" "testing" "ex-info" "ex-message" "ex-data" "ex-cause"
+    "ex-stacktrace" "stacktrace-to-strings" "print-stack-trace"
     "throw" "try" "catch" "finally" "is" "expect-exception"
     "if" "do" "doto" "for" "doseq" "let" "loop" "recur" "defer" "update!"
     "symbol" "name" "keyword" "first" "fist" "peek" "pop" "rest" "next" "last"
@@ -534,13 +535,18 @@
    "go-fn" "FnGoFn" "go-fn-args" "FnGoFnArgs"
    "re-pattern" "FnRePattern" "re-matches" "FnReMatches"
    "ex-message" "FnExMessage" "ex-data" "FnExData"
-   "ex-cause" "FnExCause"})
+   "ex-cause" "FnExCause"
+   "ex-stacktrace" "FnExStacktrace"
+   "stacktrace-to-strings" "FnStacktraceToStrings"
+   "print-stack-trace" "FnPrintStackTrace"})
 
 (def unary-runtime-ops
   {"first" "First" "fist" "First" "peek" "Peek" "pop" "Pop"
    "rest" "Rest" "next" "Next" "last" "Last"
    "reverse" "Reverse" "seq?" "SeqPredicate" "double" "Double" "bit-not" "BitNot"
-   "inc" "Inc" "dec" "Dec"})
+   "inc" "Inc" "dec" "Dec"
+   "ex-stacktrace" "ExStacktrace"
+   "stacktrace-to-strings" "StacktraceToStrings"})
 
 (def fold-runtime-ops
   {"+" "Add" "*" "Mul" "-" "Sub" "/" "Div"})
@@ -550,7 +556,8 @@
    "bit-shift-left" "BitShiftLeft" "bit-shift-right" "BitShiftRight"
    "unsigned-bit-shift-right" "UnsignedBitShiftRight"
    "bit-test" "BitTest" "bit-set" "BitSet" "bit-clear" "BitClear"
-   "bit-flip" "BitFlip"})
+   "bit-flip" "BitFlip"
+   "print-stack-trace" "PrintStackTrace"})
 
 (def variadic-runtime-ops
   {"bit-and" "BitAnd" "bit-or" "BitOr" "bit-xor" "BitXor"
@@ -5757,17 +5764,20 @@
             (if (:has-header mod)
               (validate-exports mod (:defined compiled1) macros)
               nil)
-            (let [compiled2 (if (result-refs-package? compiled1 "prologue.")
-                            (assoc compiled1 :ctx (add-go-import (:ctx compiled1) "prologue"))
-                            compiled1)
-                ns (or (:namespace mod) (:legacy-ns mod) "")
+            (let [ns (or (:namespace mod) (:legacy-ns mod) "")
+                  pkg-name (if is-entry "main" (go-package-name ns))
+                  ;; //line .../prologue.flag:N contains "prologue." and would
+                  ;; self-import the prologue package (import cycle).
+                  compiled2 (if (and (not (= pkg-name "prologue"))
+                                     (result-refs-package? compiled1 "prologue."))
+                              (assoc compiled1 :ctx (add-go-import (:ctx compiled1) "prologue"))
+                              compiled1)
                 compiled3 (-> compiled2
                               (assoc :namespace ns)
                               (assoc :namespace-code (if (or (nil? ns) (= ns ""))
                                                       ""
                                                       (render-ir-stmt (ns-to-ir ns) "")))
                               (assoc :extra-imports (or (:go-imports (:ctx compiled2)) [])))
-                pkg-name (if is-entry "main" (go-package-name ns))
                 used (if is-entry
                        used-pkgs
                        (if (get used-pkgs pkg-name)

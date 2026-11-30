@@ -1,6 +1,34 @@
 package compiler
 
-import "go/ast"
+import (
+	"bytes"
+	"go/ast"
+	"path/filepath"
+	"strings"
+)
+
+// GeneratedGoFile reports whether path is committed FLAG bootstrap output
+// (*_gen.go from tokengen, astgen, expandmacrosgen, lowergen, symbolgen, gobindgen).
+func GeneratedGoFile(path string) bool {
+	base := filepath.Base(path)
+	return strings.HasSuffix(base, "_gen.go") && base != "_gen.go"
+}
+
+// StripGoLineDirectives removes `//line` comments from generated Go.
+// go/parser without ParseComments still keeps FileSet gaps for those lines,
+// so go/format reprints them as blank lines (huge no-op diffs in *_flag_gen.go).
+func StripGoLineDirectives(src []byte) []byte {
+	lines := bytes.Split(src, []byte("\n"))
+	out := make([][]byte, 0, len(lines))
+	for _, line := range lines {
+		trimmed := bytes.TrimLeft(line, " \t")
+		if bytes.HasPrefix(trimmed, []byte("//line ")) {
+			continue
+		}
+		out = append(out, line)
+	}
+	return bytes.Join(out, []byte("\n"))
+}
 
 // Go predeclared identifiers that FLAG prelude functions may emit as package-level
 // names. Those must be renamed in embedded *_flag_gen.go files so they do not
