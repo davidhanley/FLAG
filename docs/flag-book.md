@@ -64,6 +64,8 @@ testing, strings (`subs`, `str/lower-case`, `str/index-of`, …), and pointers i
 
 Read this for day-to-day “how do I write FLAG?”
 
+Coding-model card (Clojure deltas, paste into a session): **[ai.md](ai.md)**.
+
 Companion: **[math.md](math.md)** — `math/sqrt`, `pow`, `exp`, `log`, `log10`,
 `sin`/`cos`/`tan`, `floor`, `ceil`, `round`, `IEEE-remainder`, and core `bit-*`.
 
