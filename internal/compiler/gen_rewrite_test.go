@@ -64,7 +64,7 @@ func TestCommittedGenFilesAreLinguistGenerated(t *testing.T) {
 		}
 		got := strings.TrimSpace(string(attr))
 		if !strings.HasSuffix(got, "linguist-generated: true") {
-			t.Errorf("%s: %s", rel, got)
+			t.Errorf("%s: %s (commit .gitattributes with *_gen.go linguist-generated=true)", rel, got)
 		}
 		abs := filepath.Join(root, rel)
 		if !GeneratedGoFile(abs) {
