@@ -9,10 +9,24 @@ import (
 // hashImpl, typ, and String. hash is cached in hashCache; 0 means unset.
 // Computed hashes always have the low bit set, so 0 is never stored.
 type defaultImpl struct {
-	hashCache uint64
+	hashCache  uint64
+	panicStack string
 }
 
 func (d *defaultImpl) hashCachePtr() *uint64 { return &d.hashCache }
+
+func (d *defaultImpl) setPanicStack(s string) {
+	if d != nil && d.panicStack == "" {
+		d.panicStack = s
+	}
+}
+
+func (d *defaultImpl) getPanicStack() string {
+	if d == nil {
+		return ""
+	}
+	return d.panicStack
+}
 
 func (defaultImpl) hashImpl(Value) uint64 {
 	panic("hashImpl not implemented")

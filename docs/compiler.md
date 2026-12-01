@@ -11,8 +11,14 @@ The self-hosted compiler lives in `libraries/compiler/`. `parse-file` is:
 `continue`, and `try` / non-tail / wrong arity are compile errors. See
 **[recur.md](recur.md)**.
 
-The Go compiler embeds those libraries as `*_flag_gen.go`. Regenerate in order
-after lowering changes (flattening `if`/`let`, etc.):
+The Go compiler embeds those libraries as `*_flag_gen.go`. Those files stay in
+git so a fresh clone can build (lowergen bootstraps from the previous embed).
+GitHub hides them in PRs (`.gitattributes` `linguist-generated`). Locally,
+review hand-written changes with `scripts/git-ours diff` and codegen with
+`scripts/git-generated diff --stat`. Prefer a recodegen-only commit/PR when
+the embed changes, so feature history is not 15k-line temp renames.
+
+Regenerate in order after lowering changes (flattening `if`/`let`, etc.):
 
 ```
 go run flag-lang/internal/compiler/tokengen
@@ -20,6 +26,12 @@ go run flag-lang/internal/compiler/astgen
 go run flag-lang/internal/compiler/expandmacrosgen
 go run flag-lang/internal/compiler/lowergen
 ```
+
+Generators strip `//line` from `*_flag_gen.go` (parse/format would otherwise
+turn those comments into blank lines inside every `for {` trampoline). User
+programs still get `//line` from `CompileProgram`. Generated `main` imports
+`os` only for CLI args (`main` with parameters or `& rest`) or test `os.Exit`;
+a zero-arg `(defn main [])` must not import `os` (Go rejects unused imports).
 
 `CompileProgram` (inlined imports) is what the generators run; they do not use
 package-mode emit. Interned constants are prefixed per file (`flag*`,
@@ -81,6 +93,9 @@ Expression kinds: `:ident`, `:string`, `:int`, `:selector`, `:call`, `:index`,
 `:expr-stmt`, `:return`, `:defer`, `:go`, `:var`, `:assign`, `:define`, `:if`,
 `:for`, `:block`, `:func-decl`, `:raw-stmt`. An IIFE is a `:call` of a `:func-lit` with no args.
 `:binary` does not add parentheses (same as Go).
+
+`:raw-stmt` is also used for Go `//line file:line:col` directives so panic
+stacks show FLAG paths and lines. See **[errors.md](errors.md)**.
 
 `compiler/lower.lib` exports `ast-node-to-ir`, `quoted-ast-to-ir`,
 `call-to-ir`, `call-ast-to-ir`, `ctor-to-ir`, `runtime-call-to-ir`,

@@ -1,0 +1,2 @@
+(defn boom [] (/ 1 0))
+(defn main [] (boom))

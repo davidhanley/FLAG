@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Run a git command on hand-written paths only (exclude *_gen.go).
+# Examples:
+#   scripts/git-ours diff
+#   scripts/git-ours diff --stat main
+#   scripts/git-ours log -p -1
+set -euo pipefail
+
+if [[ $# -lt 1 ]]; then
+  echo "usage: $0 <git-command> [args...]" >&2
+  echo "excludes generated *_gen.go from the command pathspecs" >&2
+  exit 2
+fi
+
+has_double_dash=false
+for arg in "$@"; do
+  if [[ "$arg" == -- ]]; then
+    has_double_dash=true
+    break
+  fi
+done
+
+if $has_double_dash; then
+  exec git "$@" ':!**/*_gen.go'
+fi
+exec git "$@" -- ':!**/*_gen.go'

@@ -15,8 +15,13 @@ go run ./cmd/flag-lang test examples/lispbench/work.flag
 go test ./...
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `go build ./...`, `go test ./...`, and
-`go run ./cmd/flag-lang test tests` on pull requests and on `main`/`master`. Checkout
+The repo `./test` script runs `go test ./...`, FLAG `tests/`, then
+`scripts/test-stacktrace.sh` (built binaries must print cwd- or MUSE-relative
+FLAG stacks).
+
+GitHub Actions (`.github/workflows/ci.yml`) runs `go build ./...`, `go test ./...`,
+`go run ./cmd/flag-lang test tests`, and `scripts/test-stacktrace.sh` on pull
+requests and on `main`/`master`. Checkout
 uses `submodules: recursive` so `TowerRunningRaceData` is present for FRS acceptance
 tests (`TestAcceptanceFRSFlagTests`). Lispbench is not in CI (it needs Clojure).
 

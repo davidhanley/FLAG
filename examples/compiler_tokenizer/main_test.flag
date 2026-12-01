@@ -1438,13 +1438,24 @@
     (is (not (nil? (str/index-of src "package main"))))
     (is (not (nil? (str/index-of src "import ("))))
     (is (not (nil? (str/index-of src "\"strings\""))))
-    (is (not (nil? (str/index-of src "\"os\""))))
+    (is (nil? (str/index-of src "\"os\"")))
+    (is (not (nil? (str/index-of src "defer flagrt.ExitOnPanic()"))))
     (is (not (nil? (str/index-of src "flagrt \"flag-lang/runtime\""))))
     (is (not (nil? (str/index-of src "var flagKw_foo = flagrt.NewKeyword(\"foo\")"))))
     (is (not (nil? (str/index-of src "func flag_main()"))))
     (is (not (nil? (str/index-of src "_ = flagrt.NewLong(1)"))))
     (is (not (nil? (str/index-of src "_ = flagrt.Call(flag_main)"))))
     (is (not (nil? (str/index-of src "_ = strings.HasSuffix")))))
+  (let [cli (lower/compile-program
+              "main"
+              {:functions [{:flag-name "flag_main"
+                            :go-name "flag_main"
+                            :source "func flag_main(n flagrt.Value) flagrt.Value {\n\treturn n\n}\n"
+                            :param-count 1}]
+               :needs-fmt false}
+              true)]
+    (is (not (nil? (str/index-of cli "\"os\""))))
+    (is (not (nil? (str/index-of cli "os.Args")))))
   (let [lib (lower/emit-go-file
               "pkg"
               {:functions [{:source "func Add() flagrt.Value {\n\treturn flagrt.NilValue\n}\n"
@@ -1462,6 +1473,7 @@
                   :functions [{:source "func test_ok() flagrt.Value {\n\treturn flagrt.NilValue\n}\n"}]}
                  true)]
     (is (not (nil? (str/index-of tested "\"fmt\""))))
+    (is (not (nil? (str/index-of tested "\"os\""))))
     (is (not (nil? (str/index-of tested "type flagTestCase struct"))))
     (is (not (nil? (str/index-of tested "runFlagTestCase"))))
     (is (not (nil? (str/index-of tested "fn: test_ok"))))))

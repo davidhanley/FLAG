@@ -44,6 +44,7 @@ func main() {
 }
 
 func filterGenerated(src []byte, existing map[string]bool) ([]byte, error) {
+	src = compiler.StripGoLineDirectives(src)
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, "build-ast.go", src, 0)
 	if err != nil {

@@ -1,0 +1,4 @@
+# Self-hosted compiler/REPL/gobind output. Must stay in git (bootstrap),
+# but GitHub PRs collapse linguist-generated files so review stays on
+# hand-written diffs. Local: scripts/git-ours diff
+*_gen.go	linguist-generated=true

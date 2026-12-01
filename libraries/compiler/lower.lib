@@ -48,7 +48,7 @@
              emit-flagi seed-prologue-package-refs strip-inlined-prologue
              result-refs-package? compile-inline-modules compile-package-modules
              emitted-var-expr emitted-stmt-prelude emitted-stmt-code
-             emit-go-file compile-program
+             entry-uses-cli-args? emit-imports emit-go-file compile-program
              module-go-ident exported-go-ident def-go-ident bind-module-name
              prelude-go-name? can-rebind-module-name?
              type-hint-to-go-type exported-record-field-name
@@ -170,6 +170,7 @@
     "bit-and" "bit-or" "bit-xor" "bit-not" "bit-shift-left" "bit-shift-right"
     "unsigned-bit-shift-right" "bit-test" "bit-set" "bit-clear" "bit-flip"
     "str" "println" "print" "testing" "ex-info" "ex-message" "ex-data" "ex-cause"
+    "ex-stacktrace" "stacktrace-to-strings" "print-stack-trace"
     "throw" "try" "catch" "finally" "is" "expect-exception"
     "if" "do" "doto" "for" "doseq" "let" "loop" "recur" "defer" "update!"
     "symbol" "name" "keyword" "first" "fist" "peek" "pop" "rest" "next" "last"
@@ -534,13 +535,18 @@
    "go-fn" "FnGoFn" "go-fn-args" "FnGoFnArgs"
    "re-pattern" "FnRePattern" "re-matches" "FnReMatches"
    "ex-message" "FnExMessage" "ex-data" "FnExData"
-   "ex-cause" "FnExCause"})
+   "ex-cause" "FnExCause"
+   "ex-stacktrace" "FnExStacktrace"
+   "stacktrace-to-strings" "FnStacktraceToStrings"
+   "print-stack-trace" "FnPrintStackTrace"})
 
 (def unary-runtime-ops
   {"first" "First" "fist" "First" "peek" "Peek" "pop" "Pop"
    "rest" "Rest" "next" "Next" "last" "Last"
    "reverse" "Reverse" "seq?" "SeqPredicate" "double" "Double" "bit-not" "BitNot"
-   "inc" "Inc" "dec" "Dec"})
+   "inc" "Inc" "dec" "Dec"
+   "ex-stacktrace" "ExStacktrace"
+   "stacktrace-to-strings" "StacktraceToStrings"})
 
 (def fold-runtime-ops
   {"+" "Add" "*" "Mul" "-" "Sub" "/" "Div"})
@@ -550,7 +556,8 @@
    "bit-shift-left" "BitShiftLeft" "bit-shift-right" "BitShiftRight"
    "unsigned-bit-shift-right" "UnsignedBitShiftRight"
    "bit-test" "BitTest" "bit-set" "BitSet" "bit-clear" "BitClear"
-   "bit-flip" "BitFlip"})
+   "bit-flip" "BitFlip"
+   "print-stack-trace" "PrintStackTrace"})
 
 (def variadic-runtime-ops
   {"bit-and" "BitAnd" "bit-or" "BitOr" "bit-xor" "BitXor"
@@ -1779,6 +1786,28 @@
    :defer? false
    :ctx ctx})
 
+(defn source-pos-file [node ctx]
+  (let [from-node (:file node)]
+    (if (and (not (nil? from-node)) (not (= from-node "")))
+      from-node
+      (let [from-ctx (:source-file ctx)]
+        (if (nil? from-ctx) "" from-ctx)))))
+
+(defn source-line-stmt [file line col]
+  (if (or (nil? file) (= file "") (str-has-char? file "\n")
+          (nil? line) (= 0 line))
+    nil
+    (let [col-part (if (and (not (nil? col)) (> col 0)) (str ":" col) "")]
+      {:kind :raw-stmt :code (str "//line " file ":" line col-part "\n")})))
+
+(defn with-source-pos [part node]
+  (if (or (nil? part) (not (= :list (:kind node))))
+    part
+    (let [stmt (source-line-stmt (source-pos-file node (:ctx part)) (:line node) (:col node))]
+      (if (nil? stmt)
+        part
+        (assoc part :stmts (concat-stmts (:stmts part) [stmt]))))))
+
 (defn non-tail-ctx [ctx]
   (assoc ctx :tail? false))
 
@@ -2868,10 +2897,16 @@
                     (:ctx part))))
 
     (= mode :throw)
-    (if (not (= 1 (count (stmt-list node))))
-      (throw (ex-info "throw expects exactly one argument" {}))
-      (let [part (coerce-form-value (compile-form-node :form (first node) ctx))]
-        (form-result [] (throw-to-ir (:stmts part) (:expr part)) :value (:ctx part))))
+    (let [args (first node)
+          form (first (rest node))]
+      (if (not (= 1 (count (stmt-list args))))
+        (throw (ex-info "throw expects exactly one argument" {}))
+        (let [part (coerce-form-value (compile-form-node :form (first args) ctx))
+              line-stmt (source-line-stmt (source-pos-file form (:ctx part)) (:line form) (:col form))
+              throw-stmts (if (nil? line-stmt)
+                            (:stmts part)
+                            (concat-stmts (:stmts part) [line-stmt]))]
+          (form-result [] (throw-to-ir throw-stmts (:expr part)) :value (:ctx part)))))
 
     (= mode :recur)
     (let [names (stmt-list (:loop-binding-names ctx))]
@@ -3511,7 +3546,7 @@
                 (= op "nil?") (compile-form-node :nil? args ctx)
                 (= op "empty?") (compile-form-node :empty? args ctx)
                 (= op "count") (compile-form-node :count args ctx)
-                (= op "throw") (compile-form-node :throw args ctx)
+                (= op "throw") (compile-form-node :throw [args node] ctx)
                 (= op "loop") (compile-form-node :loop args ctx)
                 (= op "recur") (compile-form-node :recur args ctx)
                 (= op "str") (compile-form-node :str args ctx)
@@ -3616,6 +3651,7 @@
     (let [form (unwrap-ast node)
           kind (:kind form)]
       (try
+      (with-source-pos
       (cond
         (= kind :string) (form-result [] (ast-node-to-ir form) :string ctx)
         (= kind :char)
@@ -3700,6 +3736,7 @@
           (form-result [] ir :value (restore-outer-scope (:ctx compiled) ctx)))
 
         :else (throw (ex-info "not handled by FLAG form lowering" {:node form})))
+      form)
       (catch Throwable t
         (throw (annotate-form-error form t)))))
 
@@ -4001,12 +4038,17 @@
               item
               (recur (rest remaining)))))))))
 
+(defn entry-uses-cli-args? [entry]
+  (and (not (nil? entry))
+       (or (:has-rest entry) (< 0 (or (:param-count entry) 0)))))
+
 (defn emit-imports [needs-fmt include-main tests entry extra]
   (str "import (\n"
        (if needs-fmt "\t\"fmt\"\n" "")
        (if include-main
          (str "\t\"strings\"\n"
-              (if (or (not (or (nil? tests) (empty? tests))) entry)
+              (if (or (not (or (nil? tests) (empty? tests)))
+                      (entry-uses-cli-args? entry))
                 "\t\"os\"\n"
                 ""))
          "")
@@ -4076,7 +4118,7 @@
 (defn emit-entry-call [entry]
   (if (nil? entry)
     ""
-    (if (or (:has-rest entry) (< 0 (or (:param-count entry) 0)))
+    (if (entry-uses-cli-args? entry)
       (str "\targs := make([]flagrt.Value, 0, len(os.Args)-1)\n"
            "\tfor _, arg := range os.Args[1:] {\n"
            "\t\targs = append(args, flagrt.NewString(arg))\n"
@@ -4087,6 +4129,7 @@
 (defn emit-main [result entry]
   (let [tests (:tests result)]
     (str "func main() {\n"
+         "\tdefer flagrt.ExitOnPanic()\n"
          "\t_ = strings.HasSuffix\n"
          (if (or (nil? tests) (empty? tests))
            (str (emit-main-stmts (:stmts result))
@@ -5654,7 +5697,8 @@
               ctx0 (-> shared
                        (assoc :namespace (or (:namespace mod) (:legacy-ns mod) ""))
                        (assoc :module (or (:module shared) {}))
-                       (assoc :go-imports []))
+                       (assoc :go-imports [])
+                       (assoc :source-file (or (:path mod) "")))
               seeded (seed-imports ctx0 mod by-path module-defs module-macros module-fn-info)
               exported (apply-go-exports mod (assoc seeded :allow-top-level (= (:path mod) entry-path)))
               expanded (expand-module-forms (:macro-forms (:ctx exported)) (:forms mod))
@@ -5696,7 +5740,8 @@
                        (assoc :exported-names (module-export-set (:exports mod)))
                        (assoc :module {})
                        (assoc :functions {})
-                       (assoc :go-imports []))
+                       (assoc :go-imports [])
+                       (assoc :source-file (or (:path mod) "")))
               seeded (seed-imports ctx0 mod by-path
                                    (loop [pkgs out defs {}]
                                      (if (or (nil? pkgs) (empty? pkgs))
@@ -5725,17 +5770,20 @@
             (if (:has-header mod)
               (validate-exports mod (:defined compiled1) macros)
               nil)
-            (let [compiled2 (if (result-refs-package? compiled1 "prologue.")
-                            (assoc compiled1 :ctx (add-go-import (:ctx compiled1) "prologue"))
-                            compiled1)
-                ns (or (:namespace mod) (:legacy-ns mod) "")
+            (let [ns (or (:namespace mod) (:legacy-ns mod) "")
+                  pkg-name (if is-entry "main" (go-package-name ns))
+                  ;; //line .../prologue.flag:N contains "prologue." and would
+                  ;; self-import the prologue package (import cycle).
+                  compiled2 (if (and (not (= pkg-name "prologue"))
+                                     (result-refs-package? compiled1 "prologue."))
+                              (assoc compiled1 :ctx (add-go-import (:ctx compiled1) "prologue"))
+                              compiled1)
                 compiled3 (-> compiled2
                               (assoc :namespace ns)
                               (assoc :namespace-code (if (or (nil? ns) (= ns ""))
                                                       ""
                                                       (render-ir-stmt (ns-to-ir ns) "")))
                               (assoc :extra-imports (or (:go-imports (:ctx compiled2)) [])))
-                pkg-name (if is-entry "main" (go-package-name ns))
                 used (if is-entry
                        used-pkgs
                        (if (get used-pkgs pkg-name)

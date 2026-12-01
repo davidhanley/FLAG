@@ -27,8 +27,9 @@ const (
 	hashSeedRange     uint64 = 0xf6f6f6f6f6f6f6f6
 	hashSeedRecord    uint64 = 0xf4f4f4f4f4f4f4f4
 	hashSeedRecur     uint64 = 0xf5f5f5f5f5f5f5f5
-	hashSeedReduced   uint64 = 0xf7f7f7f7f7f7f7f7
-	hashSeedTransient uint64 = 0xf8f8f8f8f8f8f8f8
+	hashSeedReduced    uint64 = 0xf7f7f7f7f7f7f7f7
+	hashSeedTransient  uint64 = 0xf8f8f8f8f8f8f8f8
+	hashSeedStacktrace uint64 = 0xf9f9f9f9f9f9f9f9
 	hashMixConst      uint64 = 0x9e3779b97f4a7c15
 )
 

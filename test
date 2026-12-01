@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+rm -f tests/tests.go
+go test ./...
+go test ./cmd/flag-lang -run CompilerTokenizer
+go run ./cmd/flag-lang test tests
+scripts/test-stacktrace.sh
+rm -f tests/tests.go
