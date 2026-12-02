@@ -333,6 +333,7 @@ Supported in both `let` and function argument vectors (`defn` / `fn`). Bindings 
 - defaults: `:or {a 1}`
 - alias: `:as m`
 - nesting supported
+- rest kwargs: `[a b & {:keys [c] :or {c 0}}]` — leftover args stay a Go `...Value` of `:k v` pairs (`KWGet`); no map unless `:as`. See [docs/kwargs.md](docs/kwargs.md).
 
 Note: `:strs` currently maps via symbol-key lookup (runtime does not yet have a first-class string `Value` key type).
 

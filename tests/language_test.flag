@@ -349,6 +349,20 @@
     (is (= 10 (let [#{x} #{10}] x)))
     (is (= 6 (add-pair [1 2] {:x 3})))))
 
+(deftest keyword-args
+  (testing "rest keys scan extra args"
+    (is (= 3 (kw-add 1 2)))
+    (is (= 7 (kw-add 1 2 :c 4)))
+    (is (= 7 (kw-add 1 2 :c 4 :unused 1)))
+    (is (= 12 (kw-add 1 2 :c 1 :c 9)))
+    (is (= "DrAda!" (kw-greet "Ada" :title "Dr")))
+    (is (= "Ada?" (kw-greet "Ada" :punct "?")))
+    (is (= 3 (kw-step 0 :by 1)))
+    (is (= [1 2 2 nil] (kw-as 1 :b 2)))
+    (is (= 9 ((fn [x & {:keys [y] :or {y 1}}] (+ x y)) 8)))
+    (is (= 11 ((fn [x & {:keys [y]}] (+ x y)) 8 :y 3)))
+    (expect-exception (kw-add 1 2 :c) "even")))
+
 (deftest collections
   (testing "maps sets seq helpers"
     (is (= :male (get {\M :male \F :female} \M)))

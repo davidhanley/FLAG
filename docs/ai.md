@@ -55,7 +55,7 @@ Prologue macros: `when` `when-not` `when-let` `if-let` `if-not` `if-some` `when-
 
 `defrecord Name [fields]` → `->Name` `map->Name`. Keyword lookup on records works (slow).
 
-Destructure `let`/`fn`/`defn`: seq `[a b & r :as all]`; map `{:keys [a] :syms [x] :strs ["k"] :or {a 1} :as m}` + nested.
+Destructure `let`/`fn`/`defn`: seq `[a b & r :as all]`; map `{:keys [a] :syms [x] :strs ["k"] :or {a 1} :as m}` + nested. Rest kwargs: `[a & {:keys [target] :or {target :array}}]` → Go `args[n:]` k/v pairs, no map. `recur` positionals only; kwargs persist. Core `map` extra args are seqs, not kwargs.
 
 ## Call / seq / coll (ok)
 

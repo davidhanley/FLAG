@@ -73,6 +73,28 @@ func TestCompileDocstringsArePreservedAsComments(t *testing.T) {
 	}
 }
 
+func TestCompileKeywordArgsUseKWGetNotMap(t *testing.T) {
+	output, err := Compile(`
+(defn kw-add [a b & {:keys [c] :or {c 0}}]
+  (+ a b c))
+`)
+	if err != nil {
+		t.Fatalf("Compile returned error: %v", err)
+	}
+	got := string(output)
+	for _, want := range []string{
+		"flagrt.CheckKWArgs(args[2:])",
+		"flagrt.KWGet(args[2:]",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("generated Go did not contain %q:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "flagrt.NewMap(args[2:]...)") {
+		t.Fatalf("kwargs rest allocated a map:\n%s", got)
+	}
+}
+
 func TestCompileThreadLastEmptyCall(t *testing.T) {
 	output, err := Compile(`
 (defn drop-heads [groups]

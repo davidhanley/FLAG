@@ -69,6 +69,8 @@ Coding-model card (Clojure deltas, paste into a session): **[ai.md](ai.md)**.
 Companion: **[math.md](math.md)** — `math/sqrt`, `pow`, `exp`, `log`, `log10`,
 `sin`/`cos`/`tan`, `floor`, `ceil`, `round`, `IEEE-remainder`, and core `bit-*`.
 
+Companion: **[kwargs.md](kwargs.md)** — `& {:keys […]}` is Go extra-args `:k v` pairs (`KWGet`), not a heap map.
+
 Companion: **[errors.md](errors.md)** — uncaught panics show FLAG file/line via
 Go `//line` directives; `(ex-stacktrace)`, `(stacktrace-to-strings)`,
 `(print-stack-trace)`.
