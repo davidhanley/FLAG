@@ -116,3 +116,12 @@ func isType[T impl](v Value) bool {
 func (v Value) String() string {
 	return v.impl.String(v)
 }
+
+// inspectString is how a value appears inside a collection. Bare (str nil) is
+// still empty; nested nil prints as "nil", matching Clojure.
+func inspectString(v Value) string {
+	if IsNil(v) {
+		return "nil"
+	}
+	return v.String()
+}

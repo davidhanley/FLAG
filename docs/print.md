@@ -25,7 +25,9 @@ no trailing newline, and return `nil`.
 
 `pr` / `prn` / `print-str` / `*out*` are not implemented. Nested collections
 use FLAG `String()` for their contents, so strings inside a list still show
-Go-quoted (`(print '("a"))` writes `("a")`, not Clojure’s `(a)`).
+Go-quoted (`(print '("a"))` writes `("a")`, not Clojure’s `(a)`). Nested `nil`
+prints as `nil` (`(str [1 nil])` is `"[1 nil]"`); bare `(str nil)` is still
+`""`.
 
 ## Compiler / runtime
 

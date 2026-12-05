@@ -288,7 +288,7 @@ func TestRunRestAndKeywordArgs(t *testing.T) {
 		`(mapv 1 2 3 4 & :x 9)`,
 		`(mapv 1 2)`,
 	)
-	want := []string{"rest-only", "[1 [2 3]]", "mapv", "(3 [3 4] [9  ])", "(3 [] [  ])"}
+	want := []string{"rest-only", "[1 [2 3]]", "mapv", "(3 [3 4] [9 nil nil])", "(3 [] [nil nil nil])"}
 	if len(got) != len(want) {
 		t.Fatalf("expected %d results, got %d:\n%q", len(want), len(got), got)
 	}

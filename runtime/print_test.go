@@ -78,6 +78,15 @@ func TestPrintCollections(t *testing.T) {
 	}
 }
 
+func TestPrintArrayWithNil(t *testing.T) {
+	got := captureStdout(t, func() {
+		Print(NewArray(NewLong(1), NilValue, NilValue))
+	})
+	if got != "[1 nil nil]" {
+		t.Fatalf("got %q", got)
+	}
+}
+
 func TestPrintGoStringLiteral(t *testing.T) {
 	got := captureStdout(t, func() {
 		Print("a", NewLong(1))

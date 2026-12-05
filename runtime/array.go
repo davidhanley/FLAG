@@ -146,7 +146,7 @@ func (arrayImpl) String(v Value) string {
 		if i > 0 {
 			out.WriteByte(' ')
 		}
-		out.WriteString(value.String())
+		out.WriteString(inspectString(value))
 	}
 	out.WriteByte(']')
 	return out.String()

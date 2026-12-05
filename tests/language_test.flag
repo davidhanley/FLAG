@@ -1428,6 +1428,9 @@
 (deftest strings-and-numbers
   (testing "str format double go-fn json"
     (is (= "12" (str 1 2)))
+    (is (= "" (str nil)))
+    (is (= "[1 nil nil]" (str [1 nil nil])))
+    (is (= "(3 [] [nil nil nil])" (str (list 3 [] [nil nil nil]))))
     (is (= "1.23" (format "%.2f" 1.23)))
     (is (= 3.0 (double 3)))
     (is (= "HI" (str/upper-case "hi")))
