@@ -1,4 +1,4 @@
-# Keyword arguments (`& {:keys […]}`)
+# Keyword arguments (`& {:keys […]}`) and mixed rest + kwargs
 
 Part of **[The FLAG Book](flag-book.md)** (chapter 2 companion).
 
@@ -36,12 +36,82 @@ is allocated.
 Core `map` still treats extra args as more seqs. This convention is for `defn` /
 `fn` rest maps.
 
+## Mixed rest + kwargs
+
+You can combine rest and kwargs with two `&` sentinels:
+
+```clojure
+(defn mixed [a b & xs & {:keys [mode] :or {mode :default}}]
+  [a b xs mode])
+
+(mixed 1 2 3 4)                      ;; [1 2 [3 4] :default]
+(mixed 1 2 3 4 & :mode :special)     ;; [1 2 [3 4] :special]
+```
+
+The `&` symbol at the call site is a self-evaluating sentinel (not a variable lookup):
+
+```clojure
+(mixed 1 2 3 4 & :mode :special)  ;; & is the AmpersandSymbol
+(name &)                          ;; "&"
+```
+
+### How it works
+
+1. At the call site, bare `&` is an interned symbol (`flagrt.AmpersandSymbol()`).
+2. The callee splits extra args at the `&` sentinel via `flagrt.SplitRestKWArgs`.
+3. Rest args go to the rest array; kwargs go to keyword argument bindings.
+4. Without `&` at the call site, all extras go to rest, kwargs use defaults.
+
+Existing kwargs-only callees optionally accept a leading `&`:
+
+```clojure
+(kw-add 1 2 :c 4)         ;; unchanged
+(kw-add 1 2 & :c 4)       ;; also works (& stripped before kwarg check)
+```
+
+## Macros
+
+`defmacro` uses the same mixed pattern. Call-site `&` is the `&` symbol in the
+argument AST (not a name lookup). Rest forms are everything before `&`; keyword
+pairs follow it. Without `&`, leftover arguments are rest (mixed) or kvs
+(kwargs-only).
+
+```clojure
+(defmacro with-tag [x & forms & {:keys [tag]}]
+  [x tag forms])
+
+(with-tag 1 2 3)            ;; [1 nil 2 3]
+(with-tag 1 2 3 & :tag :a)  ;; [1 :a 2 3]
+```
+
+Macro kwargs currently bind `:keys`. Missing keys are `nil`. Expansion does not
+yet apply `:or` or `:as`.
+
 ## Go shape
 
 ```go
 func foo(args ...flagrt.Value) flagrt.Value {
-    flagrt.CheckKWArgs(args[2:])
-    c := flagrt.KWGet(args[2:], flagKw_c, flagrt.NilValue)
+    kvs := flagrt.StripLeadingAmpersand(args[2:])
+    flagrt.CheckKWArgs(kvs)
+    c := flagrt.KWGet(kvs, flagKw_c, flagrt.NilValue)
+    // ...
+}
+
+func mixed(args ...flagrt.Value) flagrt.Value {
+    restPart, kvs := flagrt.SplitRestKWArgs(args[1:])
+    xs := flagrt.NewArray(restPart...)
+    flagrt.CheckKWArgs(kvs)
+    mode := flagrt.KWGet(kvs, flagKw_mode, flagKw_default)
     // ...
 }
 ```
+
+## Runtime functions
+
+- `flagrt.AmpersandSymbol()` — returns the interned `&` symbol
+- `flagrt.IsAmpersand(v)` — checks if a value is the `&` sentinel
+- `flagrt.SplitRestKWArgs(extras)` — splits extras at the first `&`;
+  returns `(rest, kvs)` where `kvs` is `nil` if no sentinel
+- `flagrt.StripLeadingAmpersand(kvs)` — removes leading `&` if present;
+  used by kwargs-only callees to tolerate optional `&`
+

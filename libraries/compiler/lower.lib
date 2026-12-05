@@ -656,7 +656,9 @@
         (let [name (:name node)]
           (if (or (= name "true") (= name "false") (= name "nil"))
             (ast-node-to-ir node)
-            (:ir (symbol-to-ir name name ctx))))
+            (if (= name "&")
+              (literal-rt-call "NewSymbol" [{:kind :string :value "&"}])
+              (:ir (symbol-to-ir name name ctx)))))
 
         (= kind :quoted-list) (quoted-ast-to-ir node)
 
@@ -1439,15 +1441,36 @@
 
 (defn map-source-value-ir [source]
   (if (= :kwargs (:kind source))
-    (literal-rt-call "NewMap" [{:kind :spread :expr (kwargs-slice-ir (:n source))}])
+    (let [slice (if (:expr source)
+                  (:expr source)
+                  (kwargs-slice-ir (:n source)))]
+      (literal-rt-call "NewMap" [{:kind :spread :expr slice}]))
     source))
 
 (defn map-source-get-ir [source key missing]
   (if (= :kwargs (:kind source))
-    (literal-rt-call "KWGet" [(kwargs-slice-ir (:n source)) key (if (nil? missing) (rt-nil) missing)])
+    (let [slice (if (:expr source)
+                  (:expr source)
+                  (kwargs-slice-ir (:n source)))]
+      (literal-rt-call "KWGet" [slice key (if (nil? missing) (rt-nil) missing)]))
     (if (nil? missing)
       (literal-rt-call "Get" [source key])
       (literal-rt-call "Get" [source key missing]))))
+
+(defn amp-symbol-node? [node]
+  (and (= :symbol (:kind node)) (= "&" (:name node))))
+
+(defn empty-params? [xs]
+  (or (nil? xs) (empty? xs)))
+
+(defn bind-params-result [state]
+  {:params (:params state)
+   :init-stmts (:init-stmts state)
+   :pre-loop-stmts (stmt-list (:pre-loop-stmts state))
+   :recur-rest (:recur-rest state)
+   :locals (:locals state)
+   :has-rest (:has-rest state)
+   :ctx (:form-ctx state)})
 
 (defn bind-symbol-param [state flag-name]
   (let [go-name (go-ident flag-name)
@@ -1731,6 +1754,80 @@
 (defn bind-pattern [state pattern source]
   (bind-pattern-node :pattern state pattern source))
 
+(defn bind-kwargs-map [state kw-pat kvs-name]
+  (let [st1 (assoc state :locals (assoc (:locals state) kvs-name :value))
+        st2 (assoc st1 :pre-loop-stmts
+                   (conj (stmt-list (:pre-loop-stmts st1))
+                         {:kind :expr-stmt
+                          :expr (literal-rt-call "CheckKWArgs" [{:kind :ident :name kvs-name}])
+                          :discard false}))]
+    (bind-pattern st2 kw-pat {:kind :kwargs :expr {:kind :ident :name kvs-name}})))
+
+(defn bind-rest-array [state rest-pat rest-name source]
+  (let [st1 (assoc state :has-rest true)
+        st2 (assoc st1 :locals (assoc (:locals st1) rest-name :value))
+        st3 (assoc st2 :pre-loop-stmts
+                   (conj (stmt-list (:pre-loop-stmts st2))
+                         {:kind :var :name rest-name :type "" :expr source}))
+        st4 (assoc st3 :init-stmts
+                   (conj (stmt-list (:init-stmts st3))
+                         {:kind :expr-stmt
+                          :expr {:kind :ident :name rest-name}
+                          :discard true}))
+        st5 (assoc st4 :recur-rest rest-name)]
+    (bind-pattern st5 rest-pat {:kind :ident :name rest-name})))
+
+(defn bind-mixed-rest-kwargs [state rest-pat kw-pat n]
+  (let [t-part (fresh-temp state "__rest_part")
+        part-name (:name t-part)
+        t-kvs (fresh-temp (:state t-part) "__kvs")
+        kvs-name (:name t-kvs)
+        t-rest (fresh-temp (:state t-kvs) "__rest")
+        rest-name (:name t-rest)
+        split-call (literal-rt-call "SplitRestKWArgs" [(kwargs-slice-ir n)])
+        split-stmt {:kind :define :names [part-name kvs-name] :expr split-call}
+        st0 (:state t-rest)
+        st-split (assoc st0 :pre-loop-stmts (conj (stmt-list (:pre-loop-stmts st0)) split-stmt))
+        spread {:kind :spread :expr {:kind :ident :name part-name}}
+        source (literal-rt-call "NewArray" [spread])
+        st-rest (bind-rest-array st-split rest-pat rest-name source)]
+    (bind-kwargs-map st-rest kw-pat kvs-name)))
+
+(defn bind-amp-params [state remaining label]
+  (if (empty-params? remaining)
+    (throw (ex-info (str label " & expects a binding form") {:label label}))
+    (let [rest-pat (first remaining)
+          rest-node (unwrap-ast rest-pat)
+          after (rest remaining)
+          n (count (:params state))]
+      (if (= :map (:kind rest-node))
+        (if (not (empty-params? after))
+          (throw (ex-info (str label " keyword parameters must be last") {:label label}))
+          (let [t-kvs (fresh-temp state "__kvs")
+                kvs-name (:name t-kvs)
+                st-kvs (assoc (:state t-kvs) :has-rest true)
+                st-var (assoc st-kvs :pre-loop-stmts
+                              (conj (stmt-list (:pre-loop-stmts st-kvs))
+                                    {:kind :var :name kvs-name :type ""
+                                     :expr (literal-rt-call "StripLeadingAmpersand" [(kwargs-slice-ir n)])}))]
+            (bind-kwargs-map st-var rest-pat kvs-name)))
+        (if (empty-params? after)
+          (let [t (fresh-temp state "__rest")]
+            (bind-rest-array (:state t) rest-pat (:name t) (rest-source-ir n "NewArray")))
+          (let [amp2 (unwrap-ast (first after))]
+            (if (not (amp-symbol-node? amp2))
+              (throw (ex-info (str label " after rest expects & and a map pattern") {:label label}))
+              (if (empty-params? (rest after))
+                (throw (ex-info (str label " & expects a binding form") {:label label}))
+                (let [kw-pat (first (rest after))
+                      kw-node (unwrap-ast kw-pat)
+                      more (rest (rest after))]
+                  (if (not (empty-params? more))
+                    (throw (ex-info (str label " keyword parameters must be last") {:label label}))
+                    (if (not (= :map (:kind kw-node)))
+                      (throw (ex-info (str label " mixed rest kwargs expects a map pattern") {:label label}))
+                      (bind-mixed-rest-kwargs state rest-pat kw-pat n))))))))))))
+
 (defn bind-params-to-ir
   ([params-ast label locals]
    (bind-params-to-ir params-ast label locals {} nil))
@@ -1755,52 +1852,10 @@
        :has-rest (:has-rest state)
        :ctx (:form-ctx state)}
       (let [node (unwrap-ast (first remaining))]
-        (if (and (= :symbol (:kind node)) (= "&" (:name node)))
+        (if (amp-symbol-node? node)
           (if (:has-rest state)
             (throw (ex-info (str label " parameters support only one & binding") {:label label}))
-            (if (or (nil? (rest remaining)) (empty? (rest remaining)))
-              (throw (ex-info (str label " & expects a binding form") {:label label}))
-              (let [rest-pat (first (rest remaining))
-                    rest-node (unwrap-ast rest-pat)
-                    n (count (:params state))]
-                (if (= :map (:kind rest-node))
-                  (let [st1 (assoc state :has-rest true)
-                        st2 (assoc st1 :pre-loop-stmts
-                                   (conj (stmt-list (:pre-loop-stmts st1))
-                                         {:kind :expr-stmt
-                                          :expr (literal-rt-call "CheckKWArgs" [(kwargs-slice-ir n)])
-                                          :discard false}))
-                        st3 (bind-pattern st2 rest-pat {:kind :kwargs :n n})]
-                    {:params (:params st3)
-                     :init-stmts (:init-stmts st3)
-                     :pre-loop-stmts (stmt-list (:pre-loop-stmts st3))
-                     :recur-rest (:recur-rest st3)
-                     :locals (:locals st3)
-                     :has-rest true
-                     :ctx (:form-ctx st3)})
-                  (let [t (fresh-temp state "__rest")
-                        rest-name (:name t)
-                        st1 (:state t)
-                        source (rest-source-ir n "NewArray")
-                        st2 (assoc st1 :has-rest true)
-                        st3 (assoc st2 :locals (assoc (:locals st2) rest-name :value))
-                        st4 (assoc st3 :pre-loop-stmts
-                                   (conj (stmt-list (:pre-loop-stmts st3))
-                                         {:kind :var :name rest-name :type "" :expr source}))
-                        st5 (assoc st4 :init-stmts
-                                   (conj (stmt-list (:init-stmts st4))
-                                         {:kind :expr-stmt
-                                          :expr {:kind :ident :name rest-name}
-                                          :discard true}))
-                        st6 (assoc st5 :recur-rest rest-name)
-                        st7 (bind-pattern st6 rest-pat {:kind :ident :name rest-name})]
-                    {:params (:params st7)
-                     :init-stmts (:init-stmts st7)
-                     :pre-loop-stmts (stmt-list (:pre-loop-stmts st7))
-                     :recur-rest rest-name
-                     :locals (:locals st7)
-                     :has-rest true
-                     :ctx (:form-ctx st7)})))))
+            (bind-params-result (bind-amp-params state (rest remaining) label)))
           (if (and (= :symbol (:kind node)) (not (= "" (:name node))))
             (recur (rest remaining) (inc idx) (bind-symbol-param state (:name node)))
             (if (or (sequential-binding? (:kind node)) (= :map (:kind node)))
@@ -3711,6 +3766,8 @@
             (= name "true") (form-result [] {:kind :raw :code "true"} :bool ctx)
             (= name "false") (form-result [] {:kind :raw :code "false"} :bool ctx)
             (= name "nil") (form-result [] (ast-node-to-ir form) :value ctx)
+            (= name "&") (let [interned (intern-literal-form (assoc form :kind :quoted-symbol) ctx)]
+                           (form-result [] (:ir interned) :value (:ctx interned)))
             :else
             (let [ident (go-ident-or-empty name)
                   resolved (symbol-to-ir name ident ctx)]

@@ -82,16 +82,44 @@ func TestCompileKeywordArgsUseKWGetNotMap(t *testing.T) {
 		t.Fatalf("Compile returned error: %v", err)
 	}
 	got := string(output)
+	// Check that CheckKWArgs and KWGet are called, possibly on a local kvs variable
+	if !strings.Contains(got, "flagrt.CheckKWArgs(") {
+		t.Fatalf("generated Go did not contain CheckKWArgs call:\n%s", got)
+	}
+	if !strings.Contains(got, "flagrt.KWGet(") {
+		t.Fatalf("generated Go did not contain KWGet call:\n%s", got)
+	}
+	if strings.Contains(got, "flagrt.NewMap(args[2:]...)") {
+		t.Fatalf("kwargs rest allocated a map:\n%s", got)
+	}
+	if !strings.Contains(got, "flagrt.StripLeadingAmpersand(") {
+		t.Fatalf("generated Go did not strip optional & for kwargs-only:\n%s", got)
+	}
+}
+
+func TestCompileMixedRestKeywordArgs(t *testing.T) {
+	output, err := Compile(`
+(defn rest-kw [a & xs & {:keys [k] :or {k 0}}]
+  [a xs k])
+`)
+	if err != nil {
+		t.Fatalf("Compile returned error: %v", err)
+	}
+	got := string(output)
 	for _, want := range []string{
-		"flagrt.CheckKWArgs(args[2:])",
-		"flagrt.KWGet(args[2:]",
+		"flagrt.SplitRestKWArgs(",
+		"flagrt.CheckKWArgs(",
+		"flagrt.KWGet(",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("generated Go did not contain %q:\n%s", want, got)
 		}
 	}
-	if strings.Contains(got, "flagrt.NewMap(args[2:]...)") {
-		t.Fatalf("kwargs rest allocated a map:\n%s", got)
+	if strings.Contains(got, "flagrt.NewMap(") && strings.Contains(got, "SplitRestKWArgs") {
+		// :or / keys should not allocate a kwargs map
+	}
+	if strings.Contains(got, "flagrt.NewMap(args[") {
+		t.Fatalf("mixed kwargs allocated a map from args:\n%s", got)
 	}
 }
 

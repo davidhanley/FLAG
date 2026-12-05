@@ -166,6 +166,31 @@
                     false)))))
           true false)))))
 
+(defn amp-param? [node]
+  (and (symbol-node? node) (= "&" (:name node))))
+
+(defn parse-macro-kwargs-tail
+  [params rest-param tail params-node]
+  (if (empty? tail)
+    (throw (ex-info "defmacro & expects a binding form"
+                    {:form params-node}))
+    (let [next (unwrap-meta (first tail))
+          after (rest tail)]
+      (if (map-node? next)
+        (if (not (empty? after))
+          (throw (ex-info "defmacro keyword parameters must be last"
+                          {:form params-node}))
+          {:params params :rest-param rest-param :kwargs-spec next})
+        (if (or (not (symbol-node? next)) (amp-param? next))
+          (throw (ex-info "defmacro varargs expects symbol or map after &"
+                          {:form params-node}))
+          (if (empty? after)
+            {:params params :rest-param (:name next) :kwargs-spec nil}
+            (if (not (amp-param? (unwrap-meta (first after))))
+              (throw (ex-info "defmacro after rest expects & {:keys ...}"
+                              {:form params-node}))
+              (parse-macro-kwargs-tail params (:name next) (rest after) params-node))))))))
+
 (defn parse-macro-params
   [params-node]
   (if (not (vector-node? params-node))
@@ -173,22 +198,13 @@
                     {:form params-node}))
     (loop [remaining (node-children params-node) params []]
       (if (empty? remaining)
-        {:params params :rest-param nil}
+        {:params params :rest-param nil :kwargs-spec nil}
         (let [param-node (unwrap-meta (first remaining))]
-          (if (not (symbol-node? param-node))
-            (throw (ex-info "defmacro parameters must be symbols"
-                            {:form params-node}))
-            (if (= "&" (:name param-node))
-              (let [tail (rest remaining)]
-                (if (not (= 1 (count tail)))
-                  (throw (ex-info "defmacro varargs must use [& name] at end"
-                                  {:form params-node}))
-                  (let [rest-node (unwrap-meta (first tail))]
-                    (if (or (not (symbol-node? rest-node))
-                            (= "&" (:name rest-node)))
-                      (throw (ex-info "defmacro varargs expects symbol after &"
-                                      {:form params-node}))
-                      {:params params :rest-param (:name rest-node)}))))
+          (if (amp-param? param-node)
+            (parse-macro-kwargs-tail params nil (rest remaining) params-node)
+            (if (not (symbol-node? param-node))
+              (throw (ex-info "defmacro parameters must be symbols"
+                              {:form params-node}))
               (recur (rest remaining) (conj params (:name param-node))))))))))
 
 (defn compile-multi-arity
@@ -220,17 +236,19 @@
                   (let [param-spec (parse-macro-params params-expr)
                         n (count (:params param-spec))
                         rest-param (:rest-param param-spec)
+                        kwargs-spec (:kwargs-spec param-spec)
                         body-items (rest arity-children)
                         body (if (= 1 (count body-items))
                                (first body-items)
                                (make-list (cons (make-symbol "do") body-items)))]
-                    (if rest-param
+                    (if (or rest-param kwargs-spec)
                       (if (>= rest-min 0)
                         (throw (ex-info "defmacro supports only one & rest arity"
                                         {:name name}))
                         (recur (rest remaining)
                                (conj arities {:params (:params param-spec)
                                               :rest-param rest-param
+                                              :kwargs-spec (:kwargs-spec param-spec)
                                               :body body})
                                seen
                                max-fixed
@@ -241,6 +259,7 @@
                         (recur (rest remaining)
                                (conj arities {:params (:params param-spec)
                                               :rest-param nil
+                                              :kwargs-spec (:kwargs-spec param-spec)
                                               :body body})
                                (assoc seen n true)
                                (if (> n max-fixed) n max-fixed)
@@ -273,18 +292,81 @@
                     {:name (:name name-node)
                      :params (:params param-spec)
                      :rest-param (:rest-param param-spec)
+                     :kwargs-spec (:kwargs-spec param-spec)
                      :body (nth-node children body-index)
                      :arities []}))))))))))
+
+(defn nil-ast-node []
+  {:kind :symbol :name "nil"})
+
+(defn split-macro-args-on-amp
+  [args]
+  (loop [remaining args acc []]
+    (if (empty? remaining)
+      {:rest acc :kvs [] :found false}
+      (let [head (unwrap-meta (first remaining))]
+        (if (amp-param? head)
+          (let [kvs (rest remaining)]
+            (loop [xs kvs]
+              (if (empty? xs)
+                {:rest acc :kvs kvs :found true}
+                (if (amp-param? (unwrap-meta (first xs)))
+                  (throw (ex-info "keyword arguments expect only one & sentinel" {}))
+                  (recur (rest xs))))))
+          (recur (rest remaining) (conj acc (first remaining))))))))
+
+(defn parse-macro-kvs
+  [kvs]
+  (if (not (= 0 (% (count kvs) 2)))
+    (throw (ex-info "keyword arguments expect even key/value pairs" {}))
+    (loop [remaining kvs out {}]
+      (if (empty? remaining)
+        out
+        (let [k (unwrap-meta (first remaining))
+              v (first (rest remaining))]
+          (if (not (= :keyword (:kind k)))
+            (throw (ex-info "keyword arguments expect keyword keys" {}))
+            (recur (rest (rest remaining))
+                   (assoc out (:name k) v))))))))
+
+(defn bind-macro-kwargs-values
+  [spec kvs values]
+  (let [parsed (parse-macro-kvs kvs)
+        entries (if (nil? (:entries spec)) [] (:entries spec))]
+    (loop [remaining entries values values]
+      (if (empty? remaining)
+        values
+        (let [k (unwrap-meta (first remaining))
+              v (first (rest remaining))]
+          (if (and (= :keyword (:kind k)) (= "keys" (:name k)))
+            (let [vec-node (unwrap-meta v)]
+              (if (not (vector-node? vec-node))
+                (throw (ex-info "defmacro :keys expects a vector" {}))
+                (let [next-values
+                      (loop [xs (node-children vec-node) acc values]
+                        (if (empty? xs)
+                          acc
+                          (let [sym (unwrap-meta (first xs))]
+                            (if (not (symbol-node? sym))
+                              (throw (ex-info "defmacro :keys entries must be symbols" {}))
+                              (let [got (get parsed (:name sym))]
+                                (recur (rest xs)
+                                       (assoc acc (:name sym)
+                                              (if (nil? got) (nil-ast-node) got))))))))]
+                  (recur (rest (rest remaining)) next-values))))
+            (recur (rest (rest remaining)) values)))))))
 
 (defn bind-macro-args
   [arity args]
   (let [params (:params arity)
-        rest-param (:rest-param arity)]
-    (if (and (nil? rest-param) (not (= (count args) (count params))))
+        rest-param (:rest-param arity)
+        kwargs-spec (:kwargs-spec arity)
+        variadic? (or rest-param kwargs-spec)]
+    (if (and (not variadic?) (not (= (count args) (count params))))
       (throw (ex-info (str "macro expects exactly " (count params) " arguments")
                       {:expected (count params)
                        :got (count args)}))
-      (if (and rest-param (< (count args) (count params)))
+      (if (and variadic? (< (count args) (count params)))
         (throw (ex-info (str "macro expects at least " (count params) " arguments")
                         {:expected (count params)
                          :got (count args)}))
@@ -292,10 +374,28 @@
                remaining-args args
                values {}]
           (if (empty? names)
-            {:values values
-             :rest-bindings (if rest-param
-                              {rest-param remaining-args}
-                              {})}
+            (let [split (if kwargs-spec
+                          (split-macro-args-on-amp remaining-args)
+                          {:rest remaining-args :kvs [] :found false})
+                  rest-args (if rest-param
+                              (if kwargs-spec
+                                (:rest split)
+                                remaining-args)
+                              (if (and kwargs-spec (:found split) (not (empty? (:rest split))))
+                                (throw (ex-info "unexpected arguments before &" {}))
+                                []))
+                  kvs (if kwargs-spec
+                        (if (and (not rest-param) (not (:found split)))
+                          remaining-args
+                          (:kvs split))
+                        [])
+                  kw-values (if kwargs-spec
+                              (bind-macro-kwargs-values kwargs-spec kvs values)
+                              values)]
+              {:values kw-values
+               :rest-bindings (if rest-param
+                                {rest-param rest-args}
+                                {})})
             (recur (rest names)
                    (rest remaining-args)
                    (assoc values (first names) (first remaining-args)))))))))
@@ -499,16 +599,18 @@
                         {:got (count args)})))
       (let [arity (first remaining)]
         (if (and (nil? (:rest-param arity))
+                 (nil? (:kwargs-spec arity))
                  (= (count args) (count (:params arity))))
           (apply-macro-arity arity args)
           (recur (rest remaining)
-                 (if (:rest-param arity) arity rest-arity)))))))
+                 (if (or (:rest-param arity) (:kwargs-spec arity)) arity rest-arity)))))))
 
 (defn apply-macro
   [macro args]
   (if (empty? (:arities macro))
     (apply-macro-arity {:params (:params macro)
                         :rest-param (:rest-param macro)
+                        :kwargs-spec (:kwargs-spec macro)
                         :body (:body macro)}
                        args)
     (apply-multi-arity macro args)))

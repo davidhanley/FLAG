@@ -54,6 +54,17 @@
 (defn kw-as [a & {:keys [b] :as m}]
   [a b (get m :b) (get m :z)])
 
+(defn rest-kw [a & xs & {:keys [k] :or {k 0}}]
+  [a xs k])
+
+(defn rest-kw-step [n & xs & {:keys [by]}]
+  (if (< n 3)
+    (recur (+ n by) xs)
+    n))
+
+(defmacro with-tag [x & forms & {:keys [tag]}]
+  [x tag forms])
+
 (defmacro quote-seven [x] 7)
 
 (defmacro pick
