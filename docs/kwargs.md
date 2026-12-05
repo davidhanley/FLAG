@@ -87,6 +87,9 @@ pairs follow it. Without `&`, leftover arguments are rest (mixed) or kvs
 Macro kwargs currently bind `:keys`. Missing keys are `nil`. Expansion does not
 yet apply `:or` or `:as`.
 
+The REPL compiles rest and mixed-kwargs `defn`s as a single `args ...Value`
+function (not a fixed-arity helper plus wrapper), so `args[n:]` is in scope.
+
 ## Go shape
 
 ```go

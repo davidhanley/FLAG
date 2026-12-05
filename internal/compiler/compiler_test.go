@@ -1473,6 +1473,40 @@ func TestReplCompilerDefnRedef(t *testing.T) {
 	}
 }
 
+func TestReplCompilerDefnRestAndKwargs(t *testing.T) {
+	c := NewReplCompiler()
+	defn, err := c.CompileLine(`(defn mapv [a b & c & {:keys [x y z]}] (list (+ a b) c [x y z]))`)
+	if err != nil {
+		t.Fatalf("CompileLine mixed kwargs: %v", err)
+	}
+	for _, want := range []string{
+		"var mapv_variadic func(args ...flagrt.Value) flagrt.Value",
+		"mapv_variadic = func(args ...flagrt.Value) flagrt.Value {",
+		"flagrt.SplitRestKWArgs(args[2:])",
+		"if len(args) < 2 {",
+	} {
+		if !strings.Contains(defn.Setup, want) {
+			t.Fatalf("rest kwargs setup missing %q:\n%s", want, defn.Setup)
+		}
+	}
+	for _, refuse := range []string{
+		"func(a flagrt.Value, b flagrt.Value)",
+		"expects exactly 2 arguments",
+	} {
+		if strings.Contains(defn.Setup, refuse) {
+			t.Fatalf("rest kwargs setup contained %q:\n%s", refuse, defn.Setup)
+		}
+	}
+
+	call, err := c.CompileLine(`(mapv 1 2 3 & :x 9)`)
+	if err != nil {
+		t.Fatalf("CompileLine mapv call: %v", err)
+	}
+	if !strings.Contains(call.ResultExpr, "mapv_variadic(") {
+		t.Fatalf("mixed kwargs call should use variadic:\n%s", call.ResultExpr)
+	}
+}
+
 func TestCompileDefFunctionValueUsesFn(t *testing.T) {
 	output, err := Compile(`
 (def translate-name (fn [name] name))
