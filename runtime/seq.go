@@ -7,15 +7,55 @@ import (
 	"unicode/utf8"
 )
 
+var (
+	kwMapTarget     = NewKeyword("target")
+	kwMapBufferSize = NewKeyword("buffer-size")
+)
+
 func Map(fn Value, seqs ...Value) Value {
+	rest, kvs := SplitRestKWArgs(seqs)
+	if len(rest) == 0 {
+		panic("map expects at least one sequence")
+	}
+	target := NilValue
+	bufferSize := NilValue
+	if kvs != nil {
+		CheckKWArgs(kvs)
+		target = KWGet(kvs, kwMapTarget, NilValue)
+		bufferSize = KWGet(kvs, kwMapBufferSize, NilValue)
+	}
+	return mapWithTarget(fn, rest, target, bufferSize)
+}
+
+func mapWithTarget(fn Value, seqs []Value, target, bufferSize Value) Value {
 	if len(seqs) == 0 {
 		panic("map expects at least one sequence")
 	}
-
-	if allLazySeqs(seqs) {
+	if !IsNil(bufferSize) && (IsNil(target) || !Eq(target, typeChannel)) {
+		panic("map :buffer-size requires :target :channel")
+	}
+	if IsNil(target) {
+		if allLazySeqs(seqs) {
+			return lazyMap(fn, seqs...)
+		}
+		return NewArray(mapCollect(fn, seqs)...)
+	}
+	if Eq(target, typeArray) {
+		return NewArray(mapCollect(fn, seqs)...)
+	}
+	if Eq(target, typeVector) {
+		return NewVector(mapCollect(fn, seqs)...)
+	}
+	if Eq(target, typeLazyList) {
 		return lazyMap(fn, seqs...)
 	}
+	if Eq(target, typeChannel) {
+		return mapToChannel(fn, seqs, bufferSize)
+	}
+	panic("map :target must be :array, :vector, :channel, or :lazy-list")
+}
 
+func mapCollect(fn Value, seqs []Value) []Value {
 	cursors := make([]seqCursor, len(seqs))
 	shortestKnown := -1
 	allKnown := true
@@ -31,7 +71,7 @@ func Map(fn Value, seqs ...Value) Value {
 		}
 	}
 	if shortestKnown == 0 {
-		return NewArray()
+		return nil
 	}
 
 	initialCap := 0
@@ -47,12 +87,54 @@ func Map(fn Value, seqs ...Value) Value {
 		for s := range cursors {
 			next, ok := cursors[s].nextOrDone()
 			if !ok {
-				return NewArray(result...)
+				return result
 			}
 			callArgs[s] = next
 		}
 		result = append(result, Call(fn, callArgs...))
 	}
+}
+
+func mapBufferSize(v Value) int {
+	if IsNil(v) {
+		return 0
+	}
+	if !v.impl.isNumeric(v) {
+		panic("map :buffer-size must be a non-negative integer")
+	}
+	n := v.Long()
+	if n < 0 {
+		panic("map :buffer-size must be non-negative")
+	}
+	if n > int64(^uint(0)>>1) {
+		panic("map :buffer-size too large")
+	}
+	return int(n)
+}
+
+func mapToChannel(fn Value, seqs []Value, bufferSize Value) Value {
+	out := newChannelValue(make(chan Value, mapBufferSize(bufferSize)))
+	cursors := make([]seqCursor, len(seqs))
+	for i, seq := range seqs {
+		cursors[i] = newSeqCursor(seq)
+	}
+	go func() {
+		defer ChannelClose(out)
+		callArgs := make([]Value, len(seqs))
+		for {
+			for s := range cursors {
+				next, ok := cursors[s].nextOrDone()
+				if !ok {
+					return
+				}
+				callArgs[s] = next
+			}
+			if !ChannelSend(out, Call(fn, callArgs...)).Bool() {
+				return
+			}
+		}
+	}()
+	return out
 }
 
 func Apply(fn Value, args ...Value) Value {

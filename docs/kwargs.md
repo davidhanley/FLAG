@@ -33,8 +33,9 @@ is allocated.
 (kw-step 0 :by 1)  ;; 3
 ```
 
-Core `map` still treats extra args as more seqs. This convention is for `defn` /
-`fn` rest maps.
+Core `map` is mixed rest + kwargs: extra collections before call-site `&`, then
+`:target` / `:buffer-size` (see [map.md](map.md)). This rest-map convention is
+also used for `defn` / `fn`.
 
 ## Mixed rest + kwargs
 

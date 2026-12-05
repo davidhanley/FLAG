@@ -71,6 +71,8 @@ Companion: **[math.md](math.md)** — `math/sqrt`, `pow`, `exp`, `log`, `log10`,
 
 Companion: **[kwargs.md](kwargs.md)** — `& {:keys […]}` is Go extra-args `:k v` pairs (`KWGet`), not a heap map.
 
+Companion: **[map.md](map.md)** — `(map f colls… & :target …)` into array, vector, lazy-list, or channel.
+
 Companion: **[errors.md](errors.md)** — uncaught panics show FLAG file/line via
 Go `//line` directives; `(ex-stacktrace)`, `(stacktrace-to-strings)`,
 `(print-stack-trace)`.
