@@ -410,6 +410,8 @@ func TestGeneratedRuntimeSymbolsCoverRuntimeExports(t *testing.T) {
 		"MapCat", "DoAll", "BitAnd", "BitOr", "BitXor", "BitNot",
 		"BitShiftLeft", "BitShiftRight", "UnsignedBitShiftRight",
 		"BitTest", "BitSet", "BitClear", "BitFlip", "Value", "Println",
+		"AmpersandSymbol", "IsAmpersand", "SplitRestKWArgs",
+		"StripLeadingAmpersand", "CheckKWArgs", "KWGet",
 	}
 	for _, name := range required {
 		if _, ok := symbols[name]; !ok {
