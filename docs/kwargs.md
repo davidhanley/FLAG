@@ -33,9 +33,10 @@ is allocated.
 (kw-step 0 :by 1)  ;; 3
 ```
 
-Core `map` is mixed rest + kwargs: extra collections before call-site `&`, then
-`:target` / `:buffer-size` (see [map.md](map.md)). This rest-map convention is
-also used for `defn` / `fn`.
+Core sequence builders share mixed rest + kwargs: extra collections before
+call-site `&`, then `:target` / `:buffer-size` (and `pmap` `:workers`). See
+[map.md](map.md) and [seq.md](seq.md). This rest-map convention is also used
+for `defn` / `fn`.
 
 ## Mixed rest + kwargs
 

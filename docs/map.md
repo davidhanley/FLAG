@@ -48,3 +48,9 @@ an unbuffered result is still safe to receive on the caller.
 
 Expression `(map …)` lowers to `flagrt.Map(...)`. Mixed rest + kwargs use the
 `&` sentinel (`SplitRestKWArgs`). The function value is `flagrt.FnMap`.
+
+The same emit helpers (`emitNext` / `emitCollected` in `runtime/seq_target.go`)
+are used by `filter`, `take`, `take-while`, `remove`, `keep`, `map-indexed`,
+`keep-indexed`, `distinct`, `flatten`, `interpose`, `interleave`, `mapcat`,
+`concat`, `partition*`, `pmap`, and `async/channel-map` / `channel-filter` /
+`channel-lines`.

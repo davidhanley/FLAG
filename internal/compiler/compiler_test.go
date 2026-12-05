@@ -663,19 +663,21 @@ func TestCompileRestPreludeCallsUseVariadic(t *testing.T) {
 	}
 	got := string(output)
 	for _, want := range []string{
-		"mapcat_variadic(",
-		"interleave_variadic(",
+		"flagrt.FnMapCat(",
+		"flagrt.FnInterleave(",
 	} {
 		if !strings.Contains(got, want) {
-			t.Fatalf("missing rest call %q:\n%s", want, got)
+			t.Fatalf("missing builtin rest call %q:\n%s", want, got)
 		}
 	}
 	for _, refuse := range []string{
+		"mapcat_variadic(",
+		"interleave_variadic(",
 		"mapcat_arity_2(",
 		"interleave_arity_2(",
 	} {
 		if strings.Contains(got, refuse) {
-			t.Fatalf("rest fn called as fixed arity %q:\n%s", refuse, got)
+			t.Fatalf("prologue rest fn leaked into compile %q:\n%s", refuse, got)
 		}
 	}
 }

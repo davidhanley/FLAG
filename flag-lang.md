@@ -367,9 +367,9 @@ Source of truth: `runtime/builtins.go` (Go) and `internal/compiler/prologue.flag
 - **R** `take` / `drop` (`(drop n coll)`)
 - **R** `nth` (fast random-access; arrays/strings/vectors; optional not-found)
 - **R** `slow-nth` (sequential; lists/lazy seqs; optional not-found)
-- **R** `map` (lazy when every input is lazy; `& :target` `:array`/`:vector`/`:list`/`:channel`/`:lazy-list`, optional `:buffer-size` for channels — [docs/map.md](docs/map.md)) / `concat` / `filter` / `reduce` (2- or 3-arg) / `apply`
+- **R** `map` (lazy when every input is lazy; `& :target` `:array`/`:vector`/`:list`/`:channel`/`:lazy-list`, optional `:buffer-size` for channels — [docs/map.md](docs/map.md)) / `concat` / `filter` / `take` / `reduce` (2- or 3-arg) / `apply`
 - **R** `reduced` / `reduced?` / `ensure-reduced` / `unreduced` (`reduce` unwraps and stops)
-- **R** `pmap` (parallel map; workers = `NumCPU()*2`, capped by item count; eager array, order preserved)
+- **R** `pmap` (parallel map; default workers = `NumCPU()*2`, capped by item count; `& :workers` / `:target`; order preserved)
 - **R** `sort-by` (`(sort-by keyfn coll)` or `(sort-by keyfn comp coll)`; array)
 - **P** `sort` (`(sort coll)` or `(sort comp coll)`; default `<`)
 - **P** `range` (Clojure: `(range)` infinite from 0; `(range end)` is `0 .. end-1`; `(range start end)` / `(range start end step)`; empty when the interval is vacant; step `0` repeats `start`)
@@ -377,17 +377,17 @@ Source of truth: `runtime/builtins.go` (Go) and `internal/compiler/prologue.flag
 - **R** `some` (first truthy `(pred x)`, else `nil`)
 - **R** `doall` (realize lazy seq, return it) / `dorun` (realize, return `nil`)
 - **R** `line-seq` (lazy lines from a file; each line is a string)
-- **P** `take-while` / `drop-while` / `split-at` / `split-with` / `cycle` / `reductions` / `frequencies` / `butlast` / `take-last` / `drop-last` / `take-nth` (Clojure collection arities; `take-nth` with `n <= 0` repeats the first item)
-- **P** `keep` / `mapcat` / `map-indexed` (`(map f (range) coll)`) / `keep-indexed`
+- **R** `take-while` (array by default; `& :target` like `map`) / **P** `drop-while` / `split-at` / `split-with` / `cycle` / `reductions` / `frequencies` / `butlast` / `take-last` / `drop-last` / `take-nth` (Clojure collection arities; `take-nth` with `n <= 0` repeats the first item)
+- **R** `keep` / `mapcat` (lazy by default) / `map-indexed` / `keep-indexed` (`& :target`)
 - **P** `reduce-kv` (maps: `f acc k v`; arrays/vectors: `f acc idx v`; `nil` → init)
-- **P** `distinct` (first occurrence, input order; array)
-- **P** `flatten` (nested sequential; maps/sets are leaves)
-- **P** `interpose` / `interleave` (arrays)
-- **P** `partition` (`n`, optional `step`/`pad`; drop short tail unless padded)
-- **P** `partition-all` (`n`, optional `step`; keep short final group)
-- **P** `partition-by` (new group when `f` changes)
+- **R** `distinct` (first occurrence, input order; array)
+- **R** `flatten` (nested sequential; maps/sets are leaves)
+- **R** `interpose` / `interleave` (arrays; `& :target`)
+- **R** `partition` (`n`, optional `step`/`pad`; drop short tail unless padded)
+- **R** `partition-all` (`n`, optional `step`; keep short final group)
+- **R** `partition-by` (new group when `f` changes)
 - **P** `iterate` (lazy: `x`, `(f x)`, …) / `repeatedly` (`(repeatedly f)` infinite; `(repeatedly n f)`)
-- **P** `remove` (`filter` of complement) / `not-any?` / `every?`
+- **R** `remove` (`filter` of complement) / **P** `not-any?` / `every?`
 
 ### Collections
 

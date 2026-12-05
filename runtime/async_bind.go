@@ -68,13 +68,13 @@ func adaptAsyncChannelClose(args ...Value) Value {
 }
 
 func adaptAsyncPipeMap(args ...Value) Value {
-	goArgArityExact("async/channel-map", args, 2)
-	return ChannelPipeMap(args[0], args[1])
+	goArgArityAtLeast("async/channel-map", args, 2)
+	return ChannelPipeMap(args[0], args[1], args[2:]...)
 }
 
 func adaptAsyncPipeFilter(args ...Value) Value {
-	goArgArityExact("async/channel-filter", args, 2)
-	return ChannelPipeFilter(args[0], args[1])
+	goArgArityAtLeast("async/channel-filter", args, 2)
+	return ChannelPipeFilter(args[0], args[1], args[2:]...)
 }
 
 func adaptAsyncPipeReduce(args ...Value) Value {
@@ -83,8 +83,8 @@ func adaptAsyncPipeReduce(args ...Value) Value {
 }
 
 func adaptAsyncLinesPipe(args ...Value) Value {
-	goArgArityExact("async/channel-lines", args, 1)
-	return ChannelLinesPipe(args[0])
+	goArgArityAtLeast("async/channel-lines", args, 1)
+	return ChannelLinesPipe(args[0], args[1:]...)
 }
 
 func adaptAsyncAtom(args ...Value) Value {

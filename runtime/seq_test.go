@@ -137,7 +137,7 @@ func drainMapChannel(t *testing.T, ch Value) []Value {
 func TestMapTargetArray(t *testing.T) {
 	fn := NewFunction(mapInc)
 	src := NewArray(NewLong(1), NewLong(2), NewLong(3))
-	got := mapWithKW(fn, []Value{src}, kwMapTarget, typeArray)
+	got := mapWithKW(fn, []Value{src}, kwSeqTarget, typeArray)
 	if !isType[*arrayImpl](got) {
 		t.Fatalf("expected array, got %v", TypeOf(got))
 	}
@@ -148,7 +148,7 @@ func TestMapTargetArray(t *testing.T) {
 
 func TestMapTargetVector(t *testing.T) {
 	fn := NewFunction(mapInc)
-	got := mapWithKW(fn, []Value{NewArray(NewLong(1), NewLong(2), NewLong(3))}, kwMapTarget, typeVector)
+	got := mapWithKW(fn, []Value{NewArray(NewLong(1), NewLong(2), NewLong(3))}, kwSeqTarget, typeVector)
 	if !isType[*vectorImpl](got) {
 		t.Fatalf("expected vector, got %v", TypeOf(got))
 	}
@@ -159,7 +159,7 @@ func TestMapTargetVector(t *testing.T) {
 
 func TestMapTargetList(t *testing.T) {
 	fn := NewFunction(mapInc)
-	got := mapWithKW(fn, []Value{NewArray(NewLong(1), NewLong(2), NewLong(3))}, kwMapTarget, typeList)
+	got := mapWithKW(fn, []Value{NewArray(NewLong(1), NewLong(2), NewLong(3))}, kwSeqTarget, typeList)
 	if !isType[*listImpl](got) {
 		t.Fatalf("expected list, got %v", TypeOf(got))
 	}
@@ -170,7 +170,7 @@ func TestMapTargetList(t *testing.T) {
 
 func TestMapTargetLazyList(t *testing.T) {
 	fn := NewFunction(mapInc)
-	got := mapWithKW(fn, []Value{NewArray(NewLong(1), NewLong(2), NewLong(3))}, kwMapTarget, typeLazyList)
+	got := mapWithKW(fn, []Value{NewArray(NewLong(1), NewLong(2), NewLong(3))}, kwSeqTarget, typeLazyList)
 	if !isType[*lazyListImpl](got) {
 		t.Fatalf("expected lazy-list, got %v", TypeOf(got))
 	}
@@ -181,7 +181,7 @@ func TestMapTargetLazyList(t *testing.T) {
 
 func TestMapTargetArrayOnFiniteLazy(t *testing.T) {
 	fn := NewFunction(mapInc)
-	got := mapWithKW(fn, []Value{Repeat(NewLong(3), NewLong(1))}, kwMapTarget, typeArray)
+	got := mapWithKW(fn, []Value{Repeat(NewLong(3), NewLong(1))}, kwSeqTarget, typeArray)
 	if !isType[*arrayImpl](got) {
 		t.Fatalf("expected array, got %v", TypeOf(got))
 	}
@@ -192,7 +192,7 @@ func TestMapTargetArrayOnFiniteLazy(t *testing.T) {
 
 func TestMapTargetLazyListOnInfiniteRange(t *testing.T) {
 	fn := NewFunction(mapInc)
-	got := mapWithKW(fn, []Value{Range()}, kwMapTarget, typeLazyList)
+	got := mapWithKW(fn, []Value{Range()}, kwSeqTarget, typeLazyList)
 	if !isType[*lazyListImpl](got) {
 		t.Fatalf("expected lazy-list, got %v", TypeOf(got))
 	}
@@ -204,30 +204,30 @@ func TestMapTargetLazyListOnInfiniteRange(t *testing.T) {
 func TestMapTargetEmptyCollections(t *testing.T) {
 	fn := NewFunction(mapInc)
 	empty := NewArray()
-	if got := mapWithKW(fn, []Value{empty}, kwMapTarget, typeArray); got.String() != "[]" {
+	if got := mapWithKW(fn, []Value{empty}, kwSeqTarget, typeArray); got.String() != "[]" {
 		t.Fatalf("empty array: %s", got)
 	}
-	if got := mapWithKW(fn, []Value{empty}, kwMapTarget, typeVector); !Eq(got, NewVector()) {
+	if got := mapWithKW(fn, []Value{empty}, kwSeqTarget, typeVector); !Eq(got, NewVector()) {
 		t.Fatalf("empty vector: %s", got)
 	}
-	if got := mapWithKW(fn, []Value{empty}, kwMapTarget, typeList); !Eq(got, NewList()) {
+	if got := mapWithKW(fn, []Value{empty}, kwSeqTarget, typeList); !Eq(got, NewList()) {
 		t.Fatalf("empty list: %s", got)
 	}
-	lazy := mapWithKW(fn, []Value{empty}, kwMapTarget, typeLazyList)
+	lazy := mapWithKW(fn, []Value{empty}, kwSeqTarget, typeLazyList)
 	if !isType[*lazyListImpl](lazy) || !IsNil(First(lazy)) {
 		t.Fatalf("empty lazy: %s", lazy)
 	}
-	ch := mapWithKW(fn, []Value{empty}, kwMapTarget, typeChannel)
+	ch := mapWithKW(fn, []Value{empty}, kwSeqTarget, typeChannel)
 	if !isType[*channelImpl](ch) {
 		t.Fatalf("expected channel, got %v", TypeOf(ch))
 	}
 	if got := drainMapChannel(t, ch); len(got) != 0 {
 		t.Fatalf("empty channel drained %v", got)
 	}
-	if got := mapWithKW(fn, []Value{NilValue}, kwMapTarget, typeVector); !Eq(got, NewVector()) {
+	if got := mapWithKW(fn, []Value{NilValue}, kwSeqTarget, typeVector); !Eq(got, NewVector()) {
 		t.Fatalf("nil coll vector: %s", got)
 	}
-	if got := mapWithKW(fn, []Value{NilValue}, kwMapTarget, typeList); !Eq(got, NewList()) {
+	if got := mapWithKW(fn, []Value{NilValue}, kwSeqTarget, typeList); !Eq(got, NewList()) {
 		t.Fatalf("nil coll list: %s", got)
 	}
 }
@@ -236,11 +236,11 @@ func TestMapTargetMultipleSeqsShortest(t *testing.T) {
 	fn := NewFunction(mapSum)
 	a := NewArray(NewLong(1), NewLong(2), NewLong(3))
 	b := NewList(NewLong(10), NewLong(20))
-	got := mapWithKW(fn, []Value{a, b}, kwMapTarget, typeVector)
+	got := mapWithKW(fn, []Value{a, b}, kwSeqTarget, typeVector)
 	if !Eq(got, NewVector(NewLong(11), NewLong(22))) {
 		t.Fatalf("got %s", got)
 	}
-	gotList := mapWithKW(fn, []Value{a, b}, kwMapTarget, typeList)
+	gotList := mapWithKW(fn, []Value{a, b}, kwSeqTarget, typeList)
 	if !Eq(gotList, NewList(NewLong(11), NewLong(22))) {
 		t.Fatalf("list: %s", gotList)
 	}
@@ -249,7 +249,7 @@ func TestMapTargetMultipleSeqsShortest(t *testing.T) {
 func TestMapTargetChannelValuesAndBuffer(t *testing.T) {
 	fn := NewFunction(mapInc)
 	src := NewArray(NewLong(1), NewLong(2), NewLong(3))
-	ch := mapWithKW(fn, []Value{src}, kwMapTarget, typeChannel, kwMapBufferSize, NewLong(8))
+	ch := mapWithKW(fn, []Value{src}, kwSeqTarget, typeChannel, kwSeqBufferSize, NewLong(8))
 	if !isType[*channelImpl](ch) {
 		t.Fatalf("expected channel, got %v", TypeOf(ch))
 	}
@@ -261,7 +261,7 @@ func TestMapTargetChannelValuesAndBuffer(t *testing.T) {
 		t.Fatalf("drained %v", got)
 	}
 
-	unbuf := mapWithKW(fn, []Value{src}, kwMapTarget, typeChannel)
+	unbuf := mapWithKW(fn, []Value{src}, kwSeqTarget, typeChannel)
 	if cap(unbuf.ChannelObject().data) != 0 {
 		t.Fatalf("default buffer cap %d", cap(unbuf.ChannelObject().data))
 	}
@@ -276,7 +276,7 @@ func TestMapTargetChannelMultiSeq(t *testing.T) {
 	ch := mapWithKW(fn, []Value{
 		NewArray(NewLong(1), NewLong(2), NewLong(3)),
 		NewArray(NewLong(10), NewLong(20)),
-	}, kwMapTarget, typeChannel, kwMapBufferSize, NewLong(4))
+	}, kwSeqTarget, typeChannel, kwSeqBufferSize, NewLong(4))
 	got := drainMapChannel(t, ch)
 	if len(got) != 2 || got[0].Long() != 11 || got[1].Long() != 22 {
 		t.Fatalf("drained %v", got)
@@ -285,7 +285,7 @@ func TestMapTargetChannelMultiSeq(t *testing.T) {
 
 func TestMapTargetUnknownKeyIgnored(t *testing.T) {
 	fn := NewFunction(mapInc)
-	got := mapWithKW(fn, []Value{NewArray(NewLong(1))}, kwMapTarget, typeVector, NewKeyword("unused"), NewLong(1))
+	got := mapWithKW(fn, []Value{NewArray(NewLong(1))}, kwSeqTarget, typeVector, NewKeyword("unused"), NewLong(1))
 	if !Eq(got, NewVector(NewLong(2))) {
 		t.Fatalf("got %s", got)
 	}
@@ -302,37 +302,37 @@ func TestMapKwargsPanics(t *testing.T) {
 	fn := NewFunction(mapInc)
 	src := NewArray(NewLong(1))
 	assertPanics(t, func() {
-		mapWithKW(fn, []Value{src}, kwMapTarget, NewKeyword("map"))
+		mapWithKW(fn, []Value{src}, kwSeqTarget, NewKeyword("map"))
 	})
 	assertPanics(t, func() {
-		mapWithKW(fn, []Value{src}, kwMapBufferSize, NewLong(1))
+		mapWithKW(fn, []Value{src}, kwSeqBufferSize, NewLong(1))
 	})
 	assertPanics(t, func() {
-		mapWithKW(fn, []Value{src}, kwMapTarget, typeChannel, kwMapBufferSize, NewLong(-1))
+		mapWithKW(fn, []Value{src}, kwSeqTarget, typeChannel, kwSeqBufferSize, NewLong(-1))
 	})
 	assertPanics(t, func() {
-		mapWithKW(fn, []Value{src}, kwMapTarget, typeChannel, kwMapBufferSize, NewString("x"))
+		mapWithKW(fn, []Value{src}, kwSeqTarget, typeChannel, kwSeqBufferSize, NewString("x"))
 	})
 	assertPanics(t, func() {
-		mapWithKW(fn, []Value{src}, kwMapTarget)
+		mapWithKW(fn, []Value{src}, kwSeqTarget)
 	})
 	assertPanics(t, func() {
-		Map(fn, AmpersandSymbol(), kwMapTarget, typeArray)
+		Map(fn, AmpersandSymbol(), kwSeqTarget, typeArray)
 	})
 }
 
 func TestMapTargetViaFnMapAndApply(t *testing.T) {
 	fn := NewFunction(mapInc)
 	src := NewArray(NewLong(1), NewLong(2))
-	got := FnMap(fn, src, AmpersandSymbol(), kwMapTarget, typeVector)
+	got := FnMap(fn, src, AmpersandSymbol(), kwSeqTarget, typeVector)
 	if !Eq(got, NewVector(NewLong(2), NewLong(3))) {
 		t.Fatalf("FnMap: %s", got)
 	}
-	applied := Apply(BuiltinFunction("map"), NewArray(fn, src, AmpersandSymbol(), kwMapTarget, typeArray))
+	applied := Apply(BuiltinFunction("map"), NewArray(fn, src, AmpersandSymbol(), kwSeqTarget, typeArray))
 	if applied.String() != "[2 3]" {
 		t.Fatalf("apply: %s", applied)
 	}
-	appliedList := Apply(BuiltinFunction("map"), NewArray(fn, src, AmpersandSymbol(), kwMapTarget, typeList))
+	appliedList := Apply(BuiltinFunction("map"), NewArray(fn, src, AmpersandSymbol(), kwSeqTarget, typeList))
 	if !Eq(appliedList, NewList(NewLong(2), NewLong(3))) {
 		t.Fatalf("apply list: %s", appliedList)
 	}

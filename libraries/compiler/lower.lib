@@ -538,7 +538,14 @@
    "ex-cause" "FnExCause"
    "ex-stacktrace" "FnExStacktrace"
    "stacktrace-to-strings" "FnStacktraceToStrings"
-   "print-stack-trace" "FnPrintStackTrace"})
+   "print-stack-trace" "FnPrintStackTrace"
+   "take-while" "FnTakeWhile" "remove" "FnRemove"
+   "keep" "FnKeep" "map-indexed" "FnMapIndexed"
+   "keep-indexed" "FnKeepIndexed" "distinct" "FnDistinct"
+   "flatten" "FnFlatten" "interpose" "FnInterpose"
+   "interleave" "FnInterleave" "mapcat" "FnMapCat"
+   "partition" "FnPartition" "partition-all" "FnPartitionAll"
+   "partition-by" "FnPartitionBy"})
 
 (def unary-runtime-ops
   {"first" "First" "fist" "First" "peek" "Peek" "pop" "Pop"
@@ -3141,7 +3148,7 @@
                    (conj irs (wrap-value-arg-ir part false "drop arguments must evaluate to Value")))))))
 
     (= mode :take)
-    (if (not (= 2 (count (stmt-list node))))
+    (if (or (nil? node) (empty? (stmt-list node)) (empty? (rest (stmt-list node))))
       (throw (ex-info "take expects count and sequence" {}))
       (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
         (if (or (nil? remaining) (empty? remaining))
@@ -3436,7 +3443,7 @@
         (form-result (:stmts compiled) (pmap-to-ir (:irs compiled)) :value (:ctx compiled))))
 
     (= op "filter")
-    (if (not (= 2 (count (stmt-list args))))
+    (if (or (nil? args) (empty? args) (empty? (rest args)))
       (throw (ex-info "filter expects function and one sequence" {}))
       (let [compiled (compile-form-node :value-args [args false "filter arguments must evaluate to Value"] ctx)]
         (form-result (:stmts compiled) (filter-to-ir (:irs compiled)) :value (:ctx compiled))))
