@@ -75,6 +75,45 @@ func TestPipeFilter(t *testing.T) {
 	}
 }
 
+func TestPipeMapKwargs(t *testing.T) {
+	double := NewFunction(func(args ...Value) Value { return NewLong(args[0].Long() * 2) })
+	inch := makeTestPipeChan(NewLong(1), NewLong(2), NewLong(3))
+	ch := ChannelPipeMap(double, inch)
+	if cap(ch.ChannelObject().data) != pipeBufferSize {
+		t.Fatalf("default pipe buffer %d", cap(ch.ChannelObject().data))
+	}
+	if collectPipe(ch)[2].Long() != 6 {
+		t.Fatalf("default pipe map values")
+	}
+
+	inch = makeTestPipeChan(NewLong(1), NewLong(2))
+	ch = ChannelPipeMap(double, inch, AmpersandSymbol(), kwSeqBufferSize, NewLong(8))
+	if cap(ch.ChannelObject().data) != 8 {
+		t.Fatalf("buffer-size cap %d", cap(ch.ChannelObject().data))
+	}
+
+	inch = makeTestPipeChan(NewLong(1), NewLong(2), NewLong(3))
+	arr := ChannelPipeMap(double, inch, AmpersandSymbol(), kwSeqTarget, typeArray)
+	if !isType[*arrayImpl](arr) || arr.String() != "[2 4 6]" {
+		t.Fatalf("channel-map :target :array: %s", arr)
+	}
+
+	inch = makeTestPipeChan(NewLong(1), NewLong(2))
+	vec := ChannelPipeMap(double, inch, kwSeqTarget, typeVector)
+	if !Eq(vec, NewVector(NewLong(2), NewLong(4))) {
+		t.Fatalf("channel-map vector without &: %s", vec)
+	}
+}
+
+func TestPipeFilterKwargs(t *testing.T) {
+	even := NewFunction(func(args ...Value) Value { return NewBool(args[0].Long()%2 == 0) })
+	inch := makeTestPipeChan(NewLong(1), NewLong(2), NewLong(3), NewLong(4))
+	got := ChannelPipeFilter(even, inch, AmpersandSymbol(), kwSeqTarget, typeList)
+	if !Eq(got, NewList(NewLong(2), NewLong(4))) {
+		t.Fatalf("channel-filter list: %s", got)
+	}
+}
+
 func TestPipeReduce(t *testing.T) {
 	inch := makeTestPipeChan(NewLong(1), NewLong(2), NewLong(3), NewLong(4))
 	add := NewFunction(func(args ...Value) Value { return NewLong(args[0].Long() + args[1].Long()) })

@@ -2,6 +2,13 @@ package runtime
 
 import "testing"
 
+func TestListStringPrintsNestedNil(t *testing.T) {
+	got := NewList(NewLong(3), NewArray(), NewArray(NilValue, NilValue, NilValue)).String()
+	if got != "(3 [] [nil nil nil])" {
+		t.Fatalf("got %q", got)
+	}
+}
+
 func TestNewListStoresLengthInNumericField(t *testing.T) {
 	listValue := NewList(NewLong(1), NewDouble(2.5), NewLong(3))
 

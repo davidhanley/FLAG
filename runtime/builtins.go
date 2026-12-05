@@ -246,6 +246,32 @@ func BuiltinFunction(name string) Value {
 		return NewFunction(FnStacktraceToStrings)
 	case "print-stack-trace":
 		return NewFunction(FnPrintStackTrace)
+	case "take-while":
+		return NewFunction(FnTakeWhile)
+	case "remove":
+		return NewFunction(FnRemove)
+	case "keep":
+		return NewFunction(FnKeep)
+	case "map-indexed":
+		return NewFunction(FnMapIndexed)
+	case "keep-indexed":
+		return NewFunction(FnKeepIndexed)
+	case "distinct":
+		return NewFunction(FnDistinct)
+	case "flatten":
+		return NewFunction(FnFlatten)
+	case "interpose":
+		return NewFunction(FnInterpose)
+	case "interleave":
+		return NewFunction(FnInterleave)
+	case "mapcat":
+		return NewFunction(FnMapCat)
+	case "partition":
+		return NewFunction(FnPartition)
+	case "partition-all":
+		return NewFunction(FnPartitionAll)
+	case "partition-by":
+		return NewFunction(FnPartitionBy)
 	default:
 		panic("unknown builtin function: " + name)
 	}

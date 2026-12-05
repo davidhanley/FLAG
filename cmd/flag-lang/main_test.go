@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -11,6 +12,7 @@ import (
 	"testing"
 
 	"flag-lang/internal/compiler"
+	"flag-lang/internal/repl"
 )
 
 func TestRunCompileAcceptsOutputFlagAfterInput(t *testing.T) {
@@ -151,6 +153,88 @@ func TestRunBuildCreatesRunnableBinary(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "fib.go")); err == nil {
 		t.Fatalf("did not expect sidecar %s", filepath.Join(dir, "fib.go"))
 	}
+}
+
+func TestRestKwargsReplMatchesBuild(t *testing.T) {
+	defs := `(defn rest-kw [a & xs & {:keys [k] :or {k 0}}]
+  [a xs k])
+(defn kw-add [a b & {:keys [c] :or {c 0}}]
+  (+ a b c))
+`
+	exprs := []string{
+		`(rest-kw 1 2 3 & :k 9)`,
+		`(kw-add 1 2 & :c 4)`,
+		`(apply rest-kw [1 2 3 & :k 9])`,
+		`(name &)`,
+		`(rest-kw 1)`,
+		`(rest-kw 1 & :k 9)`,
+	}
+	var compiled strings.Builder
+	compiled.WriteString(defs)
+	for _, expr := range exprs {
+		compiled.WriteString("(println ")
+		compiled.WriteString(expr)
+		compiled.WriteString(")\n")
+	}
+
+	dir := t.TempDir()
+	inputPath := filepath.Join(dir, "kwargs.flag")
+	bin := filepath.Join(dir, "kwargsbin")
+	if err := os.WriteFile(inputPath, []byte(compiled.String()), 0o644); err != nil {
+		t.Fatalf("WriteFile: %v", err)
+	}
+	if err := run([]string{"build", inputPath, "-o", bin}); err != nil {
+		t.Fatalf("build: %v", err)
+	}
+	out, err := exec.Command(bin).CombinedOutput()
+	if err != nil {
+		t.Fatalf("binary failed: %v\n%s", err, out)
+	}
+	built := strings.Split(strings.TrimSpace(string(out)), "\n")
+	if len(built) != len(exprs) {
+		t.Fatalf("compiled printed %d lines, want %d:\n%q", len(built), len(exprs), built)
+	}
+
+	replForms := []string{
+		`(defn rest-kw [a & xs & {:keys [k] :or {k 0}}] [a xs k])`,
+		`(defn kw-add [a b & {:keys [c] :or {c 0}}] (+ a b c))`,
+	}
+	replForms = append(replForms, exprs...)
+	got := replEvalPrinted(t, replForms...)
+	if len(got) != len(replForms) {
+		t.Fatalf("REPL printed %d results, want %d:\n%q", len(got), len(replForms), got)
+	}
+	replVals := got[2:]
+	for i, want := range built {
+		if replVals[i] != want {
+			t.Fatalf("expr %s:\n compiled %q\n    repl %q", exprs[i], want, replVals[i])
+		}
+	}
+}
+
+func replEvalPrinted(t *testing.T, forms ...string) []string {
+	t.Helper()
+	input := strings.NewReader(strings.Join(append(append([]string{}, forms...), ":quit"), "\n") + "\n")
+	var output bytes.Buffer
+	if err := repl.Run(input, &output); err != nil {
+		t.Fatalf("repl.Run: %v", err)
+	}
+	got := output.String()
+	if strings.Contains(got, "error:") {
+		t.Fatalf("REPL error:\n%s", got)
+	}
+	parts := strings.Split(got, "flag> ")
+	if len(parts) > 0 && parts[0] == "" {
+		parts = parts[1:]
+	}
+	if len(parts) > 0 && strings.TrimSpace(parts[len(parts)-1]) == "" {
+		parts = parts[:len(parts)-1]
+	}
+	results := make([]string, 0, len(parts))
+	for _, part := range parts {
+		results = append(results, strings.TrimSuffix(part, "\n"))
+	}
+	return results
 }
 
 func TestRunBuildDirectoryCreatesRunnableBinary(t *testing.T) {

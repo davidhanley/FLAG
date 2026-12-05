@@ -166,7 +166,7 @@ func (vectorImpl) String(v Value) string {
 	}
 	for _, value := range values {
 		out.WriteByte(' ')
-		out.WriteString(value.String())
+		out.WriteString(inspectString(value))
 	}
 	out.WriteString(" |")
 	return out.String()

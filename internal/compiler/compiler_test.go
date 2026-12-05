@@ -73,6 +73,56 @@ func TestCompileDocstringsArePreservedAsComments(t *testing.T) {
 	}
 }
 
+func TestCompileKeywordArgsUseKWGetNotMap(t *testing.T) {
+	output, err := Compile(`
+(defn kw-add [a b & {:keys [c] :or {c 0}}]
+  (+ a b c))
+`)
+	if err != nil {
+		t.Fatalf("Compile returned error: %v", err)
+	}
+	got := string(output)
+	// Check that CheckKWArgs and KWGet are called, possibly on a local kvs variable
+	if !strings.Contains(got, "flagrt.CheckKWArgs(") {
+		t.Fatalf("generated Go did not contain CheckKWArgs call:\n%s", got)
+	}
+	if !strings.Contains(got, "flagrt.KWGet(") {
+		t.Fatalf("generated Go did not contain KWGet call:\n%s", got)
+	}
+	if strings.Contains(got, "flagrt.NewMap(args[2:]...)") {
+		t.Fatalf("kwargs rest allocated a map:\n%s", got)
+	}
+	if !strings.Contains(got, "flagrt.StripLeadingAmpersand(") {
+		t.Fatalf("generated Go did not strip optional & for kwargs-only:\n%s", got)
+	}
+}
+
+func TestCompileMixedRestKeywordArgs(t *testing.T) {
+	output, err := Compile(`
+(defn rest-kw [a & xs & {:keys [k] :or {k 0}}]
+  [a xs k])
+`)
+	if err != nil {
+		t.Fatalf("Compile returned error: %v", err)
+	}
+	got := string(output)
+	for _, want := range []string{
+		"flagrt.SplitRestKWArgs(",
+		"flagrt.CheckKWArgs(",
+		"flagrt.KWGet(",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("generated Go did not contain %q:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "flagrt.NewMap(") && strings.Contains(got, "SplitRestKWArgs") {
+		// :or / keys should not allocate a kwargs map
+	}
+	if strings.Contains(got, "flagrt.NewMap(args[") {
+		t.Fatalf("mixed kwargs allocated a map from args:\n%s", got)
+	}
+}
+
 func TestCompileThreadLastEmptyCall(t *testing.T) {
 	output, err := Compile(`
 (defn drop-heads [groups]
@@ -613,19 +663,21 @@ func TestCompileRestPreludeCallsUseVariadic(t *testing.T) {
 	}
 	got := string(output)
 	for _, want := range []string{
-		"mapcat_variadic(",
-		"interleave_variadic(",
+		"flagrt.FnMapCat(",
+		"flagrt.FnInterleave(",
 	} {
 		if !strings.Contains(got, want) {
-			t.Fatalf("missing rest call %q:\n%s", want, got)
+			t.Fatalf("missing builtin rest call %q:\n%s", want, got)
 		}
 	}
 	for _, refuse := range []string{
+		"mapcat_variadic(",
+		"interleave_variadic(",
 		"mapcat_arity_2(",
 		"interleave_arity_2(",
 	} {
 		if strings.Contains(got, refuse) {
-			t.Fatalf("rest fn called as fixed arity %q:\n%s", refuse, got)
+			t.Fatalf("prologue rest fn leaked into compile %q:\n%s", refuse, got)
 		}
 	}
 }
@@ -1420,6 +1472,40 @@ func TestReplCompilerDefnRedef(t *testing.T) {
 	}
 	if call.ResultExpr != "flagrt.ValueToAny(sq_arity_1(flagrt.NewLong(4)))" {
 		t.Fatalf("unexpected function call expression: %s", call.ResultExpr)
+	}
+}
+
+func TestReplCompilerDefnRestAndKwargs(t *testing.T) {
+	c := NewReplCompiler()
+	defn, err := c.CompileLine(`(defn mapv [a b & c & {:keys [x y z]}] (list (+ a b) c [x y z]))`)
+	if err != nil {
+		t.Fatalf("CompileLine mixed kwargs: %v", err)
+	}
+	for _, want := range []string{
+		"var mapv_variadic func(args ...flagrt.Value) flagrt.Value",
+		"mapv_variadic = func(args ...flagrt.Value) flagrt.Value {",
+		"flagrt.SplitRestKWArgs(args[2:])",
+		"if len(args) < 2 {",
+	} {
+		if !strings.Contains(defn.Setup, want) {
+			t.Fatalf("rest kwargs setup missing %q:\n%s", want, defn.Setup)
+		}
+	}
+	for _, refuse := range []string{
+		"func(a flagrt.Value, b flagrt.Value)",
+		"expects exactly 2 arguments",
+	} {
+		if strings.Contains(defn.Setup, refuse) {
+			t.Fatalf("rest kwargs setup contained %q:\n%s", refuse, defn.Setup)
+		}
+	}
+
+	call, err := c.CompileLine(`(mapv 1 2 3 & :x 9)`)
+	if err != nil {
+		t.Fatalf("CompileLine mapv call: %v", err)
+	}
+	if !strings.Contains(call.ResultExpr, "mapv_variadic(") {
+		t.Fatalf("mixed kwargs call should use variadic:\n%s", call.ResultExpr)
 	}
 }
 

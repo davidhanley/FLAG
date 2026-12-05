@@ -9,46 +9,52 @@ const pipeBufferSize = 32
 
 // ChannelPipeMap applies fn to each value on inch, sending results to a new
 // buffered output channel. Non-blocking: returns the output channel immediately.
-func ChannelPipeMap(fn, inch Value) Value {
+func channelPipeKWArgs(extras []Value) (target, buffer Value) {
+	return seqTargetFromKVs(StripLeadingAmpersand(extras))
+}
+
+func channelPipeEmit(next func() (Value, bool), target, buffer Value) Value {
+	if IsNil(target) {
+		target = typeChannel
+	}
+	if Eq(target, typeChannel) && IsNil(buffer) {
+		buffer = NewLong(int64(pipeBufferSize))
+	}
+	return emitNext(next, target, buffer, false)
+}
+
+func ChannelPipeMap(fn, inch Value, extras ...Value) Value {
 	if !isType[*channelImpl](inch) {
 		panic("channel-map: second argument must be a channel")
 	}
-	out := newChannelValue(make(chan Value, pipeBufferSize))
-	go func() {
-		for {
-			v := ChannelReceive(inch)
-			if IsNil(v) {
-				ChannelClose(out)
-				return
-			}
-			if !ChannelSend(out, Call(fn, v)).Bool() {
-				return
-			}
+	target, buffer := channelPipeKWArgs(extras)
+	return channelPipeEmit(func() (Value, bool) {
+		v := ChannelReceive(inch)
+		if IsNil(v) {
+			return Value{}, false
 		}
-	}()
-	return out
+		return Call(fn, v), true
+	}, target, buffer)
 }
 
 // ChannelPipeFilter sends values from inch to a new output channel only when
 // pred returns truthy. Non-blocking: returns the output channel immediately.
-func ChannelPipeFilter(pred, inch Value) Value {
+func ChannelPipeFilter(pred, inch Value, extras ...Value) Value {
 	if !isType[*channelImpl](inch) {
 		panic("channel-filter: second argument must be a channel")
 	}
-	out := newChannelValue(make(chan Value, pipeBufferSize))
-	go func() {
+	target, buffer := channelPipeKWArgs(extras)
+	return channelPipeEmit(func() (Value, bool) {
 		for {
 			v := ChannelReceive(inch)
 			if IsNil(v) {
-				ChannelClose(out)
-				return
+				return Value{}, false
 			}
-			if IsTruthy(Call(pred, v)) && !ChannelSend(out, v).Bool() {
-				return
+			if IsTruthy(Call(pred, v)) {
+				return v, true
 			}
 		}
-	}()
-	return out
+	}, target, buffer)
 }
 
 // ChannelPipeReduce drains inch, folding with fn(acc, v).
@@ -74,8 +80,13 @@ func ChannelPipeReduce(fn, init, inch Value) Value {
 // and sends each line as a string Value on a new buffered channel.
 // The channel is terminated when all lines have been read.
 // Non-blocking: returns the output channel immediately.
-func ChannelLinesPipe(source Value) Value {
-	out := newChannelValue(make(chan Value, pipeBufferSize))
+func ChannelLinesPipe(source Value, extras ...Value) Value {
+	target, buffer := channelPipeKWArgs(extras)
+	capn := pipeBufferSize
+	if !IsNil(buffer) {
+		capn = mapBufferSize(buffer)
+	}
+	out := newChannelValue(make(chan Value, capn))
 	if isType[*fileImpl](source) {
 		fo := source.FileObject()
 		go func() {
@@ -93,7 +104,7 @@ func ChannelLinesPipe(source Value) Value {
 			}
 			ChannelClose(out)
 		}()
-		return out
+		return channelPipeLinesResult(out, target)
 	}
 	path, ok := source.impl.asIdent(source)
 	if !ok {
@@ -113,5 +124,18 @@ func ChannelLinesPipe(source Value) Value {
 		}
 		ChannelClose(out)
 	}()
-	return out
+	return channelPipeLinesResult(out, target)
+}
+
+func channelPipeLinesResult(out, target Value) Value {
+	if IsNil(target) || Eq(target, typeChannel) {
+		return out
+	}
+	return emitNext(func() (Value, bool) {
+		v := ChannelReceive(out)
+		if IsNil(v) {
+			return Value{}, false
+		}
+		return v, true
+	}, target, NilValue, false)
 }

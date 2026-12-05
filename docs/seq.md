@@ -2,20 +2,49 @@
 
 Part of **[The FLAG Book](flag-book.md)** (chapter 2 companion).
 
-Most of these are prologue functions with Clojure’s collection arities (no
-transducers). `reduced` / `reduced?` / `ensure-reduced` / `unreduced` are
-runtime builtins. End-relative helpers walk with `drop` / `next`; `n` must be
-an integer (`pos?` for “how many”). Compare with `vec` when you only care
-about values.
+Sequence *builders* (`map`, `filter`, `take`, `take-while`, `remove`, `keep`,
+`map-indexed`, `keep-indexed`, `distinct`, `flatten`, `interpose`, `interleave`,
+`mapcat`, `concat`, `partition`, `partition-all`, `partition-by`, `pmap`) are Go
+runtime builtins. They share `& :target` / `:buffer-size` (and `pmap` `:workers`)
+via `runtime/seq_target.go` — prefer kwargs over `mapv`-style extra names.
+See [map.md](map.md) and [kwargs.md](kwargs.md).
+
+Other extras here are still prologue (`drop-while`, `split-*`, `cycle`, …).
+`reduced` / `reduced?` / `ensure-reduced` / `unreduced` are runtime builtins.
+End-relative helpers walk with `drop` / `next`; `n` must be an integer
+(`pos?` for “how many”). Compare with `vec` when you only care about values.
+
+## Builder `:target`
+
+Call-site `&` then keyword pairs. Unknown keys are ignored.
+
+| Value | Result |
+|-------|--------|
+| omitted | array, except `map` (lazy if every input is lazy), `mapcat`/`concat` (lazy-list) |
+| `:array` `:vector` `:list` `:lazy-list` `:channel` | same as `map` |
+
+`:buffer-size` is only valid with `:target :channel`. Channel pipes
+(`async/channel-map` etc.) default to a **32**-buffer channel when `:target`
+is omitted; core `map`/`filter`/… default unbuffered when you ask for
+`:channel`.
+
+```clojure
+(filter odd? [1 2 3 4] & :target :vector)     ;; | 1 3 |
+(take-while pos? [1 2 -1] & :target :list)    ;; (1 2)
+(mapcat (fn [x] [x x]) [1 2] & :target :array)
+(pmap inc [1 2 3] & :workers 2 :target :vector)
+```
 
 ## `take-while`
 
 `(take-while pred coll)` keeps a prefix while `(pred x)` is truthy, then stops.
+Default result is an **array**.
 
 ```clojure
 (take-while pos? [1 2 -1 3])   ;; [1 2]
 (take-while pos? [-1 2])       ;; []
 (take-while pos? nil)          ;; []
+(take-while pos? [1 2 -1] & :target :vector)  ;; | 1 2 |
 ```
 
 Stops on a lazy input once `pred` fails, so `(take-while (fn [x] (< x 3)) (range))`

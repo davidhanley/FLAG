@@ -280,6 +280,25 @@ func TestRunDefrecord(t *testing.T) {
 	}
 }
 
+func TestRunRestAndKeywordArgs(t *testing.T) {
+	got := replEval(t,
+		`(defn rest-only [a & xs] [a xs])`,
+		`(rest-only 1 2 3)`,
+		`(defn mapv [a b & c & {:keys [x y z]}] (list (+ a b) c [x y z]))`,
+		`(mapv 1 2 3 4 & :x 9)`,
+		`(mapv 1 2)`,
+	)
+	want := []string{"rest-only", "[1 [2 3]]", "mapv", "(3 [3 4] [9 nil nil])", "(3 [] [nil nil nil])"}
+	if len(got) != len(want) {
+		t.Fatalf("expected %d results, got %d:\n%q", len(want), len(got), got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("result %d: want %q, got %q", i, want[i], got[i])
+		}
+	}
+}
+
 func TestRunDefnDashRejected(t *testing.T) {
 	input := strings.NewReader("(defn- hidden-helper [x] (+ x 1))\n:quit\n")
 	var output bytes.Buffer
@@ -391,6 +410,8 @@ func TestGeneratedRuntimeSymbolsCoverRuntimeExports(t *testing.T) {
 		"MapCat", "DoAll", "BitAnd", "BitOr", "BitXor", "BitNot",
 		"BitShiftLeft", "BitShiftRight", "UnsignedBitShiftRight",
 		"BitTest", "BitSet", "BitClear", "BitFlip", "Value", "Println",
+		"AmpersandSymbol", "IsAmpersand", "SplitRestKWArgs",
+		"StripLeadingAmpersand", "CheckKWArgs", "KWGet",
 	}
 	for _, name := range required {
 		if _, ok := symbols[name]; !ok {

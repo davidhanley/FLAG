@@ -8,51 +8,54 @@ import (
 )
 
 func Map(fn Value, seqs ...Value) Value {
+	rest, kvs := SplitRestKWArgs(seqs)
+	if len(rest) == 0 {
+		panic("map expects at least one sequence")
+	}
+	target, bufferSize := seqTargetFromKVs(kvs)
+	return mapWithTarget(fn, rest, target, bufferSize)
+}
+
+func mapWithTarget(fn Value, seqs []Value, target, bufferSize Value) Value {
 	if len(seqs) == 0 {
 		panic("map expects at least one sequence")
 	}
+	return emitNext(mapProducer(fn, seqs), target, bufferSize, !allLazySeqs(seqs))
+}
 
-	if allLazySeqs(seqs) {
-		return lazyMap(fn, seqs...)
-	}
-
+func mapProducer(fn Value, seqs []Value) func() (Value, bool) {
 	cursors := make([]seqCursor, len(seqs))
-	shortestKnown := -1
-	allKnown := true
 	for i, seq := range seqs {
-		cursor := newSeqCursor(seq)
-		cursors[i] = cursor
-		if remaining, ok := cursor.remainingKnown(); ok {
-			if shortestKnown == -1 || remaining < shortestKnown {
-				shortestKnown = remaining
-			}
-		} else {
-			allKnown = false
-		}
+		cursors[i] = newSeqCursor(seq)
 	}
-	if shortestKnown == 0 {
-		return NewArray()
-	}
-
-	initialCap := 0
-	switch {
-	case allKnown:
-		initialCap = shortestKnown
-	case shortestKnown > 0:
-		initialCap = shortestKnown
-	}
-	result := make([]Value, 0, initialCap)
 	callArgs := make([]Value, len(seqs))
-	for {
+	return func() (Value, bool) {
 		for s := range cursors {
 			next, ok := cursors[s].nextOrDone()
 			if !ok {
-				return NewArray(result...)
+				return Value{}, false
 			}
 			callArgs[s] = next
 		}
-		result = append(result, Call(fn, callArgs...))
+		return Call(fn, callArgs...), true
 	}
+}
+
+func mapBufferSize(v Value) int {
+	if IsNil(v) {
+		return 0
+	}
+	if !v.impl.isNumeric(v) {
+		panic(":buffer-size must be a non-negative integer")
+	}
+	n := v.Long()
+	if n < 0 {
+		panic(":buffer-size must be non-negative")
+	}
+	if n > int64(^uint(0)>>1) {
+		panic(":buffer-size too large")
+	}
+	return int(n)
 }
 
 func Apply(fn Value, args ...Value) Value {
@@ -86,92 +89,46 @@ func spreadApplyArgs(args []Value) []Value {
 }
 
 func Concat(seqs ...Value) Value {
-	seqCopy := append([]Value(nil), seqs...)
-	hint := int64(0)
-	for _, seq := range seqCopy {
-		cursor := newSeqCursor(seq)
-		remaining, ok := cursor.remainingKnown()
-		if !ok {
-			hint = -1
-			break
+	rest, kvs := SplitRestKWArgs(seqs)
+	target, buffer := seqTargetFromKVs(kvs)
+	prod := concatProducer(rest)
+	if IsNil(target) && IsNil(buffer) {
+		hint := int64(0)
+		for _, seq := range rest {
+			cursor := newSeqCursor(seq)
+			remaining, ok := cursor.remainingKnown()
+			if !ok {
+				hint = -1
+				break
+			}
+			hint += int64(remaining)
 		}
-		hint += int64(remaining)
+		return newLazyListValue(&lazyListState{next: prod}, hint, 0)
 	}
+	return emitNext(prod, target, buffer, false)
+}
 
+func concatProducer(seqs []Value) func() (Value, bool) {
 	index := 0
 	var (
 		cursor     seqCursor
 		haveCursor bool
 	)
-	state := &lazyListState{
-		next: func() (Value, bool) {
-			for index < len(seqCopy) {
-				if !haveCursor {
-					cursor = newSeqCursor(seqCopy[index])
-					haveCursor = true
-				}
-				next, ok := cursor.nextOrDone()
-				if ok {
-					return next, true
-				}
-				index++
-				haveCursor = false
+	return func() (Value, bool) {
+		for index < len(seqs) {
+			if !haveCursor {
+				cursor = newSeqCursor(seqs[index])
+				haveCursor = true
 			}
-			return Value{}, false
-		},
-	}
-	return newLazyListValue(state, hint, 0)
-}
-
-func MapCat(fn Value, seq Value) Value {
-	cursor := newSeqCursor(seq)
-	var innerCursor seqCursor
-	hasInner := false
-
-	state := &lazyListState{
-		next: func() (Value, bool) {
-			for {
-				if hasInner {
-					next, ok := innerCursor.nextOrDone()
-					if ok {
-						return next, true
-					}
-					hasInner = false
-				}
-
-				nextItem, ok := cursor.nextOrDone()
-				if !ok {
-					return Value{}, false
-				}
-				inner := Call(fn, nextItem)
-				if IsNil(inner) {
-					continue
-				}
-				innerCursor = newSeqCursor(inner)
-				hasInner = true
+			next, ok := cursor.nextOrDone()
+			if ok {
+				return next, true
 			}
-		},
-	}
-	return newLazyListValue(state, -1, 0)
-}
-
-func lazyMap(fn Value, seqs ...Value) Value {
-	cursors := make([]seqCursor, len(seqs))
-	for i, seq := range seqs {
-		cursors[i] = newSeqCursor(seq)
-	}
-
-	return NewLazyList(func() (Value, bool) {
-		callArgs := make([]Value, len(seqs))
-		for i := range cursors {
-			next, ok := cursors[i].nextOrDone()
-			if !ok {
-				return Value{}, false
-			}
-			callArgs[i] = next
+			index++
+			haveCursor = false
 		}
-		return Call(fn, callArgs...), true
-	})
+		return Value{}, false
+	}
 }
 
 func allLazySeqs(seqs []Value) bool {
@@ -188,14 +145,16 @@ func allLazySeqs(seqs []Value) bool {
 }
 
 func PMap(fn Value, seqs ...Value) Value {
-	if len(seqs) == 0 {
+	rest, kvs := SplitRestKWArgs(seqs)
+	if len(rest) == 0 {
 		panic("pmap expects function and at least one sequence")
 	}
+	target, buffer := seqTargetFromKVs(kvs)
 
-	cursors := make([]seqCursor, len(seqs))
+	cursors := make([]seqCursor, len(rest))
 	shortestKnown := -1
 	allKnown := true
-	for i, seq := range seqs {
+	for i, seq := range rest {
 		cursor := newSeqCursor(seq)
 		cursors[i] = cursor
 		if remaining, ok := cursor.remainingKnown(); ok {
@@ -207,7 +166,7 @@ func PMap(fn Value, seqs ...Value) Value {
 		}
 	}
 	if shortestKnown == 0 {
-		return NewArray()
+		return emitCollected(nil, target, buffer)
 	}
 
 	initialCap := 0
@@ -220,11 +179,11 @@ func PMap(fn Value, seqs ...Value) Value {
 
 	inputs := make([][]Value, 0, initialCap)
 	for {
-		callArgs := make([]Value, len(seqs))
+		callArgs := make([]Value, len(rest))
 		for s := range cursors {
 			next, ok := cursors[s].nextOrDone()
 			if !ok {
-				return pmapApply(fn, inputs)
+				return pmapApply(fn, inputs, seqWorkersFromKVs(kvs, len(inputs)), target, buffer)
 			}
 			callArgs[s] = next
 		}
@@ -232,12 +191,14 @@ func PMap(fn Value, seqs ...Value) Value {
 	}
 }
 
-func pmapApply(fn Value, inputs [][]Value) Value {
+func pmapApply(fn Value, inputs [][]Value, workers int, target, buffer Value) Value {
 	if len(inputs) == 0 {
-		return NewArray()
+		return emitCollected(nil, target, buffer)
 	}
 
-	workers := pmapWorkerCount(len(inputs))
+	if workers < 1 {
+		workers = 1
+	}
 	results := make([]Value, len(inputs))
 
 	var (
@@ -273,7 +234,7 @@ func pmapApply(fn Value, inputs [][]Value) Value {
 		panic(panicVal)
 	}
 
-	return NewArray(results...)
+	return emitCollected(results, target, buffer)
 }
 
 func pmapWorkerCount(itemCount int) int {
@@ -290,27 +251,22 @@ func pmapWorkerCount(itemCount int) int {
 	return workers
 }
 
-func Filter(fn Value, seq Value) Value {
+func Filter(fn Value, seq Value, extras ...Value) Value {
+	rest, kvs := SplitRestKWArgs(extras)
+	requireNoRest("filter expects function and one sequence", rest)
+	target, buffer := seqTargetFromKVs(kvs)
 	cursor := newSeqCursor(seq)
-	if remaining, ok := cursor.remainingKnown(); ok && remaining == 0 {
-		return NewArray()
-	}
-
-	initialCap := 0
-	if remaining, ok := cursor.remainingKnown(); ok && remaining > 0 {
-		initialCap = remaining
-	}
-	filtered := make([]Value, 0, initialCap)
-	for {
-		item, ok := cursor.nextOrDone()
-		if !ok {
-			break
+	return emitNext(func() (Value, bool) {
+		for {
+			item, ok := cursor.nextOrDone()
+			if !ok {
+				return Value{}, false
+			}
+			if IsTruthy(Call(fn, item)) {
+				return item, true
+			}
 		}
-		if IsTruthy(Call(fn, item)) {
-			filtered = append(filtered, item)
-		}
-	}
-	return NewArray(filtered...)
+	}, target, buffer, true)
 }
 
 func Some(fn Value, seq Value) Value {
@@ -618,29 +574,24 @@ func Reduce(fn Value, args ...Value) Value {
 	return acc
 }
 
-func Take(n Value, coll Value) Value {
+func Take(n Value, coll Value, extras ...Value) Value {
+	rest, kvs := SplitRestKWArgs(extras)
+	requireNoRest("take expects count and sequence", rest)
+	target, buffer := seqTargetFromKVs(kvs)
 	count := nonNegativeCount("take", n)
-	if count == 0 {
-		return NewArray()
-	}
-
 	cursor := newSeqCursor(coll)
-	if remaining, ok := cursor.remainingKnown(); ok && remaining < count {
-		count = remaining
-	}
-	if count <= 0 {
-		return NewArray()
-	}
-
-	out := make([]Value, 0, count)
-	for i := 0; i < count; i++ {
+	i := 0
+	return emitNext(func() (Value, bool) {
+		if i >= count {
+			return Value{}, false
+		}
 		next, ok := cursor.nextOrDone()
 		if !ok {
-			break
+			return Value{}, false
 		}
-		out = append(out, next)
-	}
-	return NewArray(out...)
+		i++
+		return next, true
+	}, target, buffer, true)
 }
 
 func Drop(n Value, coll Value) Value {
