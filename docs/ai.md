@@ -55,7 +55,7 @@ Prologue macros: `when` `when-not` `when-let` `if-let` `if-not` `if-some` `when-
 
 `defrecord Name [fields]` → `->Name` `map->Name`. Keyword lookup on records works (slow).
 
-Destructure `let`/`fn`/`defn`: seq `[a b & r :as all]`; map `{:keys [a] :syms [x] :strs ["k"] :or {a 1} :as m}` + nested. Rest kwargs: `[a & {:keys [target] :or {target :array}}]` → Go `args[n:]` k/v pairs, no map. `recur` positionals only; kwargs persist. Core `map` colls then `& :target` (`:array` `:vector` `:channel` `:lazy-list`) and optional `:buffer-size`.
+Destructure `let`/`fn`/`defn`: seq `[a b & r :as all]`; map `{:keys [a] :syms [x] :strs ["k"] :or {a 1} :as m}` + nested. Rest kwargs: `[a & {:keys [target] :or {target :array}}]` → Go `args[n:]` k/v pairs, no map. `recur` positionals only; kwargs persist. Core `map` colls then `& :target` (`:array` `:vector` `:list` `:channel` `:lazy-list`) and optional `:buffer-size`.
 
 ## Call / seq / coll (ok)
 
@@ -77,7 +77,7 @@ JSON: `to-json from-json json/read json/read-str`.
 
 Other: `type-of hash ex-info ex-message ex-data ex-cause ex-stacktrace stacktrace-to-strings print-stack-trace`.
 
-`map` lazy iff **all** inputs lazy. Else eager array. `(map f xs & :target :vector)` / `:array` / `:lazy-list` / `:channel` (`:buffer-size n`).
+`map` lazy iff **all** inputs lazy. Else eager array. `(map f xs & :target :vector)` / `:array` / `:list` / `:lazy-list` / `:channel` (`:buffer-size n`).
 
 ## Tests (Smoke)
 

@@ -157,6 +157,17 @@ func TestMapTargetVector(t *testing.T) {
 	}
 }
 
+func TestMapTargetList(t *testing.T) {
+	fn := NewFunction(mapInc)
+	got := mapWithKW(fn, []Value{NewArray(NewLong(1), NewLong(2), NewLong(3))}, kwMapTarget, typeList)
+	if !isType[*listImpl](got) {
+		t.Fatalf("expected list, got %v", TypeOf(got))
+	}
+	if !Eq(got, NewList(NewLong(2), NewLong(3), NewLong(4))) {
+		t.Fatalf("got %s", got)
+	}
+}
+
 func TestMapTargetLazyList(t *testing.T) {
 	fn := NewFunction(mapInc)
 	got := mapWithKW(fn, []Value{NewArray(NewLong(1), NewLong(2), NewLong(3))}, kwMapTarget, typeLazyList)
@@ -199,6 +210,9 @@ func TestMapTargetEmptyCollections(t *testing.T) {
 	if got := mapWithKW(fn, []Value{empty}, kwMapTarget, typeVector); !Eq(got, NewVector()) {
 		t.Fatalf("empty vector: %s", got)
 	}
+	if got := mapWithKW(fn, []Value{empty}, kwMapTarget, typeList); !Eq(got, NewList()) {
+		t.Fatalf("empty list: %s", got)
+	}
 	lazy := mapWithKW(fn, []Value{empty}, kwMapTarget, typeLazyList)
 	if !isType[*lazyListImpl](lazy) || !IsNil(First(lazy)) {
 		t.Fatalf("empty lazy: %s", lazy)
@@ -213,6 +227,9 @@ func TestMapTargetEmptyCollections(t *testing.T) {
 	if got := mapWithKW(fn, []Value{NilValue}, kwMapTarget, typeVector); !Eq(got, NewVector()) {
 		t.Fatalf("nil coll vector: %s", got)
 	}
+	if got := mapWithKW(fn, []Value{NilValue}, kwMapTarget, typeList); !Eq(got, NewList()) {
+		t.Fatalf("nil coll list: %s", got)
+	}
 }
 
 func TestMapTargetMultipleSeqsShortest(t *testing.T) {
@@ -222,6 +239,10 @@ func TestMapTargetMultipleSeqsShortest(t *testing.T) {
 	got := mapWithKW(fn, []Value{a, b}, kwMapTarget, typeVector)
 	if !Eq(got, NewVector(NewLong(11), NewLong(22))) {
 		t.Fatalf("got %s", got)
+	}
+	gotList := mapWithKW(fn, []Value{a, b}, kwMapTarget, typeList)
+	if !Eq(gotList, NewList(NewLong(11), NewLong(22))) {
+		t.Fatalf("list: %s", gotList)
 	}
 }
 
@@ -310,6 +331,10 @@ func TestMapTargetViaFnMapAndApply(t *testing.T) {
 	applied := Apply(BuiltinFunction("map"), NewArray(fn, src, AmpersandSymbol(), kwMapTarget, typeArray))
 	if applied.String() != "[2 3]" {
 		t.Fatalf("apply: %s", applied)
+	}
+	appliedList := Apply(BuiltinFunction("map"), NewArray(fn, src, AmpersandSymbol(), kwMapTarget, typeList))
+	if !Eq(appliedList, NewList(NewLong(2), NewLong(3))) {
+		t.Fatalf("apply list: %s", appliedList)
 	}
 }
 

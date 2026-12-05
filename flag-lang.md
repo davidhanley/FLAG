@@ -367,7 +367,7 @@ Source of truth: `runtime/builtins.go` (Go) and `internal/compiler/prologue.flag
 - **R** `take` / `drop` (`(drop n coll)`)
 - **R** `nth` (fast random-access; arrays/strings/vectors; optional not-found)
 - **R** `slow-nth` (sequential; lists/lazy seqs; optional not-found)
-- **R** `map` (lazy when every input is lazy; `& :target` `:array`/`:vector`/`:channel`/`:lazy-list`, optional `:buffer-size` for channels — [docs/map.md](docs/map.md)) / `concat` / `filter` / `reduce` (2- or 3-arg) / `apply`
+- **R** `map` (lazy when every input is lazy; `& :target` `:array`/`:vector`/`:list`/`:channel`/`:lazy-list`, optional `:buffer-size` for channels — [docs/map.md](docs/map.md)) / `concat` / `filter` / `reduce` (2- or 3-arg) / `apply`
 - **R** `reduced` / `reduced?` / `ensure-reduced` / `unreduced` (`reduce` unwraps and stops)
 - **R** `pmap` (parallel map; workers = `NumCPU()*2`, capped by item count; eager array, order preserved)
 - **R** `sort-by` (`(sort-by keyfn coll)` or `(sort-by keyfn comp coll)`; array)
@@ -645,7 +645,7 @@ to double. `round` returns a long and ties toward +∞ (Java `Math.round`).
 - `iterate` and `(repeatedly f)` are lazy.
 - map/filter/reduce/take/drop work across list/array/vector/lazy-list/range values.
 - Vectors are distinct from arrays: `| 1 2 3 |` vs `[1 2 3]`. Vectors are a 32-way trie (`docs/vectors.md`); `vector/*` only accepts vectors.
-- `map` returns a lazy sequence when every input sequence is lazy. Override with `& :target` (`:array`, `:vector`, `:channel`, `:lazy-list`); channels take optional `:buffer-size`.
+- `map` returns a lazy sequence when every input sequence is lazy. Override with `& :target` (`:array`, `:vector`, `:list`, `:channel`, `:lazy-list`); channels take optional `:buffer-size`.
 - `pmap` currently materializes input tuples, computes in parallel, and returns an eager array while preserving order.
 
 ## Current limitations

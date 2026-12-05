@@ -12,6 +12,7 @@ Call-site `&` selects a destination with keyword args:
 (map inc [1 2 3])                         ;; [2 3 4]   :array
 (map inc (range))                         ;; lazy-list
 (map inc [1 2 3] & :target :vector)       ;; | 2 3 4 |
+(map inc [1 2 3] & :target :list)         ;; (2 3 4)
 (map inc [1 2 3] & :target :array)        ;; [2 3 4] even if inputs are lazy
 (map inc [1 2 3] & :target :lazy-list)    ;; lazy even if inputs are arrays
 (map inc [1 2 3] & :target :channel)      ;; unbuffered channel of 2, 3, 4
@@ -27,6 +28,7 @@ Call-site `&` selects a destination with keyword args:
 | omitted | array, or lazy-list when every input is lazy |
 | `:array` | eager array (realizes lazy inputs) |
 | `:vector` | persistent vector |
+| `:list` | linked list |
 | `:lazy-list` | lazy list (does not realize infinite inputs) |
 | `:channel` | output channel; producer runs on a goroutine |
 

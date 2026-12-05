@@ -46,13 +46,16 @@ func mapWithTarget(fn Value, seqs []Value, target, bufferSize Value) Value {
 	if Eq(target, typeVector) {
 		return NewVector(mapCollect(fn, seqs)...)
 	}
+	if Eq(target, typeList) {
+		return NewList(mapCollect(fn, seqs)...)
+	}
 	if Eq(target, typeLazyList) {
 		return lazyMap(fn, seqs...)
 	}
 	if Eq(target, typeChannel) {
 		return mapToChannel(fn, seqs, bufferSize)
 	}
-	panic("map :target must be :array, :vector, :channel, or :lazy-list")
+	panic("map :target must be :array, :vector, :list, :channel, or :lazy-list")
 }
 
 func mapCollect(fn Value, seqs []Value) []Value {
