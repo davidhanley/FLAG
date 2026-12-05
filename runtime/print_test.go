@@ -3,6 +3,7 @@ package runtime
 import (
 	"io"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -75,6 +76,45 @@ func TestPrintCollections(t *testing.T) {
 	})
 	if got != "[1 2] (3)" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+func TestCollectionStringNestedNil(t *testing.T) {
+	cases := []struct {
+		got  string
+		want string
+	}{
+		{NewArray(NilValue).String(), "[nil]"},
+		{NewArray(NewLong(1), NilValue, NilValue).String(), "[1 nil nil]"},
+		{NewList(NilValue).String(), "(nil)"},
+		{NewList(NewLong(1), NilValue).String(), "(1 nil)"},
+		{NewList(NewLong(3), NewArray(), NewArray(NilValue, NilValue)).String(), "(3 [] [nil nil])"},
+		{NewVector(NilValue).String(), "| nil |"},
+		{NewVector(NewLong(1), NilValue).String(), "| 1 nil |"},
+		{NewMap(NewKeyword("a"), NilValue).String(), "{:a nil}"},
+		{NewMap(NilValue, NewLong(1)).String(), "{nil 1}"},
+		{NewMap(NewKeyword("a"), NewArray(NilValue)).String(), "{:a [nil]}"},
+		{NewSet(NilValue).String(), "#{nil}"},
+		{NewSet(NewLong(1), NilValue).String(), "#{nil 1}"},
+		{NewList(NewArray(NilValue), NewVector(NilValue), NewSet(NilValue)).String(), "([nil] | nil | #{nil})"},
+	}
+	for _, tc := range cases {
+		if tc.got != tc.want {
+			t.Errorf("got %q want %q", tc.got, tc.want)
+		}
+	}
+	if NilValue.String() != "" {
+		t.Fatalf("bare nil String should stay empty, got %q", NilValue.String())
+	}
+
+	hamt := nKeywordMap(8)
+	hamt = Assoc(hamt, NewKeyword("z"), NilValue)
+	if !isType[*mapImpl](hamt) {
+		t.Fatalf("expected HAMT map, got %T", hamt.impl)
+	}
+	got := hamt.String()
+	if !strings.Contains(got, ":z nil") {
+		t.Fatalf("HAMT map missing nil value: %q", got)
 	}
 }
 
