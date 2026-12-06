@@ -71,6 +71,22 @@ Existing kwargs-only callees optionally accept a leading `&`:
 (kw-add 1 2 & :c 4)       ;; also works (& stripped before kwarg check)
 ```
 
+## `apply`
+
+`apply` spreads **only the last argument before `&`**. Keyword pairs may sit
+inside that sequence or after it with a call-site `&`:
+
+```clojure
+(apply map [inc [1 2 3] & :target :vector])     ;; & inside the last seq
+(apply map [inc [1 2 3]] & :target :vector)     ;; & after the last seq
+(apply map inc [[1 2 3]] & :target :vector)     ;; prefix args, then seq, then kwargs
+(apply rest-kw [1 2 3] & :k 9)
+```
+
+`(apply map inc [1 2 3] & :target :vector)` still means `(map inc 1 2 3 …)` —
+the last seq is spread into `map`'s arguments, so wrap the collection:
+`(apply map inc [[1 2 3]] & :target :vector)`.
+
 ## Macros
 
 `defmacro` uses the same mixed pattern. Call-site `&` is the `&` symbol in the

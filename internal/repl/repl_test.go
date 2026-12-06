@@ -51,6 +51,24 @@ func TestRunCollectionPrinting(t *testing.T) {
 	}
 }
 
+func TestRunApplyMapKwargs(t *testing.T) {
+	got := replEval(t,
+		`(map inc [1 2 3] & :target :vector)`,
+		`(apply map [inc [1 2 3] & :target :vector])`,
+		`(apply map [inc [1 2 3]] & :target :vector)`,
+		`(apply map inc [[1 2 3]] & :target :vector)`,
+	)
+	want := []string{"| 2 3 4 |", "| 2 3 4 |", "| 2 3 4 |", "| 2 3 4 |"}
+	if len(got) != len(want) {
+		t.Fatalf("expected %d printed results, got %d:\n%q", len(want), len(got), got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("result %d: want %q, got %q", i, want[i], got[i])
+		}
+	}
+}
+
 func TestRunVectorPrintsPipeSyntax(t *testing.T) {
 	got := replEval(t,
 		"(def v (vector/vector 1 2 3))",

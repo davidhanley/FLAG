@@ -18,7 +18,9 @@ Call-site `&` selects a destination with keyword args:
 (map inc [1 2 3] & :target :channel)      ;; unbuffered channel of 2, 3, 4
 (map inc [1 2 3] & :target :channel :buffer-size 8)
 (map + [1 2 3] [10 20] & :target :vector) ;; | 11 22 |
-(apply map [inc [1 2] & :target :vector])
+(apply map [inc [1 2 3] & :target :vector])
+(apply map [inc [1 2 3]] & :target :vector)
+(apply map inc [[1 2 3]] & :target :vector)
 ```
 
 ## `:target`

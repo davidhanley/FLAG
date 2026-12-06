@@ -1097,6 +1097,27 @@ func TestApplyFnCallsGoFunctionDirectly(t *testing.T) {
 	}
 }
 
+func TestApplyKeepsKwargsAfterSpreadSeq(t *testing.T) {
+	inc := NewFunction(func(args ...Value) Value { return Add(args[0], NewLong(1)) })
+	coll := NewArray(NewLong(1), NewLong(2), NewLong(3))
+	want := NewVector(NewLong(2), NewLong(3), NewLong(4))
+
+	inside := ApplyFn(FnMap, NewArray(inc, coll, AmpersandSymbol(), NewKeyword("target"), NewKeyword("vector")))
+	if !Eq(inside, want) {
+		t.Fatalf("apply kwargs inside last seq: got %s", inside)
+	}
+
+	after := ApplyFn(FnMap, NewArray(inc, coll), AmpersandSymbol(), NewKeyword("target"), NewKeyword("vector"))
+	if !Eq(after, want) {
+		t.Fatalf("apply kwargs after last seq: got %s", after)
+	}
+
+	prefix := ApplyFn(FnMap, inc, NewArray(coll), AmpersandSymbol(), NewKeyword("target"), NewKeyword("vector"))
+	if !Eq(prefix, want) {
+		t.Fatalf("apply prefix + kwargs after last seq: got %s", prefix)
+	}
+}
+
 func TestSortBySortsSequences(t *testing.T) {
 	identity := NewFunction(func(args ...Value) Value { return args[0] })
 	asc := SortBy(identity, NewList(NewLong(3), NewLong(1), NewLong(2)))

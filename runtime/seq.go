@@ -73,10 +73,14 @@ func spreadApplyArgs(args []Value) []Value {
 	if len(args) == 0 {
 		panic("apply expects function and sequence arguments")
 	}
-	fixed := args[:len(args)-1]
-	tail := args[len(args)-1]
+	rest, kvs := SplitRestKWArgs(args)
+	if len(rest) == 0 {
+		panic("apply expects function and sequence arguments")
+	}
+	fixed := rest[:len(rest)-1]
+	tail := rest[len(rest)-1]
 	cursor := newSeqCursor(tail)
-	callArgs := make([]Value, 0, len(fixed))
+	callArgs := make([]Value, 0, len(fixed)+1+len(kvs))
 	callArgs = append(callArgs, fixed...)
 	for {
 		next, ok := cursor.nextOrDone()
@@ -84,6 +88,10 @@ func spreadApplyArgs(args []Value) []Value {
 			break
 		}
 		callArgs = append(callArgs, next)
+	}
+	if len(kvs) > 0 {
+		callArgs = append(callArgs, AmpersandSymbol())
+		callArgs = append(callArgs, kvs...)
 	}
 	return callArgs
 }
