@@ -19,6 +19,16 @@ type CompiledPackage struct {
 	IsMain bool
 }
 
+// ProjectExport identifies a public FLAG value emitted into a project
+// package. Macros are source-only and are intentionally omitted.
+type ProjectExport struct {
+	FlagName string
+	QualName string
+	GoIdent  string
+	Package  string
+	Main     bool
+}
+
 // ProloguePackageName is the Go package for internal/compiler/prologue.flag.
 const ProloguePackageName = "prologue"
 
@@ -34,6 +44,52 @@ func CompileProgramPackages(entryPath string) ([]CompiledPackage, error) {
 // test file bodies to the entry module (same as CompileProgramWithTests).
 func CompileProgramPackagesWithTests(entryPath string, testPaths []string) ([]CompiledPackage, error) {
 	return flagCompileProgramPackages(entryPath, testPaths)
+}
+
+// ProjectExports returns the public runtime values in a package-compiled
+// program, excluding prologue and source-only macro exports.
+func ProjectExports(entryPath string) ([]ProjectExport, error) {
+	prog, err := LoadProgram(entryPath)
+	if err != nil {
+		return nil, err
+	}
+	out := []ProjectExport{}
+	for _, mod := range prog.Modules {
+		if !mod.HasModuleHeader || mod.Header.Namespace == ProloguePackageName {
+			continue
+		}
+		macros := map[string]bool{}
+		for _, form := range mod.Forms {
+			if name, ok := defmacroFormName(form); ok {
+				macros[name] = true
+			}
+		}
+		pkgName := "main"
+		isMain := mod == prog.Entry
+		if !isMain {
+			pkgName, err = modulePackageName(mod)
+			if err != nil {
+				return nil, err
+			}
+		}
+		for _, name := range mod.Header.Exports {
+			if macros[name] {
+				continue
+			}
+			ident, err := exportedGoIdent(name)
+			if err != nil {
+				return nil, fmt.Errorf("%s: export %q: %w", mod.Path, name, err)
+			}
+			out = append(out, ProjectExport{
+				FlagName: name,
+				QualName: mod.Header.Namespace + "/" + name,
+				GoIdent:  ident,
+				Package:  pkgName,
+				Main:     isMain,
+			})
+		}
+	}
+	return out, nil
 }
 
 func compileProgramPackagesGo(entryPath string) ([]CompiledPackage, error) {

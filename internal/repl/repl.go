@@ -6,9 +6,12 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"net"
+	"os"
 	"reflect"
 	"strconv"
 	"strings"
+	"sync"
 
 	"flag-lang/internal/compiler"
 	flagrt "flag-lang/runtime"
@@ -17,24 +20,143 @@ import (
 	"github.com/traefik/yaegi/stdlib"
 )
 
+type Binding struct {
+	FlagName string
+	QualName string
+	GoIdent  string
+	Value    flagrt.Value
+}
+
+type RunOptions struct {
+	Bindings []Binding
+}
+
 func Run(input io.Reader, output io.Writer) error {
+	host, err := newHost(RunOptions{})
+	if err != nil {
+		return err
+	}
+	return host.runSession(input, output)
+}
+
+// RunProject runs a stdio REPL with project values bound in the same compiler
+// and Yaegi instance.
+func RunProject(input io.Reader, output io.Writer, opts RunOptions) error {
+	host, err := newHost(opts)
+	if err != nil {
+		return err
+	}
+	return host.runSession(input, output)
+}
+
+// StartProject starts a TCP REPL server without taking over the application's
+// stdin or preventing its main function from running.
+func StartProject(opts RunOptions, port int) error {
+	if port < 1 || port > 65535 {
+		return fmt.Errorf("project REPL port must be between 1 and 65535")
+	}
+	host, err := newHost(opts)
+	if err != nil {
+		return err
+	}
+	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(osStderr(), "flag-lang: application REPL listening on :%d\n", port)
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer conn.Close()
+				_ = host.runSession(conn, conn)
+			}()
+		}
+	}()
+	return nil
+}
+
+var osStderr = func() io.Writer {
+	return os.Stderr
+}
+
+type replHost struct {
+	interp   *interp.Interpreter
+	compiler *compiler.ReplCompiler
+	counter  int
+	mu       sync.Mutex
+}
+
+func newHost(opts RunOptions) (*replHost, error) {
+	lineCompiler := compiler.NewReplCompiler()
+	runtimeSyms := runtimeSymbols()
+	exportSetups, err := bindExports(lineCompiler, runtimeSyms, opts.Bindings)
+	if err != nil {
+		return nil, err
+	}
+
 	i := interp.New(interp.Options{Stderr: io.Discard})
 	i.Use(stdlib.Symbols)
 	flagrt.RegisterGoSymbols(stdlib.Symbols)
-	if err := i.Use(runtimeSymbols()); err != nil {
-		return fmt.Errorf("load runtime symbols: %w", err)
+	if err := i.Use(runtimeSyms); err != nil {
+		return nil, fmt.Errorf("load runtime symbols: %w", err)
 	}
-	flagrt.RegisterGoSymbols(runtimeSymbols())
+	flagrt.RegisterGoSymbols(runtimeSyms)
 	if _, err := i.Eval(`import flagrt "flagrt/flagrt"`); err != nil {
-		return fmt.Errorf("import runtime symbols: %w", err)
+		return nil, fmt.Errorf("import runtime symbols: %w", err)
+	}
+	for _, setup := range exportSetups {
+		if _, err := i.Eval(setup); err != nil {
+			return nil, fmt.Errorf("bind project exports: %w", err)
+		}
 	}
 
-	lineCompiler := compiler.NewReplCompiler()
-	scanner := bufio.NewScanner(input)
-	counter := 0
-	if err := evalCompiled(i, output, lineCompiler.PrologueSetup(), &counter); err != nil {
-		return fmt.Errorf("load compiler prologue: %w", err)
+	host := &replHost{interp: i, compiler: lineCompiler}
+	if err := evalCompiled(i, io.Discard, lineCompiler.PrologueSetup(), &host.counter); err != nil {
+		return nil, fmt.Errorf("load compiler prologue: %w", err)
 	}
+	return host, nil
+}
+
+func bindExports(lineCompiler *compiler.ReplCompiler, runtimeSyms map[string]map[string]reflect.Value, bindings []Binding) ([]string, error) {
+	counts := map[string]int{}
+	for _, binding := range bindings {
+		counts[binding.FlagName]++
+	}
+	used := map[string]bool{}
+	setups := []string{}
+	for index, binding := range bindings {
+		if binding.GoIdent == "" {
+			return nil, fmt.Errorf("project binding %q has no Go identifier", binding.FlagName)
+		}
+		ident := fmt.Sprintf("FlagProject%d_%s", index, binding.GoIdent)
+		if used[ident] {
+			ident = fmt.Sprintf("%s%d", ident, index)
+		}
+		used[ident] = true
+		hostName := fmt.Sprintf("ProjectExport%d", index)
+		value := binding.Value
+		runtimeSyms["flagrt/flagrt"][hostName] = reflect.ValueOf(func() flagrt.Value { return value })
+		setups = append(setups, fmt.Sprintf("var %s = flagrt.%s()", ident, hostName))
+		if binding.QualName != "" {
+			if err := lineCompiler.BindHostName(binding.QualName, ident); err != nil {
+				return nil, err
+			}
+		}
+		if binding.FlagName != "" && counts[binding.FlagName] == 1 {
+			if err := lineCompiler.BindHostName(binding.FlagName, ident); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return setups, nil
+}
+
+func (h *replHost) runSession(input io.Reader, output io.Writer) error {
+	scanner := bufio.NewScanner(input)
 	var bufferedSource strings.Builder
 	for {
 		fmt.Fprint(output, "flag> ")
@@ -45,12 +167,15 @@ func Run(input io.Reader, output io.Writer) error {
 			return nil
 		}
 
-		line := strings.TrimSpace(scanner.Text())
+		raw := strings.TrimSuffix(scanner.Text(), "\r")
+		line := strings.TrimSpace(raw)
 		if line == "" {
 			continue
 		}
 		if bufferedSource.Len() == 0 && strings.HasPrefix(line, ":") {
-			handled, err := runCommand(lineCompiler, i, output, scanner.Text(), &counter)
+			h.mu.Lock()
+			handled, err := runCommand(h.compiler, h.interp, output, raw, &h.counter)
+			h.mu.Unlock()
 			if err != nil {
 				fmt.Fprintf(output, "error: %v\n", err)
 			}
@@ -65,7 +190,7 @@ func Run(input io.Reader, output io.Writer) error {
 		if bufferedSource.Len() > 0 {
 			bufferedSource.WriteByte('\n')
 		}
-		bufferedSource.WriteString(scanner.Text())
+		bufferedSource.WriteString(raw)
 
 		complete, err := replInputComplete(bufferedSource.String())
 		if err != nil {
@@ -80,18 +205,23 @@ func Run(input io.Reader, output io.Writer) error {
 		source := bufferedSource.String()
 		bufferedSource.Reset()
 
-		compiled, err := lineCompiler.CompileLine(strings.TrimSpace(source))
+		h.mu.Lock()
+		compiled, err := h.compiler.CompileLine(strings.TrimSpace(source))
 		if err != nil {
+			h.mu.Unlock()
 			fmt.Fprintf(output, "error: %v\n", err)
 			continue
 		}
 		if compiled.Setup == "" && compiled.ResultExpr == "" {
+			h.mu.Unlock()
 			continue
 		}
-		if err := evalCompiled(i, output, compiled, &counter); err != nil {
+		if err := evalCompiled(h.interp, output, compiled, &h.counter); err != nil {
+			h.mu.Unlock()
 			fmt.Fprintf(output, "error: %v\n", err)
 			continue
 		}
+		h.mu.Unlock()
 	}
 }
 

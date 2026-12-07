@@ -514,6 +514,52 @@ func TestWriteProgramPackages(t *testing.T) {
 	}
 }
 
+func TestProjectExportsSkipsPrivateMacrosAndPrologue(t *testing.T) {
+	dir := t.TempDir()
+	math := filepath.Join(dir, "math.flag")
+	main := filepath.Join(dir, "main.flag")
+	if err := os.WriteFile(math, []byte(`{:namespace "math"
+ :exports [add twice!]}
+(defn add [a b] (+ a b))
+(defn hidden [x] x)
+(defmacro twice! [x] (list '+ x x))
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(main, []byte(`{:namespace "main"
+ :imports ["math.flag"]
+ :exports [answer]}
+(defn answer [] (math/add 40 2))
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	exports, err := ProjectExports(main)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]ProjectExport{}
+	for _, export := range exports {
+		got[export.QualName] = export
+	}
+	if len(got) != 2 {
+		t.Fatalf("exports: %#v", exports)
+	}
+	add := got["math/add"]
+	if add.FlagName != "add" || add.GoIdent != "Add" || add.Package != "math" || add.Main {
+		t.Fatalf("math/add: %#v", add)
+	}
+	answer := got["main/answer"]
+	if answer.Package != "main" || !answer.Main || answer.GoIdent != "Answer" {
+		t.Fatalf("main/answer: %#v", answer)
+	}
+	for _, forbidden := range []string{"math/hidden", "math/twice!", "prologue/inc"} {
+		if _, ok := got[forbidden]; ok {
+			t.Fatalf("unexpected export %s in %#v", forbidden, exports)
+		}
+	}
+}
+
 func TestCompileProgramPackagesPreludeIsSeparatePackage(t *testing.T) {
 	dir := t.TempDir()
 	main := filepath.Join(dir, "main.flag")

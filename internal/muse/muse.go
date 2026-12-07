@@ -18,6 +18,11 @@ import (
 type Manifest struct {
 	Path      string
 	Libraries []string
+	Repl      *ReplConfig
+}
+
+type ReplConfig struct {
+	Port int
 }
 
 // Prepare parses musePath, fetches each library into the local cache, and
@@ -132,6 +137,12 @@ func Parse(source string) (*Manifest, error) {
 				return nil, err
 			}
 			man.Libraries = libs
+		case "repl":
+			repl, err := parseReplConfig(valExpr)
+			if err != nil {
+				return nil, err
+			}
+			man.Repl = repl
 		default:
 			return nil, fmt.Errorf("unknown muse key :%s", key.Name)
 		}
@@ -157,6 +168,37 @@ func parseStringVector(expr compiler.Expr) ([]string, error) {
 		out = append(out, name)
 	}
 	return out, nil
+}
+
+func parseReplConfig(expr compiler.Expr) (*ReplConfig, error) {
+	m, ok := expr.(compiler.MapExpr)
+	if !ok {
+		return nil, fmt.Errorf(":repl must be a map")
+	}
+	if len(m.Entries)%2 != 0 {
+		return nil, fmt.Errorf(":repl map expects even number of forms")
+	}
+	cfg := &ReplConfig{}
+	for i := 0; i < len(m.Entries); i += 2 {
+		key, ok := m.Entries[i].(compiler.KeywordExpr)
+		if !ok {
+			return nil, fmt.Errorf(":repl keys must be keywords")
+		}
+		switch key.Name {
+		case "port":
+			port, ok := m.Entries[i+1].(compiler.IntExpr)
+			if !ok {
+				return nil, fmt.Errorf(":repl :port must be an integer")
+			}
+			if port.Value < 1 || port.Value > 65535 {
+				return nil, fmt.Errorf(":repl :port must be between 1 and 65535")
+			}
+			cfg.Port = int(port.Value)
+		default:
+			return nil, fmt.Errorf("unknown :repl key :%s", key.Name)
+		}
+	}
+	return cfg, nil
 }
 
 // Fetch clones or updates spec into the muse cache and returns the checkout path.

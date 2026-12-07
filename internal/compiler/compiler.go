@@ -753,6 +753,22 @@ func NewReplCompiler() *ReplCompiler {
 	}
 }
 
+// BindHostName makes a host-provided Value visible to compiled REPL forms.
+func (r *ReplCompiler) BindHostName(flagName, goIdent string) error {
+	if _, err := toGoIdentifier(flagName); err != nil && !strings.Contains(flagName, "/") {
+		return err
+	}
+	if r.ctx.moduleSymbols == nil {
+		r.ctx.moduleSymbols = map[string]string{}
+	}
+	if r.ctx.globals == nil {
+		r.ctx.globals = map[string]exprKind{}
+	}
+	r.ctx.moduleSymbols[flagName] = goIdent
+	r.ctx.globals[goIdent] = exprKindValue
+	return nil
+}
+
 func (r *ReplCompiler) PrologueSetup() ReplCompiled {
 	parts := make([]string, 0, len(r.ctx.prologueFns)*4+len(r.ctx.prologueVars)*2)
 	emitted := make(map[string]bool, len(r.ctx.prologueFns))

@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"io"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,10 +12,235 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"flag-lang/internal/compiler"
 	"flag-lang/internal/repl"
 )
+
+func TestRunReplWithoutMuseUsesVanillaRepl(t *testing.T) {
+	dir := t.TempDir()
+	oldWD, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(oldWD)
+	closedStdin(t, ":quit\n", func() {
+		if err := run([]string{"repl"}); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+func TestRunProjectReplBuildsAndBindsExports(t *testing.T) {
+	port := reserveTCPPort(t)
+	dir, _ := writeReplProject(t, port)
+	closedStdin(t, ":quit\n", func() {
+		if err := run([]string{"repl", filepath.Join(dir, "app.muse")}); err != nil {
+			t.Fatalf("project repl: %v", err)
+		}
+	})
+	binary := filepath.Join(dir, "app-repl")
+	if st, err := os.Stat(binary); err != nil || st.IsDir() {
+		t.Fatalf("project REPL binary: %v", err)
+	}
+
+	cmd := exec.Command(binary)
+	cmd.Stdin = strings.NewReader("(add 2 3)\n(math/add 6 7)\n(answer 4)\n(secret 1)\n:quit\n")
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("run project REPL: %v\n%s", err, output)
+	}
+	got := string(output)
+	for _, want := range []string{"5", "13", "9", "error:"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("project REPL output missing %q:\n%s", want, got)
+		}
+	}
+	generated, err := os.ReadFile(filepath.Join(dir, ".flag-repl-build", "project_repl_main.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(generated), "StartProject") {
+		t.Fatalf("project REPL unexpectedly contains a TCP listener:\n%s", generated)
+	}
+}
+
+func TestRunProjectReplRequiresMuseForExplicitPath(t *testing.T) {
+	dir := t.TempDir()
+	if err := run([]string{"repl", dir}); err == nil || !strings.Contains(err.Error(), "expects a MUSE project") {
+		t.Fatalf("expected missing muse error, got %v", err)
+	}
+}
+
+func TestRunBuildStartsApplicationReplServer(t *testing.T) {
+	port := reserveTCPPort(t)
+	dir, musePath := writeReplProject(t, port)
+	binary := filepath.Join(dir, "app")
+	if err := run([]string{"build", musePath, "-o", binary}); err != nil {
+		t.Fatalf("build: %v", err)
+	}
+	cmd := exec.Command(binary)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	defer func() {
+		_ = cmd.Process.Kill()
+		<-done
+	}()
+
+	conn, err := dialTCP(t, port)
+	if err != nil {
+		t.Fatalf("dial application REPL: %v\nstderr: %s", err, stderr.String())
+	}
+	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+	if _, err := io.WriteString(conn, "(math/add 20 22)\n(answer 5)\n:quit\r\n"); err != nil {
+		t.Fatal(err)
+	}
+	output, err := io.ReadAll(conn)
+	_ = conn.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(output)
+	if !strings.Contains(got, "42") || !strings.Contains(got, "10") {
+		t.Fatalf("application REPL output:\n%s\nstderr: %s", got, stderr.String())
+	}
+}
+
+func TestRunReplConnect(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	received := make(chan string, 1)
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			received <- ""
+			return
+		}
+		defer conn.Close()
+		data, _ := io.ReadAll(conn)
+		received <- string(data)
+		_, _ = io.WriteString(conn, "connected\n")
+	}()
+
+	inR, inW, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = io.WriteString(inW, "(+ 1 2)\n:quit\n")
+	_ = inW.Close()
+	outR, outW, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldIn, oldOut := os.Stdin, os.Stdout
+	os.Stdin, os.Stdout = inR, outW
+	defer func() {
+		os.Stdin, os.Stdout = oldIn, oldOut
+		_ = inR.Close()
+		_ = outR.Close()
+	}()
+
+	if err := run([]string{"repl", "--connect", ln.Addr().String()}); err != nil {
+		t.Fatal(err)
+	}
+	_ = outW.Close()
+	output, _ := io.ReadAll(outR)
+	if string(output) != "connected\n" {
+		t.Fatalf("connect output: %q", output)
+	}
+	if got := <-received; got != "(+ 1 2)\n:quit\n" {
+		t.Fatalf("server received %q", got)
+	}
+}
+
+func writeReplProject(t *testing.T, port int) (string, string) {
+	t.Helper()
+	dir := t.TempDir()
+	museBody := "{:libraries []"
+	if port > 0 {
+		museBody += fmt.Sprintf(" :repl {:port %d}", port)
+	}
+	museBody += "}\n"
+	musePath := filepath.Join(dir, "app.muse")
+	if err := os.WriteFile(musePath, []byte(museBody), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	math := `{:namespace "math"
+ :exports [add]}
+(defn add [a b] (+ a b))
+(defn secret [x] (* x 100))
+`
+	if err := os.WriteFile(filepath.Join(dir, "math.flag"), []byte(math), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	main := `{:namespace "main"
+ :imports ["math.flag" ["async.lib" :refer [sleep]]]
+ :exports [answer]}
+(defn answer [x] (math/add x 5))
+(println "application-started")
+(sleep 10000)
+`
+	if err := os.WriteFile(filepath.Join(dir, "main.flag"), []byte(main), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return dir, musePath
+}
+
+func closedStdin(t *testing.T, input string, fn func()) {
+	t.Helper()
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.WriteString(w, input); err != nil {
+		t.Fatal(err)
+	}
+	_ = w.Close()
+	old := os.Stdin
+	os.Stdin = r
+	defer func() {
+		os.Stdin = old
+		_ = r.Close()
+	}()
+	fn()
+}
+
+func reserveTCPPort(t *testing.T) int {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := ln.Addr().(*net.TCPAddr).Port
+	_ = ln.Close()
+	return port
+}
+
+func dialTCP(t *testing.T, port int) (net.Conn, error) {
+	t.Helper()
+	var last error
+	for i := 0; i < 100; i++ {
+		conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 100*time.Millisecond)
+		if err == nil {
+			return conn, nil
+		}
+		last = err
+		time.Sleep(10 * time.Millisecond)
+	}
+	return nil, last
+}
 
 func TestRunCompileAcceptsOutputFlagAfterInput(t *testing.T) {
 	dir := t.TempDir()

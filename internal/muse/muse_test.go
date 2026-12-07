@@ -25,6 +25,49 @@ func TestParseRejectsUnknownKey(t *testing.T) {
 	}
 }
 
+func TestParseReplConfig(t *testing.T) {
+	man, err := Parse(`{:libraries [] :repl {:port 12345}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if man.Repl == nil || man.Repl.Port != 12345 {
+		t.Fatalf("repl config: %#v", man.Repl)
+	}
+}
+
+func TestParseReplOmittedOrEmpty(t *testing.T) {
+	omitted, err := Parse(`{:libraries []}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if omitted.Repl != nil {
+		t.Fatalf("omitted repl config: %#v", omitted.Repl)
+	}
+	empty, err := Parse(`{:libraries [] :repl {}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if empty.Repl == nil || empty.Repl.Port != 0 {
+		t.Fatalf("empty repl config: %#v", empty.Repl)
+	}
+}
+
+func TestParseRejectsInvalidReplConfig(t *testing.T) {
+	tests := []string{
+		`{:repl {:port 0}}`,
+		`{:repl {:port -1}}`,
+		`{:repl {:port 65536}}`,
+		`{:repl {:port "123"}}`,
+		`{:repl {:wat 123}}`,
+		`{:repl 123}`,
+	}
+	for _, source := range tests {
+		if _, err := Parse(source); err == nil {
+			t.Errorf("Parse(%s) succeeded", source)
+		}
+	}
+}
+
 func TestParseRejectsNonMap(t *testing.T) {
 	_, err := Parse(`["csv"]`)
 	if err == nil || !strings.Contains(err.Error(), "FLAG map") {
