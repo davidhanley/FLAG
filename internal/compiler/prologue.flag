@@ -7,15 +7,14 @@
            ffirst nfirst nnext fnnext
            some? true? false? boolean number? int? float? string? symbol?
            keyword? map? vector? set? sequential? coll? empty
-           zero? pos? neg? even? odd? not-empty? not-any? remove
+           zero? pos? neg? even? odd? not-empty? not-any?
            update get-in update-in assoc-in dissoc-in
            partial complement fnil comp iterate repeatedly
-           take-while drop-while take-last drop-last take-nth
+           drop-while take-last drop-last take-nth
            split-at split-with cycle reductions frequencies butlast
-           keep map-indexed keep-indexed reduce-kv
+           reduce-kv
            every? every-pred some-fn max-key zipmap select-keys
-           merge merge-with mapcat distinct flatten interpose interleave
-           partition partition-all partition-by sort]}
+           merge merge-with sort]}
 
 (defmacro when [test & body]
   (if test (do body)))
@@ -381,9 +380,6 @@
 (defn not-any? [pred coll]
   (not (some pred coll)))
 
-(defn remove [pred coll]
-  (filter (fn [x] (not (pred x))) coll))
-
 (defn update [m k f & extra]
   (assoc m k (apply f (get m k) extra)))
 
@@ -489,15 +485,6 @@
   ([n f]
    (take n (repeatedly f))))
 
-(defn take-while [pred coll]
-  (loop [xs coll acc []]
-    (if (or (nil? xs) (empty? xs))
-      acc
-      (let [x (first xs)]
-        (if (pred x)
-          (recur (rest xs) (conj acc x))
-          acc)))))
-
 (defn drop-while [pred coll]
   (loop [xs coll]
     (if (or (nil? xs) (empty? xs))
@@ -537,7 +524,12 @@
   [(take n coll) (drop n coll)])
 
 (defn split-with [pred coll]
-  [(take-while pred coll) (drop-while pred coll)])
+  (loop [xs coll acc []]
+    (if (or (nil? xs) (empty? xs))
+      [acc xs]
+      (if (pred (first xs))
+        (recur (rest xs) (conj acc (first xs)))
+        [acc xs]))))
 
 (defn cycle [coll]
   (if (or (nil? coll) (empty? coll))
@@ -576,15 +568,6 @@
   (if (or (nil? coll) (empty? coll) (empty? (rest coll)))
     nil
     (drop-last coll)))
-
-(defn keep [f coll]
-  (filter some? (map f coll)))
-
-(defn map-indexed [f coll]
-  (map f (iterate inc 0) coll))
-
-(defn keep-indexed [f coll]
-  (keep identity (map-indexed f coll)))
 
 (defn reduce-kv [f init coll]
   (if (nil? coll)
@@ -669,87 +652,6 @@
                       m)))
           nil
           maps))
-
-(defn mapcat [f & colls]
-  (apply concat (apply map f colls)))
-
-(defn distinct [coll]
-  (loop [xs coll seen #{} out []]
-    (if (empty? xs)
-      out
-      (let [x (first xs)]
-        (if (contains? seen x)
-          (recur (rest xs) seen out)
-          (recur (rest xs) (conj seen x) (conj out x)))))))
-
-(defn flatten [x]
-  (if (sequential? x)
-    (vec (mapcat (fn [item]
-                   (if (sequential? item)
-                     (flatten item)
-                     [item]))
-                 x))
-    []))
-
-(defn interpose [sep coll]
-  (if (empty? coll)
-    []
-    (loop [xs (rest coll) out [(first coll)]]
-      (if (empty? xs)
-        out
-        (recur (rest xs) (conj out sep (first xs)))))))
-
-(defn interleave [& colls]
-  (if (empty? colls)
-    []
-    (loop [cols colls out []]
-      (if (every? not-empty? cols)
-        (recur (map rest cols)
-               (reduce conj out (map first cols)))
-        out))))
-
-(defn partition [n & more]
-  (if (or (= (count more) 1) (= (count more) 2) (= (count more) 3))
-    (let [c (count more)
-          step (if (= c 1) n (first more))
-          coll (if (= c 1)
-                 (first more)
-                 (if (= c 2)
-                   (second more)
-                   (nth more 2)))
-          pad (if (= c 3) (second more) nil)
-          use-pad (= c 3)]
-      (loop [xs coll out []]
-        (if (empty? xs)
-          out
-          (let [part (vec (take n xs))]
-            (if (= (count part) n)
-              (recur (drop step xs) (conj out part))
-              (if use-pad
-                (conj out (vec (take n (concat part pad))))
-                out))))))
-    (throw "partition expects 2, 3, or 4 arguments")))
-
-(defn partition-all [n & more]
-  (if (or (= (count more) 1) (= (count more) 2))
-    (let [step (if (= (count more) 1) n (first more))
-          coll (if (= (count more) 1) (first more) (second more))]
-      (loop [xs coll out []]
-        (if (empty? xs)
-          out
-          (recur (drop step xs) (conj out (vec (take n xs)))))))
-    (throw "partition-all expects 2 or 3 arguments")))
-
-(defn partition-by [f coll]
-  (loop [xs coll out []]
-    (if (empty? xs)
-      out
-      (let [fv (f (first xs))
-            run (loop [ys (rest xs) acc [(first xs)]]
-                  (if (or (empty? ys) (not= fv (f (first ys))))
-                    acc
-                    (recur (rest ys) (conj acc (first ys)))))]
-        (recur (drop (count run) xs) (conj out run))))))
 
 (defn sort
   ([coll] (sort-by identity coll))

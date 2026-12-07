@@ -92,9 +92,9 @@ func mapString(v Value) string {
 		if i > 0 {
 			out.WriteByte(' ')
 		}
-		out.WriteString(entry.Key.String())
+		out.WriteString(inspectString(entry.Key))
 		out.WriteByte(' ')
-		out.WriteString(entry.Value.String())
+		out.WriteString(inspectString(entry.Value))
 	}
 	out.WriteByte('}')
 	return out.String()
@@ -662,7 +662,7 @@ func (setImpl) String(v Value) string {
 		if i > 0 {
 			out.WriteByte(' ')
 		}
-		out.WriteString(value.String())
+		out.WriteString(inspectString(value))
 	}
 	out.WriteByte('}')
 	return out.String()

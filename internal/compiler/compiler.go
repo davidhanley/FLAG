@@ -1026,6 +1026,15 @@ func (r *ReplCompiler) replCompileResultSetups(result compileResult, knownFns ma
 			out = append(out, ReplCompiled{Setup: strings.Join(setupParts, ";;")})
 			continue
 		}
+		if def.hasRest {
+			setupParts := make([]string, 0, 2)
+			if !exists {
+				setupParts = append(setupParts, fmt.Sprintf("var %s func(args ...flagrt.Value) flagrt.Value", def.variadicName))
+			}
+			setupParts = append(setupParts, fmt.Sprintf("%s = %s", def.variadicName, renderFunctionLiteral(def)))
+			out = append(out, ReplCompiled{Setup: strings.Join(setupParts, ";;")})
+			continue
+		}
 		setupParts := make([]string, 0, 6)
 		if !exists {
 			setupParts = append(setupParts,

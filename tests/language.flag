@@ -40,6 +40,31 @@
 (defn add-pair [[a b] {:keys [x]}]
   (+ a b x))
 
+(defn kw-add [a b & {:keys [c] :or {c 0}}]
+  (+ a b c))
+
+(defn kw-greet [name & {:keys [title punct]}]
+  (str title name (or punct "!")))
+
+(defn kw-step [n & {:keys [by]}]
+  (if (< n 3)
+    (recur (+ n by))
+    n))
+
+(defn kw-as [a & {:keys [b] :as m}]
+  [a b (get m :b) (get m :z)])
+
+(defn rest-kw [a & xs & {:keys [k] :or {k 0}}]
+  [a xs k])
+
+(defn rest-kw-step [n & xs & {:keys [by]}]
+  (if (< n 3)
+    (recur (+ n by) xs)
+    n))
+
+(defmacro with-tag [x & forms & {:keys [tag]}]
+  [x tag forms])
+
 (defmacro quote-seven [x] 7)
 
 (defmacro pick

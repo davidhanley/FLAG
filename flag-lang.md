@@ -333,6 +333,8 @@ Supported in both `let` and function argument vectors (`defn` / `fn`). Bindings 
 - defaults: `:or {a 1}`
 - alias: `:as m`
 - nesting supported
+- rest kwargs: `[a b & {:keys [c] :or {c 0}}]` — leftover args stay a Go `...Value` of `:k v` pairs (`KWGet`); no map unless `:as`. Optional call-site `&` before the pairs.
+- mixed rest + kwargs: `[f & colls & {:keys [target]}]` — `(f xs ys & :target :vector)`. Bare `&` in the call is a self-evaluating sentinel, not a name lookup. Without `&`, extras are rest and kwargs use defaults. Same param syntax for `defmacro`. See [docs/kwargs.md](docs/kwargs.md).
 
 Note: `:strs` currently maps via symbol-key lookup (runtime does not yet have a first-class string `Value` key type).
 
@@ -365,9 +367,9 @@ Source of truth: `runtime/builtins.go` (Go) and `internal/compiler/prologue.flag
 - **R** `take` / `drop` (`(drop n coll)`)
 - **R** `nth` (fast random-access; arrays/strings/vectors; optional not-found)
 - **R** `slow-nth` (sequential; lists/lazy seqs; optional not-found)
-- **R** `map` (lazy when every input is lazy) / `concat` / `filter` / `reduce` (2- or 3-arg) / `apply`
+- **R** `map` (lazy when every input is lazy; `& :target` `:array`/`:vector`/`:list`/`:channel`/`:lazy-list`, optional `:buffer-size` for channels — [docs/map.md](docs/map.md)) / `concat` / `filter` / `take` / `reduce` (2- or 3-arg) / `apply`
 - **R** `reduced` / `reduced?` / `ensure-reduced` / `unreduced` (`reduce` unwraps and stops)
-- **R** `pmap` (parallel map; workers = `NumCPU()*2`, capped by item count; eager array, order preserved)
+- **R** `pmap` (parallel map; default workers = `NumCPU()*2`, capped by item count; `& :workers` / `:target`; order preserved)
 - **R** `sort-by` (`(sort-by keyfn coll)` or `(sort-by keyfn comp coll)`; array)
 - **P** `sort` (`(sort coll)` or `(sort comp coll)`; default `<`)
 - **P** `range` (Clojure: `(range)` infinite from 0; `(range end)` is `0 .. end-1`; `(range start end)` / `(range start end step)`; empty when the interval is vacant; step `0` repeats `start`)
@@ -375,17 +377,17 @@ Source of truth: `runtime/builtins.go` (Go) and `internal/compiler/prologue.flag
 - **R** `some` (first truthy `(pred x)`, else `nil`)
 - **R** `doall` (realize lazy seq, return it) / `dorun` (realize, return `nil`)
 - **R** `line-seq` (lazy lines from a file; each line is a string)
-- **P** `take-while` / `drop-while` / `split-at` / `split-with` / `cycle` / `reductions` / `frequencies` / `butlast` / `take-last` / `drop-last` / `take-nth` (Clojure collection arities; `take-nth` with `n <= 0` repeats the first item)
-- **P** `keep` / `mapcat` / `map-indexed` (`(map f (range) coll)`) / `keep-indexed`
+- **R** `take-while` (array by default; `& :target` like `map`) / **P** `drop-while` / `split-at` / `split-with` / `cycle` / `reductions` / `frequencies` / `butlast` / `take-last` / `drop-last` / `take-nth` (Clojure collection arities; `take-nth` with `n <= 0` repeats the first item)
+- **R** `keep` / `mapcat` (lazy by default) / `map-indexed` / `keep-indexed` (`& :target`)
 - **P** `reduce-kv` (maps: `f acc k v`; arrays/vectors: `f acc idx v`; `nil` → init)
-- **P** `distinct` (first occurrence, input order; array)
-- **P** `flatten` (nested sequential; maps/sets are leaves)
-- **P** `interpose` / `interleave` (arrays)
-- **P** `partition` (`n`, optional `step`/`pad`; drop short tail unless padded)
-- **P** `partition-all` (`n`, optional `step`; keep short final group)
-- **P** `partition-by` (new group when `f` changes)
+- **R** `distinct` (first occurrence, input order; array)
+- **R** `flatten` (nested sequential; maps/sets are leaves)
+- **R** `interpose` / `interleave` (arrays; `& :target`)
+- **R** `partition` (`n`, optional `step`/`pad`; drop short tail unless padded)
+- **R** `partition-all` (`n`, optional `step`; keep short final group)
+- **R** `partition-by` (new group when `f` changes)
 - **P** `iterate` (lazy: `x`, `(f x)`, …) / `repeatedly` (`(repeatedly f)` infinite; `(repeatedly n f)`)
-- **P** `remove` (`filter` of complement) / `not-any?` / `every?`
+- **R** `remove` (`filter` of complement) / **P** `not-any?` / `every?`
 
 ### Collections
 
@@ -643,7 +645,7 @@ to double. `round` returns a long and ties toward +∞ (Java `Math.round`).
 - `iterate` and `(repeatedly f)` are lazy.
 - map/filter/reduce/take/drop work across list/array/vector/lazy-list/range values.
 - Vectors are distinct from arrays: `| 1 2 3 |` vs `[1 2 3]`. Vectors are a 32-way trie (`docs/vectors.md`); `vector/*` only accepts vectors.
-- `map` returns a lazy sequence when every input sequence is lazy.
+- `map` returns a lazy sequence when every input sequence is lazy. Override with `& :target` (`:array`, `:vector`, `:list`, `:channel`, `:lazy-list`); channels take optional `:buffer-size`.
 - `pmap` currently materializes input tuples, computes in parallel, and returns an eager array while preserving order.
 
 ## Current limitations

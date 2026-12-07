@@ -247,8 +247,9 @@ returns `:atom`.
 
 ## Channel pipelines
 
-These operations treat a channel as a lazy stream.  All default to a buffer
-size of 32 on output channels.  Import from `async.lib`:
+These operations treat a channel as a lazy stream.  Output defaults to a
+channel with buffer size **32**. Optional `& :target` / `:buffer-size` use the
+same keys as `map` ([seq.md](seq.md)). Import from `async.lib`:
 
 ```clojure
 {:imports [["async.lib" :refer [channel-map channel-filter channel-reduce
@@ -269,11 +270,14 @@ size of 32 on output channels.  Import from `async.lib`:
 
 ```clojure
 (channel-map f ch)
+(channel-map f ch & :buffer-size 8)
+(channel-map f ch & :target :array)
 ```
 
-- Non-blocking: spawns a goroutine and returns a new buffered output channel
+- Default: non-blocking goroutine, buffered output channel (32, or `:buffer-size`)
 - Sends `(f v)` for each value `v` received from `ch`
 - Output channel is terminated when `ch` is exhausted
+- `:target :array`/`:vector`/`:list`/`:lazy-list` collects instead (blocking except lazy-list)
 
 ```clojure
 (let [nums (make-channel 4)]
@@ -289,11 +293,13 @@ size of 32 on output channels.  Import from `async.lib`:
 
 ```clojure
 (channel-filter pred ch)
+(channel-filter pred ch & :buffer-size 8)
 ```
 
-- Non-blocking: spawns a goroutine and returns a new buffered output channel
+- Default: non-blocking goroutine, buffered output channel (32, or `:buffer-size`)
 - Forwards only values from `ch` for which `(pred v)` is truthy
 - Output channel is terminated when `ch` is exhausted
+- Same `:target` keys as `channel-map`
 
 ```clojure
 (let [evens (channel-filter even? source-ch)]
@@ -346,12 +352,15 @@ size of 32 on output channels.  Import from `async.lib`:
 
 ```clojure
 (channel-lines path-or-file)
+(channel-lines path-or-file & :buffer-size 8)
+(channel-lines path-or-file & :target :array)
 ```
 
 - Accepts a **string path** or an open **file** value
-- Non-blocking: returns a buffered channel of string values (one per line, no newline)
+- Default: non-blocking buffered channel of strings (32, or `:buffer-size`; one per line, no newline)
 - The channel is terminated when all lines have been read
 - For string paths, the file is opened synchronously (errors panic at the call site)
+- `:target` collects like `channel-map` (blocking except `:lazy-list`)
 
 ```clojure
 (let [lines (channel-lines "/etc/hosts")]

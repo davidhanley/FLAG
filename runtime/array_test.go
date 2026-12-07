@@ -2,6 +2,16 @@ package runtime
 
 import "testing"
 
+func TestArrayStringPrintsNestedNil(t *testing.T) {
+	got := NewArray(NewLong(1), NilValue, NilValue).String()
+	if got != "[1 nil nil]" {
+		t.Fatalf("got %q", got)
+	}
+	if NilValue.String() != "" {
+		t.Fatalf("str nil should stay empty, got %q", NilValue.String())
+	}
+}
+
 func TestArrayStoresLengthInNumericField(t *testing.T) {
 	arrayValue := NewArray(NewLong(1), NewLong(2), NewLong(3))
 	if !isType[*arrayImpl](arrayValue) {

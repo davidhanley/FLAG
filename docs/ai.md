@@ -55,13 +55,13 @@ Prologue macros: `when` `when-not` `when-let` `if-let` `if-not` `if-some` `when-
 
 `defrecord Name [fields]` → `->Name` `map->Name`. Keyword lookup on records works (slow).
 
-Destructure `let`/`fn`/`defn`: seq `[a b & r :as all]`; map `{:keys [a] :syms [x] :strs ["k"] :or {a 1} :as m}` + nested.
+Destructure `let`/`fn`/`defn`: seq `[a b & r :as all]`; map `{:keys [a] :syms [x] :strs ["k"] :or {a 1} :as m}` + nested. Rest kwargs: `[a & {:keys [target] :or {target :array}}]` → Go `args[n:]` k/v pairs, no map. `recur` positionals only; kwargs persist. Core `map` colls then `& :target` (`:array` `:vector` `:list` `:channel` `:lazy-list`) and optional `:buffer-size`.
 
 ## Call / seq / coll (ok)
 
 Nums: `+ - * / % quot rem mod max min inc dec compare == = < > <= >= rand rand-int rand-nth shuffle double numerator denominator bit-* math/{abs,sqrt,pow,exp,log,log10,sin,cos,tan,floor,ceil,round,IEEE-remainder}` `zero? pos? neg? even? odd? number? int? float?`.
 
-Seq: `first rest next last reverse cons peek pop nth slow-nth take drop take-while drop-while split-at split-with cycle reductions frequencies butlast take-last drop-last take-nth map filter reduce reduced reduced? ensure-reduced unreduced apply concat some keep mapcat map-indexed keep-indexed reduce-kv distinct flatten interpose interleave partition partition-all partition-by iterate repeatedly remove every? not-any? sort sort-by pmap doall dorun range repeat seq seq? empty? not-empty not-empty? empty count ffirst nfirst nnext fnnext second…tenth val`.
+Seq: `first rest next last reverse cons peek pop nth slow-nth take drop take-while drop-while split-at split-with cycle reductions frequencies butlast take-last drop-last take-nth map filter reduce reduced reduced? ensure-reduced unreduced apply concat some keep mapcat map-indexed keep-indexed reduce-kv distinct flatten interpose interleave partition partition-all partition-by iterate repeatedly remove every? not-any? sort sort-by pmap doall dorun range repeat seq seq? empty? not-empty not-empty? empty count ffirst nfirst nnext fnnext second…tenth val`. Builders `map`/`filter`/`take`/`take-while`/`remove`/`keep`/`map-indexed`/`keep-indexed`/`distinct`/`flatten`/`interpose`/`interleave`/`mapcat`/`concat`/`partition*`/`pmap` take `& :target` (`:array :vector :list :lazy-list :channel`) and optional `:buffer-size` (channel) / `pmap :workers`.
 
 Coll: `list array hash-map set vec conj into get assoc dissoc update get-in assoc-in dissoc-in update-in keys vals find contains? merge merge-with zipmap group-by select-keys max-key transient persistent! conj! assoc! pop! dissoc! disj!`. Sets: `union intersection difference subset? superset? disjoint? rename-keys map-invert select project rename`.
 
@@ -77,7 +77,7 @@ JSON: `to-json from-json json/read json/read-str`.
 
 Other: `type-of hash ex-info ex-message ex-data ex-cause ex-stacktrace stacktrace-to-strings print-stack-trace`.
 
-`map` lazy iff **all** inputs lazy. Else eager array.
+`map` lazy iff **all** inputs lazy. Else eager array. `(map f xs & :target :vector)` / `:array` / `:list` / `:lazy-list` / `:channel` (`:buffer-size n`).
 
 ## Tests (Smoke)
 

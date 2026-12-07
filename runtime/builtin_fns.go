@@ -324,10 +324,10 @@ func FnCons(args ...Value) Value {
 
 // FnTake implements builtin take.
 func FnTake(args ...Value) Value {
-	if len(args) != 2 {
+	if len(args) < 2 {
 		panic("take expects count and sequence")
 	}
-	return Take(args[0], args[1])
+	return Take(args[0], args[1], args[2:]...)
 }
 
 // FnDrop implements builtin drop.
@@ -407,10 +407,10 @@ func FnPmap(args ...Value) Value {
 
 // FnFilter implements builtin filter.
 func FnFilter(args ...Value) Value {
-	if len(args) != 2 {
+	if len(args) < 2 {
 		panic("filter expects function and one sequence")
 	}
-	return Filter(args[0], args[1])
+	return Filter(args[0], args[1], args[2:]...)
 }
 
 // FnJuxt implements builtin juxt.
@@ -968,4 +968,86 @@ func FnPrintStackTrace(args ...Value) Value {
 		panic("print-stack-trace expects an exception and a file or channel")
 	}
 	return PrintStackTrace(args[0], args[1])
+}
+
+func FnTakeWhile(args ...Value) Value {
+	if len(args) < 2 {
+		panic("take-while expects predicate and collection")
+	}
+	return TakeWhile(args[0], args[1], args[2:]...)
+}
+
+func FnRemove(args ...Value) Value {
+	if len(args) < 2 {
+		panic("remove expects predicate and collection")
+	}
+	return Remove(args[0], args[1], args[2:]...)
+}
+
+func FnKeep(args ...Value) Value {
+	if len(args) < 2 {
+		panic("keep expects function and collection")
+	}
+	return Keep(args[0], args[1], args[2:]...)
+}
+
+func FnMapIndexed(args ...Value) Value {
+	if len(args) < 2 {
+		panic("map-indexed expects function and collection")
+	}
+	return MapIndexed(args[0], args[1], args[2:]...)
+}
+
+func FnKeepIndexed(args ...Value) Value {
+	if len(args) < 2 {
+		panic("keep-indexed expects function and collection")
+	}
+	return KeepIndexed(args[0], args[1], args[2:]...)
+}
+
+func FnDistinct(args ...Value) Value {
+	if len(args) < 1 {
+		panic("distinct expects a collection")
+	}
+	return Distinct(args[0], args[1:]...)
+}
+
+func FnFlatten(args ...Value) Value {
+	if len(args) < 1 {
+		panic("flatten expects a collection")
+	}
+	return Flatten(args[0], args[1:]...)
+}
+
+func FnInterpose(args ...Value) Value {
+	if len(args) < 2 {
+		panic("interpose expects separator and collection")
+	}
+	return Interpose(args[0], args[1], args[2:]...)
+}
+
+func FnInterleave(args ...Value) Value {
+	return Interleave(args...)
+}
+
+func FnMapCat(args ...Value) Value {
+	if len(args) < 2 {
+		panic("mapcat expects function and at least one sequence")
+	}
+	return MapCat(args[0], args[1:]...)
+}
+
+func FnPartition(args ...Value) Value {
+	return Partition(args...)
+}
+
+func FnPartitionAll(args ...Value) Value {
+	return PartitionAll(args...)
+}
+
+func FnPartitionBy(args ...Value) Value {
+	if len(args) < 2 {
+		panic("partition-by expects function and collection")
+	}
+	return PartitionBy(args[0], args[1], args[2:]...)
 }
