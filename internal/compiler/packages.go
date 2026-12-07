@@ -46,8 +46,10 @@ func CompileProgramPackagesWithTests(entryPath string, testPaths []string) ([]Co
 	return flagCompileProgramPackages(entryPath, testPaths)
 }
 
-// ProjectExports returns the public runtime values in a package-compiled
-// program, excluding prologue and source-only macro exports.
+// ProjectExports returns runtime values to bind in a project REPL.
+// Imported modules contribute :exports only (unexported Go names are not
+// visible from package main). The entry module also contributes every
+// top-level def/defn so an app without :exports is still explorable.
 func ProjectExports(entryPath string) ([]ProjectExport, error) {
 	prog, err := LoadProgram(entryPath)
 	if err != nil {
@@ -72,11 +74,27 @@ func ProjectExports(entryPath string) ([]ProjectExport, error) {
 				return nil, err
 			}
 		}
-		for _, name := range mod.Header.Exports {
-			if macros[name] {
+		exported := moduleExportSet(mod)
+		names := append([]string{}, mod.Header.Exports...)
+		if isMain {
+			for _, form := range mod.Forms {
+				if name := topLevelDefName(form); name != "" {
+					names = append(names, name)
+				}
+			}
+		}
+		seen := map[string]bool{}
+		for _, name := range names {
+			if name == "" || seen[name] || macros[name] {
 				continue
 			}
-			ident, err := exportedGoIdent(name)
+			seen[name] = true
+			var ident string
+			if exported[name] {
+				ident, err = exportedGoIdent(name)
+			} else {
+				ident, err = toGoIdentifier(name)
+			}
 			if err != nil {
 				return nil, fmt.Errorf("%s: export %q: %w", mod.Path, name, err)
 			}

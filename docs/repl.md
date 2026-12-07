@@ -19,10 +19,17 @@ flag-lang repl path/to/project/main.flag
 ```
 
 The executable is written beside the MUSE file as `<project-name>-repl`
-(`app.muse` produces `app-repl`). It is stdio-only, does not run the
-application's top-level entry forms, and exposes every non-macro public
-`:exports` value. Exports are available both unqualified when unique and by
-their namespace, for example `(add 2 3)` and `(math/add 2 3)`.
+(`app.muse` produces `app-repl`). It is stdio-only and does not run the
+application's top-level entry forms.
+
+Bound names:
+
+- every non-macro `:exports` value from imported modules
+- every top-level `def` / `defn` in the **entry** file, even without `:exports`
+
+Names are unqualified when unique, and always as `namespace/name`, for example
+`(add 2 3)`, `(math/add 2 3)`, `(fractions)`, `(frs/fractions)`. Private defs
+in imported modules stay unbound (they are not Go-exported).
 
 If no `.muse` applies, an explicit path is an error. With no path, the command
 keeps using the vanilla Yaegi REPL.
