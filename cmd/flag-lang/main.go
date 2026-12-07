@@ -1,11 +1,19 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
+	"go/ast"
+	"go/format"
+	"go/parser"
+	"go/token"
+	"io"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"flag-lang/internal/compiler"
@@ -43,10 +51,110 @@ func run(args []string) error {
 }
 
 func runRepl(args []string) error {
-	if len(args) > 0 {
-		return usageError("repl does not take arguments")
+	var inputPath string
+	if len(args) > 0 && args[0] == "--connect" {
+		if len(args) != 2 {
+			return usageError("repl --connect expects host:port")
+		}
+		return connectRepl(args[1])
 	}
-	return repl.Run(os.Stdin, os.Stdout)
+	if len(args) > 1 {
+		return usageError("repl expects at most one project path")
+	}
+	if len(args) == 1 {
+		inputPath = args[0]
+	}
+
+	searchPath := inputPath
+	if searchPath == "" {
+		searchPath = "."
+	}
+	musePath, found := muse.Find(searchPath)
+	if !found {
+		if inputPath != "" {
+			return fmt.Errorf("repl path expects a MUSE project: no .muse file found for %s", inputPath)
+		}
+		return repl.Run(os.Stdin, os.Stdout)
+	}
+	return runProjectRepl(musePath)
+}
+
+func connectRepl(address string) error {
+	address = strings.TrimSpace(address)
+	if address == "" {
+		return fmt.Errorf("repl --connect expects host:port")
+	}
+	conn, err := net.Dial("tcp", address)
+	if err != nil {
+		return fmt.Errorf("connect to %s: %w", address, err)
+	}
+	defer conn.Close()
+	errCh := make(chan error, 1)
+	go func() {
+		_, err := io.Copy(conn, os.Stdin)
+		if tcp, ok := conn.(*net.TCPConn); ok {
+			_ = tcp.CloseWrite()
+		}
+		errCh <- err
+	}()
+	_, readErr := io.Copy(os.Stdout, conn)
+	writeErr := <-errCh
+	if readErr != nil {
+		return readErr
+	}
+	return writeErr
+}
+
+func runProjectRepl(musePath string) error {
+	projectDir, err := muse.Prepare(musePath)
+	if err != nil {
+		return err
+	}
+	entryPath, ok, err := resolvePackageBuildEntry(projectDir)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return fmt.Errorf("repl path expects a MUSE project with main.flag or one FLAG source file")
+	}
+
+	buildDir := filepath.Join(projectDir, ".flag-repl-build")
+	if err := os.RemoveAll(buildDir); err != nil {
+		return fmt.Errorf("clear project REPL build dir: %w", err)
+	}
+	if err := os.MkdirAll(buildDir, 0o755); err != nil {
+		return fmt.Errorf("create project REPL build dir: %w", err)
+	}
+	exports, err := compiler.ProjectExports(entryPath)
+	if err != nil {
+		return err
+	}
+	linked, err := writePackagesOrInline(buildDir, entryPath, nil)
+	if err != nil {
+		return err
+	}
+	if !linked {
+		return fmt.Errorf("project REPL requires package-mode modules")
+	}
+	if err := convertEntryToReplHost(buildDir, exports); err != nil {
+		return err
+	}
+
+	name := strings.TrimSuffix(filepath.Base(musePath), filepath.Ext(musePath))
+	outputPath := filepath.Join(projectDir, name+"-repl")
+	absOut, err := filepath.Abs(outputPath)
+	if err != nil {
+		return fmt.Errorf("resolve project REPL output: %w", err)
+	}
+	if err := goBuildGenerated(buildDir, absOut, true); err != nil {
+		return err
+	}
+
+	cmd := exec.Command(absOut)
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	return cmd.Run()
 }
 
 func runCompile(args []string) error {
@@ -152,6 +260,16 @@ func runBuild(args []string) error {
 	if inputPath == "" {
 		return usageError("build expects exactly one input file or directory")
 	}
+	replPort := 0
+	if musePath, found := muse.Find(inputPath); found {
+		manifest, err := muse.ParseFile(musePath)
+		if err != nil {
+			return err
+		}
+		if manifest.Repl != nil {
+			replPort = manifest.Repl.Port
+		}
+	}
 
 	inputPath, err := resolveCLIInput(inputPath)
 	if err != nil {
@@ -190,10 +308,21 @@ func runBuild(args []string) error {
 			return err
 		}
 		fmt.Fprintf(os.Stderr, "flag-lang: wrote generated Go to %s\n", inspectDir)
+		if replPort > 0 {
+			if !pkgMode {
+				return fmt.Errorf("application REPL requires a package-mode project")
+			}
+			if err := writeApplicationReplServer(inspectDir, entryPath, replPort); err != nil {
+				return err
+			}
+		}
 		if err := goBuildGenerated(inspectDir, absOut, pkgMode); err != nil {
 			return err
 		}
 		return nil
+	}
+	if replPort > 0 {
+		return fmt.Errorf("application REPL requires a package-mode project entry")
 	}
 
 	tempDir, err := os.MkdirTemp(".", ".flag-build-*")
@@ -332,6 +461,174 @@ func writePackagesOrInline(dir, entryPath string, testPaths []string) (packageMo
 		return false, fmt.Errorf("write generated Go: %w", err)
 	}
 	return false, nil
+}
+
+func convertEntryToReplHost(dir string, exports []compiler.ProjectExport) error {
+	mainPath := filepath.Join(dir, "main.go")
+	source, err := os.ReadFile(mainPath)
+	if err != nil {
+		return fmt.Errorf("read generated main: %w", err)
+	}
+	stripped, err := removeGeneratedMain(source)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(mainPath, stripped, 0o644); err != nil {
+		return fmt.Errorf("write generated main without app entry: %w", err)
+	}
+
+	body, err := projectReplHostSource(exports, 0, true)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "project_repl_main.go"), body, 0o644); err != nil {
+		return fmt.Errorf("write project REPL host: %w", err)
+	}
+	return tidyGeneratedModule(dir)
+}
+
+func removeGeneratedMain(source []byte) ([]byte, error) {
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "main.go", source, parser.ParseComments)
+	if err != nil {
+		return nil, fmt.Errorf("parse generated main: %w", err)
+	}
+	decls := file.Decls[:0]
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if ok && fn.Recv == nil && fn.Name.Name == "main" {
+			continue
+		}
+		decls = append(decls, decl)
+	}
+	file.Decls = decls
+
+	used := map[string]bool{}
+	for _, decl := range file.Decls {
+		if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.IMPORT {
+			continue
+		}
+		ast.Inspect(decl, func(node ast.Node) bool {
+			ident, ok := node.(*ast.Ident)
+			if ok {
+				used[ident.Name] = true
+			}
+			return true
+		})
+	}
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.IMPORT {
+			continue
+		}
+		specs := gen.Specs[:0]
+		for _, raw := range gen.Specs {
+			spec := raw.(*ast.ImportSpec)
+			path, _ := strconv.Unquote(spec.Path.Value)
+			name := filepath.Base(path)
+			if spec.Name != nil {
+				name = spec.Name.Name
+			}
+			if name == "_" || name == "." || used[name] {
+				specs = append(specs, spec)
+			}
+		}
+		gen.Specs = specs
+	}
+	decls = file.Decls[:0]
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if ok && gen.Tok == token.IMPORT && len(gen.Specs) == 0 {
+			continue
+		}
+		decls = append(decls, decl)
+	}
+	file.Decls = decls
+
+	var out bytes.Buffer
+	if err := format.Node(&out, fset, file); err != nil {
+		return nil, fmt.Errorf("format generated main: %w", err)
+	}
+	return out.Bytes(), nil
+}
+
+func projectReplHostSource(exports []compiler.ProjectExport, port int, stdio bool) ([]byte, error) {
+	pkgAliases := map[string]string{}
+	nextAlias := 0
+	for _, export := range exports {
+		if !export.Main && pkgAliases[export.Package] == "" {
+			pkgAliases[export.Package] = fmt.Sprintf("flagpkg%d", nextAlias)
+			nextAlias++
+		}
+	}
+	pkgs := make([]string, 0, len(pkgAliases))
+	for pkg := range pkgAliases {
+		pkgs = append(pkgs, pkg)
+	}
+	sort.Strings(pkgs)
+
+	var b strings.Builder
+	b.WriteString("package main\n\nimport (\n")
+	if stdio {
+		b.WriteString("\t\"fmt\"\n\t\"os\"\n")
+	}
+	b.WriteString("\tflagrepl \"flag-lang/repl\"\n")
+	for _, pkg := range pkgs {
+		fmt.Fprintf(&b, "\t%s %q\n", pkgAliases[pkg], "flagbuild/"+pkg)
+	}
+	b.WriteString(")\n\n")
+
+	bindings := "[]flagrepl.Binding{\n"
+	for _, export := range exports {
+		value := export.GoIdent
+		if !export.Main {
+			value = pkgAliases[export.Package] + "." + export.GoIdent
+		}
+		bindings += fmt.Sprintf("\t{FlagName: %s, QualName: %s, GoIdent: %s, Value: %s},\n",
+			strconv.Quote(export.FlagName), strconv.Quote(export.QualName),
+			strconv.Quote(export.GoIdent), value)
+	}
+	bindings += "}"
+
+	if stdio {
+		b.WriteString("func main() {\n")
+		fmt.Fprintf(&b, "\tif err := flagrepl.RunProject(os.Stdin, os.Stdout, flagrepl.RunOptions{Bindings: %s}); err != nil {\n", bindings)
+		b.WriteString("\t\tfmt.Fprintln(os.Stderr, err)\n\t\tos.Exit(1)\n\t}\n}\n")
+	} else {
+		b.WriteString("func init() {\n")
+		fmt.Fprintf(&b, "\tif err := flagrepl.StartProject(flagrepl.RunOptions{Bindings: %s}, %d); err != nil {\n", bindings, port)
+		b.WriteString("\t\tpanic(err)\n\t}\n}\n")
+	}
+	formatted, err := format.Source([]byte(b.String()))
+	if err != nil {
+		return nil, fmt.Errorf("format project REPL source: %w\n%s", err, b.String())
+	}
+	return formatted, nil
+}
+
+func writeApplicationReplServer(dir, entryPath string, port int) error {
+	exports, err := compiler.ProjectExports(entryPath)
+	if err != nil {
+		return err
+	}
+	source, err := projectReplHostSource(exports, port, false)
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(dir, "project_repl_server.go")
+	if err := os.WriteFile(path, source, 0o644); err != nil {
+		return fmt.Errorf("write application REPL server: %w", err)
+	}
+	return tidyGeneratedModule(dir)
+}
+
+func tidyGeneratedModule(dir string) error {
+	cmd := exec.Command("go", "mod", "tidy")
+	cmd.Dir = dir
+	if output, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("go mod tidy after writing REPL host: %w\n%s", err, strings.TrimSpace(string(output)))
+	}
+	return nil
 }
 
 func goBuildGenerated(dir, output string, packageMode bool) error {
@@ -1105,7 +1402,8 @@ func printUsage() {
 	fmt.Fprintln(os.Stderr, "  flag-lang compile [-o dir] <input.flag|project.muse>")
 	fmt.Fprintln(os.Stderr, "  flag-lang build [-o output-bin] <input.flag|source-dir|project.muse>")
 	fmt.Fprintln(os.Stderr, "  flag-lang test [-o test-bin] <input.flag|source-dir|project.muse>")
-	fmt.Fprintln(os.Stderr, "  flag-lang repl")
+	fmt.Fprintln(os.Stderr, "  flag-lang repl [input.flag|source-dir|project.muse]")
+	fmt.Fprintln(os.Stderr, "  flag-lang repl --connect host:port")
 }
 
 // resolveCLIInput fetches MUSE libraries when the path is a .muse file or

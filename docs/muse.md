@@ -2,16 +2,30 @@
 
 Part of **[The FLAG Book](flag-book.md)**.
 
-MUSE is FLAG’s build file. A `.muse` file is a FLAG map. Today it only lists
-git libraries; later it will also name extra sources and build resources.
+MUSE is FLAG’s build file. A `.muse` file is a FLAG map containing project
+libraries and optional application REPL configuration.
 
 ```clojure
-{:libraries ["csv"]}
+{:libraries ["csv"]
+ :repl {:port 12345}}
 ```
 
 `flag-lang compile`, `build`, and `test` accept a `.muse` path the same way they
 accept a directory. A FLAG file or directory next to a `.muse` file also
 triggers a fetch.
+
+## Project REPL
+
+`:repl {:port N}` enables an in-process TCP REPL in the normal application
+built by `flag-lang build`. The application's usual top-level forms still run.
+The REPL shares public project values and listens on the requested port until
+the process exits. The port must be between 1 and 65535. Omitting `:repl` or
+using `:repl {}` disables the listener.
+
+Running `flag-lang repl` in a MUSE project instead builds a stdio-only
+`<project-name>-repl` executable in the directory containing the `.muse` file.
+For `app.muse`, that executable is `app-repl`. This executable does not start
+a TCP listener.
 
 ## Libraries
 

@@ -14,6 +14,11 @@ Start REPL:
 go run ./cmd/flag-lang repl
 ```
 
+`flag-lang repl [path]` builds and runs `<project-name>-repl` when a MUSE
+project is selected. `:repl {:port N}` on a MUSE manifest instead adds an
+in-process TCP REPL to the normal `flag-lang build` application; connect with
+`nc localhost N` or `flag-lang repl --connect localhost:N`.
+
 The REPL accepts multi-line forms and waits until delimiters balance before evaluating.
 
 Compile `.flag` source to Go packages (prologue and libraries linked, not copied). Default output is `.flag-build/` next to the source (`-o` selects another directory):

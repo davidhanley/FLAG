@@ -7,10 +7,14 @@ import (
 	"go/parser"
 	"go/token"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	flagrt "flag-lang/runtime"
 )
 
 func TestRunCollectionPrinting(t *testing.T) {
@@ -67,6 +71,103 @@ func TestRunApplyMapKwargs(t *testing.T) {
 			t.Fatalf("result %d: want %q, got %q", i, want[i], got[i])
 		}
 	}
+}
+
+func TestRunProjectBindsPublicValues(t *testing.T) {
+	add := flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value {
+		return flagrt.NewLong(args[0].Long() + args[1].Long())
+	})
+	input := strings.NewReader("(add 2 3)\n(math/add 4 5)\n(secret 1 2)\n:quit\n")
+	var output bytes.Buffer
+	err := RunProject(input, &output, RunOptions{Bindings: []Binding{{
+		FlagName: "add",
+		QualName: "math/add",
+		GoIdent:  "Add",
+		Value:    add,
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := output.String()
+	if !strings.Contains(got, "5") || !strings.Contains(got, "9") {
+		t.Fatalf("project bindings were not callable:\n%s", got)
+	}
+	if !strings.Contains(got, "error:") {
+		t.Fatalf("private name unexpectedly resolved:\n%s", got)
+	}
+}
+
+func TestRunProjectDuplicateNamesAreQualifiedOnly(t *testing.T) {
+	first := flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value { return flagrt.NewLong(1) })
+	second := flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value { return flagrt.NewLong(2) })
+	input := strings.NewReader("(left/value)\n(right/value)\n(value)\n:quit\n")
+	var output bytes.Buffer
+	err := RunProject(input, &output, RunOptions{Bindings: []Binding{
+		{FlagName: "value", QualName: "left/value", GoIdent: "Value", Value: first},
+		{FlagName: "value", QualName: "right/value", GoIdent: "Value", Value: second},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := output.String()
+	if !strings.Contains(got, "1") || !strings.Contains(got, "2") || !strings.Contains(got, "error:") {
+		t.Fatalf("qualified binding behavior:\n%s", got)
+	}
+}
+
+func TestStartProjectTCPUsesSharedInterpreter(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := ln.Addr().(*net.TCPAddr).Port
+	_ = ln.Close()
+	if err := StartProject(RunOptions{}, port); err != nil {
+		t.Fatal(err)
+	}
+
+	first, err := dialProjectRepl(t, port)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = first.SetDeadline(time.Now().Add(5 * time.Second))
+	if _, err := io.WriteString(first, "(def shared 7)\r\n:quit\r\n"); err != nil {
+		t.Fatal(err)
+	}
+	firstOutput, _ := io.ReadAll(first)
+	_ = first.Close()
+	if !strings.Contains(string(firstOutput), "7") {
+		t.Fatalf("first TCP session:\n%s", firstOutput)
+	}
+
+	second, err := dialProjectRepl(t, port)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = second.SetDeadline(time.Now().Add(5 * time.Second))
+	if _, err := io.WriteString(second, "shared\n(+ 1 2)\n:quit\n"); err != nil {
+		t.Fatal(err)
+	}
+	secondOutput, _ := io.ReadAll(second)
+	_ = second.Close()
+	got := string(secondOutput)
+	if !strings.Contains(got, "7") || !strings.Contains(got, "3") {
+		t.Fatalf("shared TCP session:\n%s", got)
+	}
+}
+
+func dialProjectRepl(t *testing.T, port int) (net.Conn, error) {
+	t.Helper()
+	var last error
+	for i := 0; i < 50; i++ {
+		conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 100*time.Millisecond)
+		if err == nil {
+			return conn, nil
+		}
+		last = err
+		time.Sleep(10 * time.Millisecond)
+	}
+	return nil, last
 }
 
 func TestRunVectorPrintsPipeSyntax(t *testing.T) {

@@ -2,11 +2,59 @@
 
 The REPL is the fastest way to try FLAG forms without building a binary.
 
-Start it with:
+Start the vanilla REPL with:
 
 ```bash
 go run ./cmd/flag-lang repl
 ```
+
+When the current directory, or the supplied file/directory, belongs to a MUSE
+project, this command compiles a project REPL and runs it:
+
+```bash
+flag-lang repl
+flag-lang repl path/to/app.muse
+flag-lang repl path/to/project/
+flag-lang repl path/to/project/main.flag
+```
+
+The executable is written beside the MUSE file as `<project-name>-repl`
+(`app.muse` produces `app-repl`). It is stdio-only, does not run the
+application's top-level entry forms, and exposes every non-macro public
+`:exports` value. Exports are available both unqualified when unique and by
+their namespace, for example `(add 2 3)` and `(math/add 2 3)`.
+
+If no `.muse` applies, an explicit path is an error. With no path, the command
+keeps using the vanilla Yaegi REPL.
+
+## REPL in an application
+
+Set a port in the MUSE file:
+
+```clojure
+{:libraries []
+ :repl {:port 12345}}
+```
+
+`flag-lang build app.muse` still creates and runs the normal application. In
+addition, the application starts an in-process REPL server on port 12345. All
+TCP sessions share one interpreter and compiler with the application's public
+project values; `:quit` closes only that TCP connection.
+
+Use `nc` for a raw TCP connection:
+
+```bash
+nc localhost 12345
+```
+
+or connect through the CLI:
+
+```bash
+flag-lang repl --connect localhost:12345
+```
+
+Telnet also sends control bytes, but FLAG strips carriage returns so basic
+telnet input generally works. `nc` is preferred.
 
 At the prompt, ordinary FLAG forms are compiled and evaluated in a live session,
 so `def`, `defn`, and `defmacro` stay available for later input.

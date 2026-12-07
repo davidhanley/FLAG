@@ -6,4 +6,5 @@ dist/
 hello.go
 tests/*.go
 .flag-build/
+.flag-repl-build/
 examples/FRS/*.go
