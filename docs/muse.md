@@ -25,7 +25,8 @@ using `:repl {}` disables the listener.
 Running `flag-lang repl` in a MUSE project instead builds a stdio-only
 `<project-name>-repl` executable in the directory containing the `.muse` file.
 For `app.muse`, that executable is `app-repl`. This executable does not start
-a TCP listener.
+a TCP listener. The REPL binds imported `:exports` plus all `def`/`defn`s in
+the entry module.
 
 ## Libraries
 
