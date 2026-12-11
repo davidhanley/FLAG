@@ -60,6 +60,21 @@
    :fun {:kind :selector :pkg "flagrt" :name name}
    :args args})
 
+(defn string-ir [s]
+  {:kind :string :value (if (nil? s) "" (str s))})
+
+(defn int-ir [n]
+  {:kind :int :value (if (nil? n) 0 n)})
+
+(defn register-doc-ir [expr flag-name doc file line source]
+  (literal-rt-call "RegisterDoc"
+                   [expr
+                    (string-ir flag-name)
+                    (string-ir doc)
+                    (string-ir file)
+                    (int-ir line)
+                    (string-ir source)]))
+
 (defn rt-nil []
   {:kind :selector :pkg "flagrt" :name "NilValue"})
 
@@ -171,6 +186,7 @@
     "unsigned-bit-shift-right" "bit-test" "bit-set" "bit-clear" "bit-flip"
     "str" "println" "print" "testing" "ex-info" "ex-message" "ex-data" "ex-cause"
     "ex-stacktrace" "stacktrace-to-strings" "print-stack-trace"
+    "doc" "source" "doc-info"
     "throw" "try" "catch" "finally" "is" "expect-exception"
     "if" "do" "doto" "for" "doseq" "let" "loop" "recur" "defer" "update!"
     "symbol" "name" "keyword" "first" "fist" "peek" "pop" "rest" "next" "last"
@@ -539,6 +555,9 @@
    "ex-stacktrace" "FnExStacktrace"
    "stacktrace-to-strings" "FnStacktraceToStrings"
    "print-stack-trace" "FnPrintStackTrace"
+   "doc" "FnDoc" "source" "FnSource"
+   "apropos" "FnApropos" "doc-info" "FnDocInfo"
+   "stacktrace-frames" "FnStacktraceFrames"
    "take-while" "FnTakeWhile" "remove" "FnRemove"
    "keep" "FnKeep" "map-indexed" "FnMapIndexed"
    "keep-indexed" "FnKeepIndexed" "distinct" "FnDistinct"
@@ -1075,6 +1094,10 @@
                               (fn-param-stmts params))
                 (stmt-list pre-loop))
               (fn-iter-body init-stmts body-stmts body-expr))}]))
+
+(defn fn-to-ir-with [name doc file line source params has-rest pre-loop init-stmts body-stmts body-expr]
+  (register-doc-ir (fn-to-ir name params has-rest pre-loop init-stmts body-stmts body-expr)
+                   name doc file line source))
 
 (defn ns-to-ir [namespace]
   {:kind :raw-stmt :code (str "// Source namespace: " namespace "\n")})
@@ -2743,6 +2766,24 @@
   #{"defer" "doto" "try" "doseq" "for" "testing" "is" "expect-exception"
     "catch" "finally"})
 
+(defn doc-lookup-name [arg ctx]
+  (let [un (unwrap-ast arg)]
+    (if (not (= :symbol (:kind un)))
+      ""
+      (let [name (:name un)
+            ident (go-ident-or-empty name)
+            locals (:locals ctx)]
+        (if (and (not (= ident "")) (not (nil? locals)) (contains? locals ident))
+          ""
+          name)))))
+
+(defn doc-runtime-name [op]
+  (cond
+    (= op "doc") "DocOf"
+    (= op "source") "SourceOf"
+    (= op "doc-info") "DocInfoOf"
+    :else nil))
+
 (defn compile-form-node [mode node ctx]
   (cond
     (= mode :seq)
@@ -2924,11 +2965,16 @@
                                      bind-temp))))))))))))))))
 
     (= mode :fn)
-    (let [args node]
-      (if (not (= 2 (count (stmt-list args))))
-        (throw (ex-info "fn expects parameter vector and body expression" {}))
-        (let [params (first args)
-              body (first (rest args))]
+    (let [args (first node)
+          form (first (rest node))
+          n (count (stmt-list args))
+          has-doc (and (> n 0) (= :string (:kind (unwrap-ast (first args)))))
+          doc (if has-doc (:value (unwrap-ast (first args))) "")
+          rest-args (if has-doc (rest args) args)]
+      (if (< (count (stmt-list rest-args)) 2)
+        (throw (ex-info "fn expects optional docstring, parameter vector, and body expression" {}))
+        (let [params (first rest-args)
+              body (first (rest rest-args))]
           (if (not (= :vector (:kind params)))
             (throw (ex-info "fn expects a parameter vector" {:node params}))
             (let [bound (bind-params-to-ir params "fn" (:locals ctx) ctx (fn [n c] (compile-form-node :form n c)))
@@ -2937,13 +2983,24 @@
                   compiled (if (:defer? compiled0)
                              (form-result [] (do-defer-to-ir "flagrt.Value" [compiled0]) :value (:ctx compiled0))
                              (coerce-form-value compiled0))
-                  ir (fn-to-ir "fn"
-                               (:params bound)
-                               (:has-rest bound)
-                               (:pre-loop-stmts bound)
-                               (:init-stmts bound)
-                               (:stmts compiled)
-                               (:expr compiled))]
+                  ir (if (or (nil? doc) (= "" doc))
+                       (fn-to-ir "fn"
+                                 (:params bound)
+                                 (:has-rest bound)
+                                 (:pre-loop-stmts bound)
+                                 (:init-stmts bound)
+                                 (:stmts compiled)
+                                 (:expr compiled))
+                       (fn-to-ir-with "fn" doc
+                                      (source-pos-file form ctx)
+                                      (if (nil? (:line form)) 0 (:line form))
+                                      (ast-form-source form)
+                                      (:params bound)
+                                      (:has-rest bound)
+                                      (:pre-loop-stmts bound)
+                                      (:init-stmts bound)
+                                      (:stmts compiled)
+                                      (:expr compiled)))]
               (form-result [] ir :value (restore-outer-scope (:ctx compiled) ctx)))))))
 
     (= mode :update)
@@ -3634,7 +3691,20 @@
                 (= op "if") (compile-form-node :if args ctx)
                 (= op "do") (compile-form-node :forms args ctx)
                 (= op "let") (compile-form-node :let args ctx)
-                (= op "fn") (compile-form-node :fn args ctx)
+                (= op "fn") (compile-form-node :fn [args node] ctx)
+                (doc-runtime-name op)
+                (if (not (= 1 (count (stmt-list args))))
+                  (throw (ex-info (str op " expects exactly one argument") {}))
+                  (let [arg (first args)
+                        lookup (doc-lookup-name arg ctx)
+                        rt (doc-runtime-name op)]
+                    (if (not (= lookup ""))
+                      (form-result [] (literal-rt-call rt [(rt-nil) (string-ir lookup)]) :value ctx)
+                      (let [part (coerce-form-value (compile-form-node :form arg ctx))]
+                        (form-result (:stmts part)
+                                     (literal-rt-call rt [(:expr part) (string-ir "")])
+                                     :value
+                                     (:ctx part))))))
                 (= op "update!") (compile-form-node :update args ctx)
                 (= op "nil?") (compile-form-node :nil? args ctx)
                 (= op "empty?") (compile-form-node :empty? args ctx)
@@ -4318,18 +4388,19 @@
     (-> (module-ctx-keep outer inner)
         (assoc :functions (map-put (or (:functions outer) {}) go-name true)))))
 
-(defn defn-var-binding [flag-name go-name variadic]
+(defn defn-var-binding [flag-name go-name variadic doc file line source]
   {:flag-name flag-name
    :go-name go-name
-   :doc ""
-   :expr (:expr (defn-binding-to-ir go-name variadic))})
+   :doc doc
+   :expr (register-doc-ir (:expr (defn-binding-to-ir go-name variadic))
+                          flag-name doc file line source)})
 
 (defn ensure-unique-fn [ctx go-name kind]
   (if (and (get (:functions ctx) go-name) (not (:allow-redefine ctx)))
     (throw (ex-info (str kind " \"" go-name "\" already defined") {}))
     ctx))
 
-(defn compile-single-arity-defn [name go-name doc rest-els ctx]
+(defn compile-single-arity-defn [name go-name doc rest-els ctx form]
   (let [params-ast (unwrap-ast (first rest-els))]
     (if (not (= :vector (:kind params-ast)))
       (throw (ex-info "defn expects a parameter vector" {}))
@@ -4373,7 +4444,10 @@
                         :body-expr (:expr compiled)
                         :body-stmts (:stmts compiled)
                         :init-stmts (concat-stmts (:pre-loop-stmts bound) (:init-stmts bound))}
-             :var (defn-var-binding name go-name variadic)
+             :var (defn-var-binding name go-name variadic doc
+                                    (source-pos-file form ctx)
+                                    (if (nil? (:line form)) 0 (:line form))
+                                    (ast-form-source form))
              :ctx (module-ctx-after-fn ctx compiled name go-name info)}))))))
 
 (defn compile-multi-arity-pending [arity-forms go-name ctx]
@@ -4406,7 +4480,7 @@
                                (map-put names n arity-name)
                                (conj counts n))))))))))))))
 
-(defn compile-multi-arity-defn [name go-name doc arity-forms ctx]
+(defn compile-multi-arity-defn [name go-name doc arity-forms ctx form]
   (if (or (nil? arity-forms) (empty? arity-forms))
     (throw (ex-info "defn expects at least one arity" {}))
     (let [parsed (compile-multi-arity-pending arity-forms go-name ctx)
@@ -4453,7 +4527,10 @@
                   :doc doc
                   :params []
                   :ir-decls decls}
-       :var (defn-var-binding name go-name variadic)
+       :var (defn-var-binding name go-name variadic doc
+                              (source-pos-file form ctx)
+                              (if (nil? (:line form)) 0 (:line form))
+                              (ast-form-source form))
        :ctx (module-ctx-after-fn ctx (:ctx compiled) name go-name info)})))
 
 (defn compile-defn-form [form ctx]
@@ -4473,10 +4550,10 @@
               (throw (ex-info (str (form-pos-prefix form) "defn expects name, optional docstring, vector params, and body") {}))
               (let [head (unwrap-ast (first rest-els))]
                 (if (= :list (:kind head))
-                  (compile-multi-arity-defn name go-name doc rest-els ctx)
+                  (compile-multi-arity-defn name go-name doc rest-els ctx form)
                   (if (or (nil? (rest rest-els)) (empty? (rest rest-els)))
                     (throw (ex-info (str (form-pos-prefix form) "defn expects name, optional docstring, vector params, and body") {}))
-                    (compile-single-arity-defn name go-name doc rest-els ctx)))))))))))
+                    (compile-single-arity-defn name go-name doc rest-els ctx form)))))))))))
 
 (defn compile-def-form [form ctx]
   (let [els (ast-elements form)
@@ -4503,7 +4580,11 @@
                      :var {:flag-name name
                            :go-name go-name
                            :doc doc
-                           :expr (flatten-form-expr compiled)}
+                           :expr (register-doc-ir (flatten-form-expr compiled)
+                                                  name doc
+                                                  (source-pos-file form ctx)
+                                                  (if (nil? (:line form)) 0 (:line form))
+                                                  (ast-form-source form))}
                      :ctx next-ctx}))))))))))
 
 (defn compile-declare-form [form ctx]
@@ -5544,8 +5625,14 @@
                   {:op :defrecord
                    :type-decl (record-type-decl type-name (:fields parsed))
                    :functions [ctor map-ctor]
-                   :vars [(defn-var-binding ctor-flag ctor-go (:variadic-name ctor))
-                          (defn-var-binding map-flag map-go (:variadic-name map-ctor))]
+                   :vars [(defn-var-binding ctor-flag ctor-go (:variadic-name ctor)
+                                            "" (source-pos-file form ctx)
+                                            (if (nil? (:line form)) 0 (:line form))
+                                            (ast-form-source form))
+                          (defn-var-binding map-flag map-go (:variadic-name map-ctor)
+                                            "" (source-pos-file form ctx)
+                                            (if (nil? (:line form)) 0 (:line form))
+                                            (ast-form-source form))]
                    :names [{:flag-name ctor-flag :go-name ctor-go}
                            {:flag-name map-flag :go-name map-go}]
                    :ctx next-ctx})))))))))

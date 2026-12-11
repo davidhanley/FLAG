@@ -46,9 +46,9 @@ Project goals, current state, and quick start (`repl`, `compile`, `build`, `test
 
 Themes that run through the rest of the book:
 
-- Fast startup, low memory, small standalone binaries (~10MB class)
+- Fast startup, low memory, small standalone binaries (~10MB or less for small executables)
 - No VM in the deploy artifact
-- Expressiveness of Lisp with Go’s operational model
+- Expressiveness of Lisp with Go’s ecosystem
 
 ---
 
@@ -75,7 +75,10 @@ Companion: **[map.md](map.md)** — `(map f colls… & :target …)` into array,
 
 Companion: **[errors.md](errors.md)** — uncaught panics show FLAG file/line via
 Go `//line` directives; `(ex-stacktrace)`, `(stacktrace-to-strings)`,
-`(print-stack-trace)`.
+`(print-stack-trace)`, `(stacktrace-frames)`.
+
+Companion: **[doc.md](doc.md)** — `(doc)` / `(source)` / `(doc-info)` / `(apropos)`
+on functions and values (side tables, zero call-path cost).
 
 ---
 

@@ -970,6 +970,46 @@ func FnPrintStackTrace(args ...Value) Value {
 	return PrintStackTrace(args[0], args[1])
 }
 
+// FnDoc implements builtin doc.
+func FnDoc(args ...Value) Value {
+	if len(args) != 1 {
+		panic("doc expects exactly one argument")
+	}
+	return DocOf(args[0], "")
+}
+
+// FnSource implements builtin source.
+func FnSource(args ...Value) Value {
+	if len(args) != 1 {
+		panic("source expects exactly one argument")
+	}
+	return SourceOf(args[0], "")
+}
+
+// FnDocInfo implements builtin doc-info.
+func FnDocInfo(args ...Value) Value {
+	if len(args) != 1 {
+		panic("doc-info expects exactly one argument")
+	}
+	return DocInfoOf(args[0], "")
+}
+
+// FnApropos implements builtin apropos.
+func FnApropos(args ...Value) Value {
+	if len(args) != 1 {
+		panic("apropos expects exactly one argument")
+	}
+	return Apropos(args[0])
+}
+
+// FnStacktraceFrames implements builtin stacktrace-frames.
+func FnStacktraceFrames(args ...Value) Value {
+	if len(args) != 1 {
+		panic("stacktrace-frames expects exactly one argument")
+	}
+	return StacktraceFrames(args[0])
+}
+
 func FnTakeWhile(args ...Value) Value {
 	if len(args) < 2 {
 		panic("take-while expects predicate and collection")

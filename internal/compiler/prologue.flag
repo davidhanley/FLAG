@@ -44,10 +44,10 @@
      (let [and-tmp x]
        (if and-tmp (and y rest) and-tmp)))))
 
-(defn inc [x]
+(defn inc "Add 1 to x." [x]
   (+ x 1))
 
-(defn dec [x]
+(defn dec "Subtract 1 from x." [x]
   (- x 1))
 
 (defmacro not= [a b]
@@ -234,7 +234,7 @@
 (defmacro not [x]
   (if x false true))
 
-(defn identity [x] x)
+(defn identity "Return x unchanged." [x] x)
 
 (defn constantly [x]
   (fn [& rest] (do rest x)))

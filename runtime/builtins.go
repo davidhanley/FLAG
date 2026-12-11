@@ -272,6 +272,16 @@ func BuiltinFunction(name string) Value {
 		return NewFunction(FnPartitionAll)
 	case "partition-by":
 		return NewFunction(FnPartitionBy)
+	case "doc":
+		return NewFunction(FnDoc)
+	case "source":
+		return NewFunction(FnSource)
+	case "apropos":
+		return NewFunction(FnApropos)
+	case "doc-info":
+		return NewFunction(FnDocInfo)
+	case "stacktrace-frames":
+		return NewFunction(FnStacktraceFrames)
 	default:
 		panic("unknown builtin function: " + name)
 	}

@@ -1,0 +1,53 @@
+package runtime
+
+type builtinDocEntry struct {
+	name, doc, source string
+	fn                func(...Value) Value
+}
+
+func init() {
+	for _, e := range builtinDocTable {
+		info := DocInfo{Name: e.name, Doc: e.doc, Source: e.source}
+		registerNamed(e.name, info)
+		registerFnDoc(e.fn, info)
+	}
+}
+
+var builtinDocTable = []builtinDocEntry{
+	{name: "doc", doc: "Return the docstring of a value or named def, or nil.", source: "(doc x)", fn: FnDoc},
+	{name: "source", doc: "Return stored FLAG source for a value or named def, or nil.", source: "(source x)", fn: FnSource},
+	{name: "apropos", doc: "Return interned names whose name or docstring contains substr.", source: "(apropos substr)", fn: FnApropos},
+	{name: "doc-info", doc: "Return {:name :doc :file :line :source} for a value or named def, or nil.", source: "(doc-info x)", fn: FnDocInfo},
+	{name: "stacktrace-frames", doc: "Return FLAG stack frames as maps with :name :file :line :doc :source.", source: "(stacktrace-frames st)", fn: FnStacktraceFrames},
+
+	{name: "if", doc: "Evaluate test, then then-expr or else-expr (else defaults to nil).", source: "(if test then else?)"},
+	{name: "do", doc: "Evaluate forms in order and return the last value.", source: "(do forms*)"},
+	{name: "let", doc: "Bind names then evaluate body.", source: "(let [n v ...] body*)"},
+	{name: "fn", doc: "Anonymous function. Optional docstring before the parameter vector.", source: "(fn doc? [params*] body*)"},
+	{name: "def", doc: "Define a package var. Optional docstring before the value.", source: "(def name doc? value)"},
+	{name: "defn", doc: "Define a function. Optional docstring after the name.", source: "(defn name doc? [params*] body*)"},
+	{name: "defmacro", doc: "Define a template macro. Optional docstring after the name.", source: "(defmacro name doc? [params*] body*)"},
+	{name: "loop", doc: "Establish recur bindings and evaluate body.", source: "(loop [n v ...] body*)"},
+	{name: "recur", doc: "Jump to the enclosing loop/fn with new bindings. Tail position only.", source: "(recur vals*)"},
+	{name: "quote", doc: "Return form unevaluated.", source: "(quote form)"},
+	{name: "throw", doc: "Panic with a value. Captures a stacktrace when possible.", source: "(throw value)"},
+	{name: "try", doc: "Evaluate body with catch/finally.", source: "(try body* catch-clauses* finally?)"},
+	{name: "defer", doc: "Evaluate thunk now; run the zero-arg call when the enclosing function returns.", source: "(defer f)"},
+	{name: "update!", doc: "Assign a new value to a ^{:volatile true} let binding.", source: "(update! name value)"},
+
+	{name: "+", doc: "Add numbers. (+) is 0.", source: "(+ nums*)", fn: FnPlus},
+	{name: "*", doc: "Multiply numbers. (*) is 1.", source: "(* nums*)", fn: FnMul},
+	{name: "-", doc: "Negate or subtract numbers.", source: "(- num nums*)", fn: FnSub},
+	{name: "/", doc: "Divide numbers.", source: "(/ num nums*)", fn: FnDiv},
+	{name: "=", doc: "Value equality.", source: "(= x y)", fn: FnEq},
+	{name: "map", doc: "Map f over collections. Keyword :target selects the result type.", source: "(map f colls* & :target t)", fn: FnMap},
+	{name: "reduce", doc: "Reduce coll with f. Stops if f returns reduced.", source: "(reduce f init? coll)", fn: FnReduce},
+	{name: "apply", doc: "Apply f to args, last of which is a seq of extra args.", source: "(apply f args* coll)", fn: FnApply},
+	{name: "first", doc: "First element of a collection, or nil.", source: "(first coll)", fn: FnFirst},
+	{name: "rest", doc: "Collection without the first element.", source: "(rest coll)", fn: FnRest},
+	{name: "count", doc: "Number of items in coll.", source: "(count coll)", fn: FnCount},
+	{name: "str", doc: "Concatenate arguments as a string.", source: "(str args*)"},
+	{name: "identity", doc: "Return its argument.", source: "(identity x)"},
+	{name: "inc", doc: "Add 1 to x.", source: "(inc x)"},
+	{name: "dec", doc: "Subtract 1 from x.", source: "(dec x)"},
+}

@@ -4,6 +4,17 @@
 
 (defn declared-answer [] 42)
 
+(def documented-answer "the answer" 42)
+
+(defn documented-add "adds two numbers" [a b]
+  (+ a b))
+
+(defn documented-boom "blows up" []
+  (throw "doc-boom"))
+
+(defn describe-fn [f]
+  (doc f))
+
 (deftest arithmetic
   (testing "add sub div mod"
     (is (= 5 (+ 1 2 2)))
@@ -1702,6 +1713,44 @@
   (testing "print-stack-trace rejects a non-file dest"
     (let [e (try (throw "stack-probe") (catch Exception e e))]
       (expect-exception (print-stack-trace e "not-a-file") "file or channel"))))
+
+(deftest doc-source-apropos
+  (testing "doc on functions values and names"
+    (is (= "adds two numbers" (doc documented-add)))
+    (is (= "adds two numbers" (:doc (doc-info documented-add))))
+    (is (= "adds two numbers" (describe-fn documented-add)))
+    (is (= "the answer" (doc documented-answer)))
+    (is (= "Add 1 to x." (doc inc)))
+    (is (= "Return x unchanged." (doc identity)))
+    (is (string? (doc +)))
+    (is (string? (doc if)))
+    (is (= nil (doc 42)))
+    (let [f (fn "adds one" [x] (+ x 1))]
+      (is (= "adds one" (doc f)))
+      (is (str/includes? (source f) "adds one"))
+      (is (= "adds one" (describe-fn f))))
+    (is (= nil (doc (fn [x] x))))
+    (let [documented-add 1]
+      (is (= nil (doc documented-add)))))
+  (testing "source and doc-info"
+    (is (str/includes? (source documented-add) "documented-add"))
+    (is (str/includes? (source documented-answer) "the answer"))
+    (let [info (doc-info documented-add)]
+      (is (= "documented-add" (:name info)))
+      (is (= "adds two numbers" (:doc info)))
+      (is (string? (:file info)))
+      (is (> (:line info) 0))))
+  (testing "apropos"
+    (is (some (fn [s] (= s 'documented-add)) (apropos "documented-add")))
+    (is (some (fn [s] (= s 'documented-add)) (apropos "adds two")))
+    (is (some (fn [s] (= s '+)) (apropos "+")))
+    (is (some (fn [s] (= s 'if)) (apropos "if"))))
+  (testing "stacktrace-frames"
+    (let [e (try (documented-boom) (catch Exception e e))
+          frames (stacktrace-frames (ex-stacktrace e))]
+      (is (sequential? frames))))
+  (testing "first-class doc"
+    (is (= "adds two numbers" (apply doc [documented-add])))))
 
 (deftest records
   (testing "defrecord constructor and keyword lookup"

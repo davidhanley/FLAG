@@ -3294,7 +3294,7 @@ func TestFLAGCompileModuleBody(t *testing.T) {
 	if len(result.vars) != 2 {
 		t.Fatalf("vars %d", len(result.vars))
 	}
-	if result.vars[1].goName != "compiler__answer" || result.vars[1].expr != "flagrt.NewLong(42)" {
+	if result.vars[1].goName != "compiler__answer" || result.vars[1].expr != `flagrt.RegisterDoc(flagrt.NewLong(42), "answer", "", "", 2, "(def answer 42)")` {
 		t.Fatalf("def %+v", result.vars[1])
 	}
 	if len(result.tests) != 1 || result.tests[0].label != "ok" || result.functions[1].arityName != "compiler__ok" {

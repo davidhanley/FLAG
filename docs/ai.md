@@ -49,7 +49,7 @@ FLAG macros are **templates**, not eval-to-form. Do **not** write `` `(if ~x …
 
 Top: `def` `defn` `defmacro` `declare` `defrecord` `deftest` `do` exprs. `def`/`defn`/`defmacro` optional docstring after name.
 
-Special: `if` `do` `let` `loop` `recur` `fn` `#(% %1 %2)` `for` `doseq` `doto` `throw` `try`/`catch`/`finally` `defer` `update!` `quote`.
+Special: `if` `do` `let` `loop` `recur` `fn` `#(% %1 %2)` `for` `doseq` `doto` `throw` `try`/`catch`/`finally` `defer` `update!` `quote`. `(fn "doc" [args] body)` optional docstring. `(doc x)` `(source x)` `(doc-info x)` look up side tables (no call-path cost); non-local symbols are not evaluated (`(doc if)`).
 
 Prologue macros: `when` `when-not` `when-let` `if-let` `if-not` `if-some` `when-some` `cond` `case` `condp` `->` `->>` `some->` `some->>` `cond->` `cond->>` `as->` `dotimes` `with-open` `with-channel` `not=` `not`? `not` is fn. `or` `and`.
 
@@ -75,7 +75,7 @@ IO: `open-file close-file close-channel close file-to-strings line-seq io/{reade
 
 JSON: `to-json from-json json/read json/read-str`.
 
-Other: `type-of hash ex-info ex-message ex-data ex-cause ex-stacktrace stacktrace-to-strings print-stack-trace`.
+Other: `type-of hash ex-info ex-message ex-data ex-cause ex-stacktrace stacktrace-to-strings print-stack-trace stacktrace-frames doc source doc-info apropos`.
 
 `map` lazy iff **all** inputs lazy. Else eager array. `(map f xs & :target :vector)` / `:array` / `:list` / `:lazy-list` / `:channel` (`:buffer-size n`).
 

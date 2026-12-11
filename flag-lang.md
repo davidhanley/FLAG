@@ -123,11 +123,12 @@ Implemented special forms:
 - `(doto obj form…)` thread `obj` as first argument
 - `(update! name expr)` mutate a `^{:volatile true}` let binding
 - `(defer f)` — Go `defer`: evaluate `f` now, call it with no args when the enclosing compiled function returns (LIFO). Use in `do` / `let` / `defn` bodies, e.g. `(defer (fn [] (close chan)))`. Yields `nil` if it is the last body form.
-- `(fn [args] body)`
+- `(fn [args] body)` / `(fn "doc" [args] body)` optional docstring (looked up with `(doc f)`, not on the call path)
 - `#(...)` shorthand function literals (`%`, `%1`, `%2`, ...)
 - `(throw x)` / `(ex-info msg map)` / `(ex-info msg map cause)`
 - `(try expr* catch-clause* finally-clause?)` with `(catch Type name expr*)` and `(finally expr*)`
-- `(ex-message e)` / `(ex-data e)` / `(ex-cause e)` / `(ex-stacktrace e)` / `(stacktrace-to-strings st)` / `(print-stack-trace e dest)`
+- `(ex-message e)` / `(ex-data e)` / `(ex-cause e)` / `(ex-stacktrace e)` / `(stacktrace-to-strings st)` / `(print-stack-trace e dest)` / `(stacktrace-frames st)`
+- `(doc x)` / `(source x)` / `(doc-info x)` / `(apropos substr)` — docstrings on functions and named values (see [docs/doc.md](docs/doc.md))
 - `(symbol x)` / `(name x)` / `(keyword x)` / `(str …)` / `(print …)` / `(println …)` / `(format fmt args…)`
 - `_` and names starting with `_` are intentionally unused bindings (`fn`/`defn`/`let`/`loop`/`for`/`doseq`/destructuring). Multiple `_` are allowed. Prefixed names such as `_k` can still be referenced.
 - `(comment ...)` form comments, which the parser discards entirely
@@ -258,7 +259,7 @@ Catch types (first match wins):
 
 `(ex-message e)` / `(ex-data e)` / `(ex-cause e)` follow Clojure (`nil` when absent). Thrown strings yield themselves from `ex-message`.
 
-`(ex-stacktrace e)` is a `:stacktrace` (or `nil`). `(stacktrace-to-strings st)` is the seq of printable frame lines. `(print-stack-trace e dest)` writes those lines to a file or channel. See [docs/errors.md](docs/errors.md).
+`(ex-stacktrace e)` is a `:stacktrace` (or `nil`). `(stacktrace-to-strings st)` is the seq of printable frame lines. `(print-stack-trace e dest)` writes those lines to a file or channel. `(stacktrace-frames st)` is FLAG frames as maps including `:doc` when registered. See [docs/errors.md](docs/errors.md) and [docs/doc.md](docs/doc.md).
 
 ```clojure
 (try

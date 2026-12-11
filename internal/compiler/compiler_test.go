@@ -1147,7 +1147,7 @@ func TestCompileGoFunctionInteropForms(t *testing.T) {
 
 	got := string(output)
 	for _, want := range []string{
-		`var f = flagrt.GoFunction("fmt.Sprintf")`,
+		`var f = flagrt.RegisterDoc(flagrt.GoFunction("fmt.Sprintf")`,
 		`_ = f.Fn(flagStr_dave_is__d_years_old, flagLong_23)`,
 		`fmt.Println(flagrt.Str(flagrt.GoFunctionArgs("fmt.Sprintf")))`,
 	} {
@@ -1388,7 +1388,7 @@ func TestReplCompilerDefBinding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CompileLine def returned error: %v", err)
 	}
-	if first.Setup != "var x flagrt.Value;;x = flagrt.NewLong(1)" {
+	if first.Setup != `var x flagrt.Value;;x = flagrt.RegisterDoc(flagrt.NewLong(1), "x", "", "", 1, "(def x 1)")` {
 		t.Fatalf("unexpected setup for first def: %s", first.Setup)
 	}
 	if first.ResultExpr != "flagrt.ValueToAny(x)" {
@@ -1399,7 +1399,7 @@ func TestReplCompilerDefBinding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CompileLine redef returned error: %v", err)
 	}
-	if second.Setup != "x = flagrt.NewLong(2)" {
+	if second.Setup != `x = flagrt.RegisterDoc(flagrt.NewLong(2), "x", "", "", 1, "(def x 2)")` {
 		t.Fatalf("unexpected setup for redef: %s", second.Setup)
 	}
 
@@ -1430,7 +1430,7 @@ func TestReplCompilerDefnBinding(t *testing.T) {
 		`panic("sq expects exactly 1 arguments")`,
 		"return sq_arity_1(args[0])",
 		"return flagrt.Mul(x, x)",
-		"sq = flagrt.NewFunction(sq_variadic)",
+		"sq = flagrt.RegisterDoc(flagrt.NewFunction(sq_variadic)",
 	} {
 		if !strings.Contains(defn.Setup, want) {
 			t.Fatalf("defn setup did not contain %q:\n%s", want, defn.Setup)
@@ -1533,7 +1533,7 @@ func TestReplCompilerDefLambdaBinding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CompileLine def lambda returned error: %v", err)
 	}
-	if !strings.Contains(def.Setup, "var triple flagrt.Value;;triple = flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value {") {
+	if !strings.Contains(def.Setup, "var triple flagrt.Value;;triple = flagrt.RegisterDoc(flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value {") {
 		t.Fatalf("unexpected lambda setup: %s", def.Setup)
 	}
 	if def.ResultExpr != "flagrt.ValueToAny(triple)" {
@@ -1562,7 +1562,7 @@ func TestReplCompilerDefrecordBinding(t *testing.T) {
 		"`flag:\"calories\"`",
 		"flagrt.NewRecord(Food{",
 		"var __gtFood_arity_2 func(flagrt.Value, flagrt.Value) flagrt.Value",
-		"__gtFood = flagrt.NewFunction(__gtFood_variadic)",
+		"__gtFood = flagrt.RegisterDoc(flagrt.NewFunction(__gtFood_variadic)",
 	} {
 		if !strings.Contains(rec.Setup, want) {
 			t.Fatalf("defrecord setup did not contain %q:\n%s", want, rec.Setup)

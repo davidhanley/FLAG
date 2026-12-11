@@ -194,6 +194,8 @@ type functionDef struct {
 	arityName    string
 	hasRest      bool
 	doc          string
+	line         int
+	source       string
 	params       []string
 	localInits   []string
 	body         string
@@ -576,14 +578,11 @@ func loadStandardPrologue(ctx *compileContext) error {
 				}
 			}
 			ctx.prologueFns = append(ctx.prologueFns, def)
-			bindExpr, err := defnBindingExpr(def.goName, def.variadicName)
-			if err != nil {
-				return fmt.Errorf("compile compiler prologue: %w", err)
-			}
 			ctx.prologueVars = append(ctx.prologueVars, varDef{
 				flagName: def.flagName,
 				goName:   def.goName,
-				expr:     bindExpr,
+				doc:      def.doc,
+				expr:     documentedDefnBinding(def),
 			})
 		case "def":
 			binding, kind, err := compileDef(list, *ctx)
@@ -775,10 +774,7 @@ func (r *ReplCompiler) PrologueSetup() ReplCompiled {
 	for _, def := range r.ctx.prologueFns {
 		// Emit full function declarations (arity + variadic wrappers) so
 		// self-recursive prologue fns can resolve their direct arity symbol.
-		bindExpr, bindErr := defnBindingExpr(def.goName, def.variadicName)
-		if bindErr != nil {
-			bindExpr = fmt.Sprintf("%s.NewFunction(%s)", runtimeAlias, def.variadicName)
-		}
+		bindExpr := documentedDefnBinding(def)
 		parts = append(parts,
 			strings.TrimSpace(renderFunctionDef(def)),
 			fmt.Sprintf("var %s flagrt.Value", def.goName),
@@ -1540,6 +1536,8 @@ func compileDefn(form ListExpr, ctx compileContext) (functionDef, error) {
 		arityName:    fnCtx.selfArityName,
 		hasRest:      hasRest,
 		doc:          doc,
+		line:         form.Line,
+		source:       exprToSourceString(form),
 		params:       params,
 		localInits:   irStmtsToLines(initStmts),
 		body:         body.code,
@@ -1655,6 +1653,8 @@ func compileMultiArityDefn(form ListExpr, nameExpr SymbolExpr, goName, doc strin
 		goName:       goName,
 		variadicName: variadicName,
 		doc:          doc,
+		line:         form.Line,
+		source:       exprToSourceString(form),
 		arities:      arities,
 		irDecls:      decls,
 	}, nil
@@ -1714,6 +1714,8 @@ func compileDefForRepl(form ListExpr, ctx compileContext) (varDef, exprKind, boo
 		return varDef{}, 0, false, err
 	}
 
+	line, _, _ := exprPos(form)
+	exprCode = registerDocExpr(exprCode, nameExpr.Name, doc, "", line, exprToSourceString(form))
 	_, exists := ctx.globals[goName]
 	return varDef{flagName: nameExpr.Name, goName: goName, doc: doc, expr: exprCode}, valueExpr.kind, !exists, nil
 }
@@ -1732,6 +1734,16 @@ func defnBindingExpr(goName, variadicName string) (string, error) {
 		return "", err
 	}
 	return irVarRHS(stmt)
+}
+
+func registerDocExpr(inner, flagName, doc, file string, line int, source string) string {
+	return fmt.Sprintf("%s.RegisterDoc(%s, %q, %q, %q, %d, %q)",
+		runtimeAlias, inner, flagName, doc, file, line, source)
+}
+
+func documentedDefnBinding(def functionDef) string {
+	inner := fmt.Sprintf("%s.NewFunction(%s)", runtimeAlias, def.variadicName)
+	return registerDocExpr(inner, def.flagName, def.doc, "", def.line, def.source)
 }
 
 func exprToGo(expr Expr, ctx compileContext, locals map[string]exprKind) (goExpr, error) {
