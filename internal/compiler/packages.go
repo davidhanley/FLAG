@@ -12,11 +12,12 @@ import (
 
 // CompiledPackage is one Go file produced by CompileProgramPackages.
 type CompiledPackage struct {
-	Dir    string // subdirectory under the generated module; empty for package main
-	Name   string // Go package clause
-	Source []byte
-	FlagI  []byte // macros + (declare …) interface; nil for package main
-	IsMain bool
+	Dir      string // subdirectory under the generated module; empty for package main
+	Name     string // Go package clause
+	Source   []byte
+	FlagI    []byte // macros + (declare …) interface; nil for package main
+	IsMain   bool
+	Warnings []string
 }
 
 // ProjectExport identifies a public FLAG value emitted into a project
@@ -37,13 +38,23 @@ const ProloguePackageName = "prologue"
 // flagbuild/<pkg>. The language prelude is one more library package
 // (flagbuild/prologue); it is not copied into importers.
 func CompileProgramPackages(entryPath string) ([]CompiledPackage, error) {
-	return flagCompileProgramPackages(entryPath, nil)
+	pkgs, err := flagCompileProgramPackages(entryPath, nil)
+	printPackageWarnings(pkgs)
+	return pkgs, err
 }
 
 // CompileProgramPackagesWithTests is CompileProgramPackages after appending
 // test file bodies to the entry module (same as CompileProgramWithTests).
 func CompileProgramPackagesWithTests(entryPath string, testPaths []string) ([]CompiledPackage, error) {
-	return flagCompileProgramPackages(entryPath, testPaths)
+	pkgs, err := flagCompileProgramPackages(entryPath, testPaths)
+	printPackageWarnings(pkgs)
+	return pkgs, err
+}
+
+func printPackageWarnings(pkgs []CompiledPackage) {
+	for _, pkg := range pkgs {
+		printCompileWarnings(pkg.Warnings)
+	}
 }
 
 // ProjectExports returns runtime values to bind in a project REPL.

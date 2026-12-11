@@ -44,6 +44,8 @@ FLAG macros are **templates**, not eval-to-form. Do **not** write `` `(if ~x …
 ```
 
 `macro-case` clauses: `([pat] body)` (vectors ok). Nested macro calls in template re-expand. `defmacro` multi-arity same as `defn`.
+Known direct `defn` calls warn for bad arity and unknown literal kwargs;
+`apply` and dynamic callees are not statically checked.
 
 ## Forms you may use
 

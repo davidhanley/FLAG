@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"fmt"
 	"go/token"
+	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -193,6 +194,10 @@ type functionDef struct {
 	variadicName string
 	arityName    string
 	hasRest      bool
+	kwargs       bool
+	kwKeys       map[string]bool
+	posN         int
+	mixedKwargs  bool
 	doc          string
 	line         int
 	source       string
@@ -631,11 +636,18 @@ func withPrologue(result compileResult, ctx compileContext) compileResult {
 // Compile translates a FLAG source string into a Go program.
 // Module headers are supported; :imports require CompileProgram with a file path.
 func Compile(source string) ([]byte, error) {
+	out, warnings, err := CompileWithWarnings(source)
+	printCompileWarnings(warnings)
+	return out, err
+}
+
+func CompileWithWarnings(source string) ([]byte, []string, error) {
 	result, err := compileSource(source, "")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return emitGoProgram(result)
+	out, err := emitGoProgram(result)
+	return out, formatCompileWarnings(result.warnings), err
 }
 
 // CompileTokens translates a FLAG source-token stream into a Go program.
@@ -644,6 +656,7 @@ func CompileTokens(tokens <-chan SourceToken) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	printCompileWarnings(formatCompileWarnings(result.warnings))
 	return emitGoProgram(result)
 }
 
@@ -656,6 +669,7 @@ func CompileProgram(entryPath string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	printCompileWarnings(formatCompileWarnings(result.warnings))
 	return emitGoProgram(result)
 }
 
@@ -667,6 +681,7 @@ func CompileProgramWithTests(entryPath string, testPaths []string) ([]byte, erro
 	if err != nil {
 		return nil, err
 	}
+	printCompileWarnings(formatCompileWarnings(result.warnings))
 	return emitGoProgram(result)
 }
 
@@ -679,6 +694,48 @@ type compileResult struct {
 	tests        []testCase
 	needsFmt     bool
 	extraImports []goImport
+	warnings     []CompileWarning
+}
+
+type CompileWarning struct {
+	File    string
+	Line    int
+	Col     int
+	Message string
+}
+
+func formatCompileWarning(w CompileWarning) string {
+	pos := ""
+	if w.File != "" {
+		pos = w.File
+	}
+	if w.Line > 0 {
+		if pos != "" {
+			pos += ":"
+		}
+		pos += strconv.Itoa(w.Line)
+		if w.Col > 0 {
+			pos += ":" + strconv.Itoa(w.Col)
+		}
+	}
+	if pos != "" {
+		pos += ": "
+	}
+	return "flag-lang: warning: " + pos + w.Message
+}
+
+func formatCompileWarnings(warnings []CompileWarning) []string {
+	out := make([]string, 0, len(warnings))
+	for _, warning := range warnings {
+		out = append(out, formatCompileWarning(warning))
+	}
+	return out
+}
+
+func printCompileWarnings(warnings []string) {
+	for _, warning := range warnings {
+		fmt.Fprintln(os.Stderr, warning)
+	}
 }
 
 func emitGoProgram(result compileResult) ([]byte, error) {
@@ -736,6 +793,7 @@ type ReplCompiler struct {
 type ReplCompiled struct {
 	Setup      string
 	ResultExpr string
+	Warnings   []string
 }
 
 func NewReplCompiler() *ReplCompiler {
@@ -858,6 +916,7 @@ func (r *ReplCompiler) LoadFile(path string) ([]ReplCompiled, error) {
 	if err != nil {
 		return nil, err
 	}
+	printCompileWarnings(formatCompileWarnings(result.warnings))
 	compiled = append(compiled, r.replCompileResultSetups(result, knownFns, knownVars)...)
 	if len(result.stmts) > 0 || len(result.tests) > 0 {
 		compiled = append(compiled, replCompiledFromBody(result, definedMacros))
@@ -885,6 +944,8 @@ func (r *ReplCompiler) compileReplForm(form Expr) (ReplCompiled, error) {
 		out.Setup = ""
 	}
 	out.Setup = strings.Join(setupParts, ";;")
+	out.Warnings = formatCompileWarnings(result.warnings)
+	printCompileWarnings(out.Warnings)
 	return out, nil
 }
 

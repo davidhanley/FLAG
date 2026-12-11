@@ -123,6 +123,100 @@ func TestCompileMixedRestKeywordArgs(t *testing.T) {
 	}
 }
 
+func TestCompileChecksKnownCallSignatures(t *testing.T) {
+	failures := []struct {
+		name string
+		src  string
+		want string
+	}{
+		{
+			"fixed arity",
+			`(defn add2 [a b] (+ a b))
+(add2 1)`,
+			"expects exactly 2 arguments",
+		},
+		{
+			"multiple arities",
+			`(defn pick ([x] x) ([x y] y))
+(pick 1 2 3)`,
+			"expects 1 or 2 arguments",
+		},
+		{
+			"rest minimum",
+			`(defn rest-call [a b & xs] xs)
+(rest-call 1)`,
+			"expects at least 2 arguments",
+		},
+		{
+			"kwargs minimum",
+			`(defn kwargs-call [a b & {:keys [c]}] c)
+(kwargs-call 1)`,
+			"expects at least 2 arguments",
+		},
+		{
+			"unknown literal keyword",
+			`(defn kwargs-call [a & {:keys [known]}] known)
+(kwargs-call 1 :other 2)`,
+			"kwargs-call unknown keyword argument :other",
+		},
+		{
+			"odd kwargs",
+			`(defn kwargs-call [a & {:keys [known]}] known)
+(kwargs-call 1 :known)`,
+			"keyword arguments expect even key/value pairs",
+		},
+		{
+			"mixed unknown keyword",
+			`(defn mixed-call [a & xs & {:keys [known]}] known)
+(mixed-call 1 2 & :other 3)`,
+			"mixed-call unknown keyword argument :other",
+		},
+		{
+			"mixed odd kwargs",
+			`(defn mixed-call [a & xs & {:keys [known]}] known)
+(mixed-call 1 2 & :known)`,
+			"keyword arguments expect even key/value pairs",
+		},
+	}
+	for _, tc := range failures {
+		t.Run(tc.name, func(t *testing.T) {
+			_, warnings, err := CompileWithWarnings(tc.src)
+			if err != nil {
+				t.Fatalf("Compile returned error for warning: %v", err)
+			}
+			joined := strings.Join(warnings, "\n")
+			if !strings.Contains(joined, tc.want) {
+				t.Fatalf("warnings %q did not contain %q", joined, tc.want)
+			}
+		})
+	}
+}
+
+func TestCompileKnownCallSignatureHappyPaths(t *testing.T) {
+	src := `(defn add2 [a b] (+ a b))
+(defn kwargs-call [a & {:keys [known]}] known)
+(defn mixed-call [a & xs & {:keys [known]}] [xs known])
+(declare later)
+(defn forward-caller [] (later 1 2 3))
+(defn later [a] a)
+(add2 1 2)
+(kwargs-call 1 :known 2)
+(kwargs-call 1 (keyword "computed") 2)
+(kwargs-call 1 & :known 2)
+(mixed-call 1 2 3 :trailing 4)
+(mixed-call 1 2 3 & :known 4)
+(apply kwargs-call [1 :ignored 2])
+(let [kwargs-call (fn [& xs] xs)]
+  (kwargs-call :unchecked 1))`
+	_, warnings, err := CompileWithWarnings(src)
+	if err != nil {
+		t.Fatalf("Compile returned error for valid or dynamic calls: %v", err)
+	}
+	if len(warnings) != 0 {
+		t.Fatalf("unexpected warnings: %v", warnings)
+	}
+}
+
 func TestCompileThreadLastEmptyCall(t *testing.T) {
 	output, err := Compile(`
 (defn drop-heads [groups]

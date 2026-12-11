@@ -17,6 +17,7 @@ func isLiteralExpr(expr Expr) bool {
 	default:
 		return false
 	}
+
 }
 
 func flagLiteralToIR(expr Expr) (IRExpr, error) {
@@ -257,6 +258,28 @@ func boolMapToFLAG(m map[string]bool) flagrt.Value {
 	return flagrt.NewMap(pairs...)
 }
 
+func flagBoolStringSet(v flagrt.Value) map[string]bool {
+	out := map[string]bool{}
+	if flagrt.IsNil(v) {
+		return out
+	}
+	if keys := flagrt.Keys(v); !flagrt.IsNil(keys) {
+		for _, key := range flagrt.Vec(keys).ArrayValues() {
+			if flagrt.IsTruthy(flagrt.Get(v, key)) {
+				out[flagString(key)] = true
+			}
+		}
+	}
+	return out
+}
+
+func flagLongOrZero(v flagrt.Value) int64 {
+	if flagrt.IsNil(v) {
+		return 0
+	}
+	return v.Long()
+}
+
 func moduleCompileContext(ctx compileContext, allowTopLevel bool) flagrt.Value {
 	return flagrt.Assoc(
 		formCompileContext(ctx, nil),
@@ -298,6 +321,10 @@ func flagModuleFunction(item flagrt.Value) (functionDef, error) {
 		variadicName: flagString(flagMapGet(item, "variadic-name")),
 		arityName:    flagString(flagMapGet(item, "arity-name")),
 		hasRest:      flagrt.IsTruthy(flagMapGet(item, "has-rest")),
+		kwargs:       flagrt.IsTruthy(flagMapGet(item, "kwargs?")),
+		kwKeys:       flagBoolStringSet(flagMapGet(item, "kw-keys")),
+		posN:         int(flagLongOrZero(flagMapGet(item, "pos-n"))),
+		mixedKwargs:  flagrt.IsTruthy(flagMapGet(item, "mixed-kwargs?")),
 		doc:          flagString(flagMapGet(item, "doc")),
 		params:       params,
 		irDecls:      decls,
@@ -480,7 +507,31 @@ func flagCompileModuleBody(forms []Expr, ctx *compileContext, allowTopLevel bool
 		tests:     tests,
 		stmts:     stmts,
 		needsFmt:  needsFmt,
+		warnings:  flagCompileWarnings(flagMapGet(out, "warnings")),
 	}, flagStringStringMap(flagMapGet(out, "defined")), nil
+}
+
+func flagCompileWarnings(raw flagrt.Value) []CompileWarning {
+	if flagrt.IsNil(raw) {
+		return nil
+	}
+	warnings := []CompileWarning{}
+	for _, item := range flagrt.Vec(raw).ArrayValues() {
+		line, col := 0, 0
+		if n := flagMapGet(item, "line"); !flagrt.IsNil(n) {
+			line = int(n.Long())
+		}
+		if n := flagMapGet(item, "col"); !flagrt.IsNil(n) {
+			col = int(n.Long())
+		}
+		warnings = append(warnings, CompileWarning{
+			File:    flagString(flagMapGet(item, "file")),
+			Line:    line,
+			Col:     col,
+			Message: flagString(flagMapGet(item, "message")),
+		})
+	}
+	return warnings
 }
 
 func flagIfToIR(name, typeName string, cond IRExpr, thenStmts []IRStmt, thenExpr IRExpr, elseStmts []IRStmt, elseExpr IRExpr) (stmts []IRStmt, err error) {
@@ -848,6 +899,10 @@ func functionCallInfoToFLAG(goName string, fn functionDef) flagrt.Value {
 	}
 	pairs := []flagrt.Value{
 		flagKW("has-rest"), flagrt.NewBool(fn.hasRest),
+		flagKW("kwargs?"), flagrt.NewBool(fn.kwargs),
+		flagKW("kw-keys"), boolMapToFLAG(fn.kwKeys),
+		flagKW("pos-n"), flagrt.NewLong(int64(fn.posN)),
+		flagKW("mixed-kwargs?"), flagrt.NewBool(fn.mixedKwargs),
 		flagKW("variadic-name"), flagrt.NewString(variadic),
 		flagKW("arity-name"), flagrt.NewString(arityName),
 		flagKW("arity-names"), flagrt.NewMap(arityPairs...),
@@ -1077,6 +1132,15 @@ func compileResultToFLAG(result compileResult) (flagrt.Value, error) {
 			flagKW("path"), flagrt.NewString(imp.Path),
 		))
 	}
+	warnings := make([]flagrt.Value, 0, len(result.warnings))
+	for _, warning := range result.warnings {
+		warnings = append(warnings, flagrt.NewMap(
+			flagKW("file"), flagrt.NewString(warning.File),
+			flagKW("line"), flagrt.NewLong(int64(warning.Line)),
+			flagKW("col"), flagrt.NewLong(int64(warning.Col)),
+			flagKW("message"), flagrt.NewString(warning.Message),
+		))
+	}
 	return flagrt.NewMap(
 		flagKW("namespace"), flagrt.NewString(result.namespace),
 		flagKW("namespace-code"), flagrt.NewString(nsCode),
@@ -1087,6 +1151,7 @@ func compileResultToFLAG(result compileResult) (flagrt.Value, error) {
 		flagKW("tests"), flagrt.NewArray(tests...),
 		flagKW("needs-fmt"), flagrt.NewBool(result.needsFmt),
 		flagKW("extra-imports"), flagrt.NewArray(imports...),
+		flagKW("warnings"), flagrt.NewArray(warnings...),
 	), nil
 }
 
@@ -1482,6 +1547,7 @@ func compileResultFromFLAG(out flagrt.Value) (compileResult, error) {
 		stmts:     stmts,
 		tests:     tests,
 		needsFmt:  flagrt.IsTruthy(flagMapGet(out, "needs-fmt")),
+		warnings:  flagCompileWarnings(flagMapGet(out, "warnings")),
 	}, nil
 }
 
@@ -1546,10 +1612,11 @@ func flagCompileProgramPackages(entryPath string, testPaths []string) (pkgs []Co
 		src := flagString(flagMapGet(item, "source"))
 		flagi := flagString(flagMapGet(item, "flagi"))
 		pkg := CompiledPackage{
-			Dir:    flagString(flagMapGet(item, "dir")),
-			Name:   flagString(flagMapGet(item, "name")),
-			Source: []byte(src),
-			IsMain: flagrt.IsTruthy(flagMapGet(item, "main?")),
+			Dir:      flagString(flagMapGet(item, "dir")),
+			Name:     flagString(flagMapGet(item, "name")),
+			Source:   []byte(src),
+			IsMain:   flagrt.IsTruthy(flagMapGet(item, "main?")),
+			Warnings: formatCompileWarnings(flagCompileWarnings(flagMapGet(item, "warnings"))),
 		}
 		if flagi != "" {
 			pkg.FlagI = []byte(flagi)

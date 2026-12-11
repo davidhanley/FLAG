@@ -1528,6 +1528,10 @@
    :recur-rest (:recur-rest state)
    :locals (:locals state)
    :has-rest (:has-rest state)
+   :kwargs? (if (:kwargs? state) true false)
+   :kw-keys (or (:kw-keys state) {})
+   :pos-n (or (:pos-n state) (count (stmt-list (:params state))))
+   :mixed-kwargs? (if (:mixed-kwargs? state) true false)
    :ctx (:form-ctx state)})
 
 (defn bind-symbol-param [state flag-name hint]
@@ -1842,6 +1846,32 @@
         st5 (assoc st4 :recur-rest rest-name)]
     (bind-pattern st5 rest-pat {:kind :ident :name rest-name})))
 
+(defn kwargs-key-names [node]
+  (loop [items (ast-seq (unwrap-ast node)) out {}]
+    (if (or (nil? items) (empty? items))
+      out
+      (let [item (unwrap-ast (first items))]
+        (recur (rest items)
+               (if (= :symbol (:kind item))
+                 (assoc out (:name item) true)
+                 out))))))
+
+(defn kwargs-keys-from-pattern [kw-pat]
+  (let [node (unwrap-ast kw-pat)
+        entries (or (:entries node) [])]
+    (loop [remaining entries found {}]
+      (if (or (nil? remaining) (empty? remaining))
+        found
+        (let [k (unwrap-ast (first remaining))
+              value (first (rest remaining))]
+          (if (and (= :keyword (:kind k)) (= "keys" (:name k)))
+            (recur (rest (rest remaining))
+                   (loop [new-keys (keys (kwargs-key-names value)) out found]
+                     (if (or (nil? new-keys) (empty? new-keys))
+                       out
+                       (recur (rest new-keys) (assoc out (first new-keys) true)))))
+            (recur (rest (rest remaining)) found)))))))
+
 (defn bind-mixed-rest-kwargs [state rest-pat kw-pat n]
   (let [t-part (fresh-temp state "__rest_part")
         part-name (:name t-part)
@@ -1856,7 +1886,12 @@
         spread {:kind :spread :expr {:kind :ident :name part-name}}
         source (literal-rt-call "NewArray" [spread])
         st-rest (bind-rest-array st-split rest-pat rest-name source)]
-    (bind-kwargs-map st-rest kw-pat kvs-name)))
+    (bind-kwargs-map (assoc st-rest
+                           :kwargs? true
+                           :kw-keys (kwargs-keys-from-pattern kw-pat)
+                           :pos-n n
+                           :mixed-kwargs? true)
+                     kw-pat kvs-name)))
 
 (defn bind-amp-params [state remaining label]
   (if (empty-params? remaining)
@@ -1871,8 +1906,13 @@
           (let [t-kvs (fresh-temp state "__kvs")
                 kvs-name (:name t-kvs)
                 st-kvs (assoc (:state t-kvs) :has-rest true)
-                st-var (assoc st-kvs :pre-loop-stmts
-                              (conj (stmt-list (:pre-loop-stmts st-kvs))
+                st-info (assoc st-kvs
+                               :kwargs? true
+                               :kw-keys (kwargs-keys-from-pattern rest-pat)
+                               :pos-n n
+                               :mixed-kwargs? false)
+                st-var (assoc st-info :pre-loop-stmts
+                              (conj (stmt-list (:pre-loop-stmts st-info))
                                     {:kind :var :name kvs-name :type ""
                                      :expr (literal-rt-call "StripLeadingAmpersand" [(kwargs-slice-ir n)])}))]
             (bind-kwargs-map st-var rest-pat kvs-name)))
@@ -1915,6 +1955,10 @@
        :recur-rest (:recur-rest state)
        :locals (:locals state)
        :has-rest (:has-rest state)
+       :kwargs? (if (:kwargs? state) true false)
+       :kw-keys (or (:kw-keys state) {})
+       :pos-n (count (stmt-list (:params state)))
+       :mixed-kwargs? (if (:mixed-kwargs? state) true false)
        :ctx (:form-ctx state)}
       (let [parsed (parse-binding-meta (first remaining))
             node (:target parsed)
@@ -2307,7 +2351,16 @@
          :loop-binding-names (:loop-binding-names outer)
          :recur-target? (:recur-target? outer)
          :tail? (:tail? outer)
-         :in-try (:in-try outer)))
+         :in-try (:in-try outer)
+         :warnings (:warnings inner)))
+
+(defn warn [ctx form message]
+  (assoc ctx :warnings
+         (conj (or (:warnings ctx) [])
+               {:file (or (source-pos-file form ctx) "")
+                :line (or (:line form) 0)
+                :col (or (:col form) 0)
+                :message message})))
 
 (defn sanitize-keyword-ident [name]
   (loop [remaining (str name) out ""]
@@ -2364,6 +2417,32 @@
           (conventional-fn-info go nargs)
           entry)))))
 
+(defn registered-call-info [name ctx]
+  (let [ident (go-ident-or-empty name)
+        locals (:locals ctx)
+        functions (:functions ctx)
+        module (:module ctx)
+        go (if (and (not (nil? module)) (contains? module name))
+             (get module name)
+             ident)]
+    (if (or (nil? go)
+            (= "" go)
+            (and ident (not (= "" ident)) (not (nil? locals)) (contains? locals ident))
+            (nil? functions)
+            (not (contains? functions go)))
+      nil
+      (let [entry (get functions go)]
+        (if (or (nil? entry) (= true entry) (= false entry))
+          nil
+          (if (= name (:self-function-name ctx))
+            (let [self-names (:self-arity-names ctx)]
+              (assoc entry
+                     :has-rest (:self-function-rest ctx)
+                     :arity (:self-function-arity ctx)
+                     :arity-name (:self-arity-name ctx)
+                     :arity-names (or self-names (:arity-names entry))))
+            entry))))))
+
 (defn call-fun-from-info [info nargs]
   (if (nil? info)
     nil
@@ -2394,7 +2473,11 @@
      :arity (if (or has-rest (not (= 1 (count names))))
               nil
               n)
-     :arity-names names}))
+     :arity-names names
+     :kwargs? (if (:kwargs? fn) true false)
+     :kw-keys (or (:kw-keys fn) {})
+     :pos-n (or (:pos-n fn) (count (stmt-list (:params fn))))
+     :mixed-kwargs? (if (:mixed-kwargs? fn) true false)}))
 
 (defn qualify-go-name [pkg-name package-mode? name]
   (if (or (nil? name) (= "" name))
@@ -2475,6 +2558,69 @@
             (and (not (nil? module)) (contains? module name)))
       nil
       {:kind :selector :pkg "flagrt" :name fn-name})))
+
+(defn warn-known-call-signature [ctx form name args info]
+  (if (nil? info)
+    ctx
+    (let [nargs (count (stmt-list args))]
+      (cond
+        (and (not (:has-rest info)) (not (:kwargs? info)))
+        (let [arities (or (:arity-names info) {})
+              valid (or (contains? arities nargs)
+                        (and (not (nil? (:arity info))) (= nargs (:arity info))))]
+          (if valid
+            ctx
+            (let [counts (keys arities)]
+              (warn ctx form
+                    (str (multi-arity-expects-msg
+                           name
+                           (if (or (nil? counts) (empty? counts))
+                             (if (nil? (:arity info)) [] [(:arity info)])
+                             counts))
+                         ", got " nargs)))))
+
+        (and (:has-rest info) (not (:kwargs? info)))
+        (if (< nargs (:pos-n info))
+          (warn ctx form (str name " expects at least " (:pos-n info) " arguments, got " nargs))
+          ctx)
+
+        (:kwargs? info)
+        (let [pos-n (:pos-n info)
+              extras (if (> pos-n nargs) [] (loop [remaining args i 0]
+                                               (if (or (= i pos-n)
+                                                       (nil? remaining)
+                                                       (empty? remaining))
+                                                 remaining
+                                                 (recur (rest remaining) (inc i)))))]
+          (if (< nargs pos-n)
+            (warn ctx form (str name " expects at least " pos-n " arguments, got " nargs))
+            (let [kw-args
+                  (if (:mixed-kwargs? info)
+                    (loop [remaining extras]
+                      (cond
+                        (or (nil? remaining) (empty? remaining)) nil
+                        (amp-symbol-node? (unwrap-ast (first remaining))) (rest remaining)
+                        :else (recur (rest remaining))))
+                    (if (and (not (or (nil? extras) (empty? extras)))
+                             (amp-symbol-node? (unwrap-ast (first extras))))
+                      (rest extras)
+                      extras))]
+              (if (nil? kw-args)
+                ctx
+                (if (not (= 0 (% (count kw-args) 2)))
+                  (warn ctx form (str name " keyword arguments expect even key/value pairs"))
+                  (loop [remaining kw-args out ctx]
+                    (if (or (nil? remaining) (empty? remaining))
+                      out
+                      (let [key (unwrap-ast (first remaining))]
+                        (if (and (= :keyword (:kind key))
+                                 (not (contains? (or (:kw-keys info) {}) (:name key))))
+                          (recur (rest (rest remaining))
+                                 (warn out form
+                                       (str name " unknown keyword argument :" (:name key))))
+                          (recur (rest (rest remaining)) out))))))))))
+
+        :else ctx))))
 
 (defn annotate-form-error [form t]
   (let [msg (ex-message t)]
@@ -3841,15 +3987,17 @@
                 (throw (ex-info "not handled by FLAG form lowering" {:node node}))
 
                 :else
-                (let [fun (or (known-call-fun op (count (stmt-list args)) ctx)
+                (let [info (registered-call-info op ctx)
+                      warned-ctx (warn-known-call-signature ctx node op args info)
+                      fun (or (known-call-fun op (count (stmt-list args)) warned-ctx)
                               (builtin-call-fun op ctx))]
                   (if fun
-                    (let [compiled (compile-form-node :seq args ctx)]
+                    (let [compiled (compile-form-node :seq args warned-ctx)]
                       (form-result (:stmts compiled)
                                    {:kind :call :fun fun :args (:irs compiled)}
                                    :value
                                    (:ctx compiled)))
-                    (let [callee (compile-form-node :form head ctx)
+                    (let [callee (compile-form-node :form head warned-ctx)
                           compiled (compile-form-node :seq args (:ctx callee))]
                       (form-result (concat-stmts (:stmts callee) (:stmts compiled))
                                    (call-to-ir (form-value-ir callee) (:irs compiled))
@@ -4422,7 +4570,8 @@
 (defn module-ctx-keep [outer inner]
   (-> outer
       (assoc :if-temps (:if-temps inner))
-      (assoc :constants (or (:constants inner) (:constants outer)))))
+      (assoc :constants (or (:constants inner) (:constants outer)))
+      (assoc :warnings (or (:warnings inner) (:warnings outer) []))))
 
 (defn module-ctx-after-fn [outer compiled flag-name go-name info]
   (let [inner (compiled-inner-ctx compiled)]
@@ -4471,7 +4620,11 @@
                       :variadic-name variadic
                       :arity-name arity-name
                       :arity (if has-rest nil n)
-                      :arity-names (if has-rest {} {n arity-name})}
+                      :arity-names (if has-rest {} {n arity-name})
+                      :kwargs? (:kwargs? bound)
+                      :kw-keys (:kw-keys bound)
+                      :pos-n (:pos-n bound)
+                      :mixed-kwargs? (:mixed-kwargs? bound)}
                 fn-ctx (-> (with-fn-recur (if (nil? (:ctx bound)) ctx (:ctx bound)) bound)
                            (assoc :self-function-name name)
                            (assoc :self-function-arity n)
@@ -4492,6 +4645,10 @@
                         :arity-name arity-name
                         :has-rest has-rest
                         :arity-names (:arity-names info)
+                        :kwargs? (:kwargs? info)
+                        :kw-keys (:kw-keys info)
+                        :pos-n (:pos-n info)
+                        :mixed-kwargs? (:mixed-kwargs? info)
                         :doc doc
                         :params params
                         :ir-decls decls
@@ -4543,7 +4700,11 @@
                 :variadic-name variadic
                 :arity-name ""
                 :arity nil
-                :arity-names (:names parsed)}
+                :arity-names (:names parsed)
+                :kwargs? false
+                :kw-keys {}
+                :pos-n nil
+                :mixed-kwargs? false}
           fn-base (-> ctx
                       (assoc :self-function-name name)
                       (assoc :self-variadic-name (as-value variadic))
@@ -5806,6 +5967,7 @@
        :defined defined
        :fn-info fn-info
        :ctx ctx
+       :warnings (or (:warnings ctx) [])
        :needs-fmt needs-fmt
        :type-decls type-decls}
       (let [item (compile-module-form (first remaining) ctx)
@@ -6044,6 +6206,7 @@
                               :path (:path mod)
                               :defined (:defined compiled3)
                               :fn-info (or (:fn-info compiled3) {})
+                              :warnings (or (:warnings (:ctx compiled3)) [])
                               :macros macros})))))))))
 
 (defn file-first-line [s]
@@ -6117,4 +6280,3 @@
       ((go-fn "compiler/copy-library-adapters") dir)
       (go-mod-tidy dir)
       nil)))
-

@@ -316,6 +316,10 @@ Multiple arities use Clojure-style lists after the name:
   ([comp coll] (sort-by identity comp coll)))
 ```
 
+Direct calls to a known `defn` produce compile-time warnings (to stderr) for
+wrong positional arity and unknown literal keyword names. Compilation continues
+and unknown or dynamic call targets still use runtime dispatch.
+
 Self-recursive same-arity calls are compiled to direct arity calls for speed. Compiler flags
 for direct non-self calls are not exposed yet.
 

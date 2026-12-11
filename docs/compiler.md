@@ -180,6 +180,12 @@ FLAG defns use `pkg.Name_arity_N` the same way. `GoBind_*` hosts use `flagrt.GoB
 go-exports (e.g. async `select`) or a `def` of a function Value use
 `goIdent.Fn(...)`. A `flagrt.Value` is a struct, so `translate_name(x)`
 is not valid Go; `.Fn` is the direct invoke (no `FunctionObject()` hop).
+Before lowering a direct call whose `defn` signature is already registered in
+this compilation unit, FLAG warns about wrong positional arity, an unknown
+literal keyword argument, and uneven literal kwargs. Compilation continues.
+Warnings carry file/line/column and are emitted to stderr by the CLI and REPL.
+Calls through locals, `apply`, computed heads, forward references, and
+unknown/imported signatures retain runtime dispatch and checks.
 These are not stolen by a same-named builtin. `builtin-call-fun` /
 `builtin-fn-ident` map FLAG builtins onto `flagrt.FnX` pointers
 (`FnMax`, `FnGet`, …) unless the name is a local or `:module` binding.

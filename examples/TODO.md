@@ -334,6 +334,8 @@ Positioning line: *a practical Lisp that compiles to Go. Millisecond start,
 - [ ] **Deterministic builds** (for a given Go toolchain).
 - [ ] **Compiler warnings** that feel like `clj-kondo` (unused, wrong arity,
       unknown kwarg, unreachable `recur`).
+- [x] Compile-time wrong-arity and unknown-literal-kwarg warnings for known
+      direct `defn` calls (dynamic/apply calls remain runtime-checked).
 - [ ] **Never let Yaegi be the production semantics.** Vanilla REPL can stay
       for tiny snippets; projects compile.
 
