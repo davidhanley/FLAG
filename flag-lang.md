@@ -100,7 +100,7 @@ Implemented top-level forms:
 - `(defmacro name ([args] body) ([args2] body) ...)` multiple arities, same `()` style as `defn`
 - `(declare name ...)` — forward-declare symbols (no body). Compiled module interfaces (`.flagi`) use this for exported fns/vars
 - `(deftest name body...)` runs during build/repl compilation
-- `(defrecord Name [fields])` — Go struct + `->Name` / `map->Name` constructors
+- `(defrecord Name [fields])` — Go struct + `->Name` / `map->Name` constructors; `^int` (etc.) fields reject incompatible values on construct and `assoc`
 - expression forms at top level (evaluated in `main`; entry module only when using imports)
 
 Every compiled program gets **`internal/compiler/prologue.flag`** (macros and FLAG functions). Unqualified **runtime builtins** live in `runtime/builtins.go`. Namespaced hosts (`str/…`, `io/…`, `vector/…`, …) are compile-time Go adapters (`goFnBindings`).
@@ -116,7 +116,7 @@ Implemented special forms:
 
 - `(if test then [else])`
 - `(do expr1 expr2 ... exprN)`
-- `(let [bindings...] body...)`
+- `(let [bindings...] body...)` — `^int`/`^long`/`^float`/`^double`/`^string`/`^bool`/`^boolean` on bindings are checked (see [docs/types.md](docs/types.md))
 - `(loop [bindings...] body...)` with `(recur args...)` in **tail position** of `loop` or `fn`/`defn`/`#()` (nested `if` / `let` / `do` allowed when they are in tail position; not across `try`). See **[docs/recur.md](docs/recur.md)**.
 - `(for [bindings...] body)` list comprehension (eager array)
 - `(doseq [bindings...] body)` sequential side effects (currently lazy `mapcat`; do not rely on it to launch `go` — use `loop`)

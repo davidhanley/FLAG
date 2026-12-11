@@ -63,6 +63,18 @@
 (defn string-ir [s]
   {:kind :string :value (if (nil? s) "" (str s))})
 
+(defn check-hint-ir [expr hint]
+  (if (or (nil? hint) (= hint ""))
+    expr
+    (literal-rt-call "CheckHint" [expr (string-ir hint)])))
+
+(defn ctx-with-type-hint [ctx go-name hint]
+  (if (or (nil? hint) (= hint "") (= go-name "_"))
+    ctx
+    (let [base (if (nil? ctx) {} ctx)
+          hints (if (nil? (:type-hints base)) {} (:type-hints base))]
+      (assoc base :type-hints (assoc hints go-name hint)))))
+
 (defn int-ir [n]
   {:kind :int :value (if (nil? n) 0 n)})
 
@@ -1386,28 +1398,44 @@
       (= n 2) (str name " expects " (first sorted) " or " (first (rest sorted)) " arguments")
       :else (str name " expects " (join-arity-counts sorted) " arguments"))))
 
-(defn parse-volatile [pattern]
-  (if (not (= :meta (:kind pattern)))
-    {:volatile? false :target pattern}
-    (let [m (:meta pattern)
-          target (:target pattern)]
-      (if (not (= :map (:kind m)))
-        {:volatile? false :target target}
-        (let [entries (:entries m)]
-          (if (not (= 0 (% (count entries) 2)))
-            (throw (ex-info "metadata map expects key/value pairs" {:node m}))
-            (loop [remaining entries volatile? false]
-              (if (or (nil? remaining) (empty? remaining))
-                {:volatile? volatile? :target target}
-                (let [k (first remaining)
-                      v (first (rest remaining))]
-                  (if (and (= :keyword (:kind k)) (= "volatile" (:name k)))
-                    (if (and (= :symbol (:kind v)) (= "true" (:name v)))
-                      (recur (rest (rest remaining)) true)
-                      (if (and (= :symbol (:kind v)) (= "false" (:name v)))
-                        (recur (rest (rest remaining)) false)
-                        (throw (ex-info "metadata :volatile must be true or false" {:node v}))))
-                    (recur (rest (rest remaining)) volatile?)))))))))))
+(defn parse-volatile-flag [m volatile?]
+  (let [entries (:entries m)]
+    (if (not (= 0 (% (count entries) 2)))
+      (throw (ex-info "metadata map expects key/value pairs" {:node m}))
+      (loop [remaining entries volatile? volatile?]
+        (if (or (nil? remaining) (empty? remaining))
+          volatile?
+          (let [k (first remaining)
+                v (first (rest remaining))]
+            (if (and (= :keyword (:kind k)) (= "volatile" (:name k)))
+              (if (and (= :symbol (:kind v)) (= "true" (:name v)))
+                (recur (rest (rest remaining)) true)
+                (if (and (= :symbol (:kind v)) (= "false" (:name v)))
+                  (recur (rest (rest remaining)) false)
+                  (throw (ex-info "metadata :volatile must be true or false" {:node v}))))
+              (recur (rest (rest remaining)) volatile?))))))))
+
+(defn type-hint-symbol? [name]
+  (or (= name "int") (= name "long") (= name "float") (= name "double")
+      (= name "string") (= name "bool") (= name "boolean")))
+
+(defn parse-binding-meta [pattern]
+  (loop [node pattern volatile? false hint ""]
+    (if (not (= :meta (:kind node)))
+      {:volatile? volatile? :hint hint :target node}
+      (let [m (:meta node)
+            target (:target node)
+            mk (:kind m)]
+        (if (= mk :symbol)
+          (let [name (:name m)]
+            (if (not (type-hint-symbol? name))
+              (throw (ex-info (str "unsupported type hint ^" name) {:hint name}))
+              (if (not (= hint ""))
+                (throw (ex-info "binding has multiple type hints" {:node pattern}))
+                (recur target volatile? name))))
+          (if (= mk :map)
+            (recur target (parse-volatile-flag m volatile?) hint)
+            (throw (ex-info "unsupported binding metadata" {:node m}))))))))
 
 (defn unwrap-ast [node]
   (if (= :meta (:kind node))
@@ -1502,11 +1530,18 @@
    :has-rest (:has-rest state)
    :ctx (:form-ctx state)})
 
-(defn bind-symbol-param [state flag-name]
+(defn bind-symbol-param [state flag-name hint]
   (let [go-name (go-ident flag-name)
-        with-decl (declare-param state flag-name go-name)]
-    (assoc (assoc with-decl :params (conj (:params with-decl) go-name))
-           :init-stmts (append-unused (:init-stmts with-decl) flag-name go-name))))
+        with-decl (declare-param state flag-name go-name)
+        with-param (assoc with-decl :params (conj (:params with-decl) go-name))
+        stmts0 (append-unused (:init-stmts with-param) flag-name go-name)
+        stmts (if (or (nil? hint) (= hint ""))
+                stmts0
+                (conj stmts0 {:kind :expr-stmt
+                              :expr (check-hint-ir {:kind :ident :name go-name} hint)
+                              :discard true}))
+        with-stmts (assoc with-param :init-stmts stmts)]
+    (assoc with-stmts :form-ctx (ctx-with-type-hint (:form-ctx with-stmts) go-name hint))))
 
 (defn bind-symbol-to [state flag-name source kind]
   (let [go-name (go-ident flag-name)
@@ -1881,18 +1916,22 @@
        :locals (:locals state)
        :has-rest (:has-rest state)
        :ctx (:form-ctx state)}
-      (let [node (unwrap-ast (first remaining))]
+      (let [parsed (parse-binding-meta (first remaining))
+            node (:target parsed)
+            hint (:hint parsed)]
         (if (amp-symbol-node? node)
           (if (:has-rest state)
             (throw (ex-info (str label " parameters support only one & binding") {:label label}))
             (bind-params-result (bind-amp-params state (rest remaining) label)))
           (if (and (= :symbol (:kind node)) (not (= "" (:name node))))
-            (recur (rest remaining) (inc idx) (bind-symbol-param state (:name node)))
+            (recur (rest remaining) (inc idx) (bind-symbol-param state (:name node) hint))
             (if (or (sequential-binding? (:kind node)) (= :map (:kind node)))
-              (let [param-name (str "__arg" idx)
-                    st1 (assoc state :params (conj (:params state) param-name))
-                    st2 (bind-pattern st1 node {:kind :ident :name param-name})]
-                (recur (rest remaining) (inc idx) st2))
+              (if (not (= hint ""))
+                (throw (ex-info "type hints on destructuring parameters are not supported" {:node node}))
+                (let [param-name (str "__arg" idx)
+                      st1 (assoc state :params (conj (:params state) param-name))
+                      st2 (bind-pattern st1 node {:kind :ident :name param-name})]
+                  (recur (rest remaining) (inc idx) st2)))
               (unhandled-param node)))))))))
 
 (defn form-result [stmts expr kind ctx]
@@ -1969,10 +2008,13 @@
                  (append-stmt out {:kind :assign
                                    :name (first ns)
                                    :expr {:kind :ident :name (first ts)}}))))
-      (let [tmp (next-form-temp ctx "recur")]
+      (let [tmp (next-form-temp ctx "recur")
+            hints (if (nil? (:type-hints ctx)) {} (:type-hints ctx))
+            hint (get hints (first ns))
+            val (check-hint-ir (first vs) hint)]
         (recur (rest ns)
                (rest vs)
-               (append-stmt stmts {:kind :var :name (:name tmp) :type "" :expr (first vs)})
+               (append-stmt stmts {:kind :var :name (:name tmp) :type "" :expr val})
                (conj tmps (:name tmp))
                (:ctx tmp))))))
 
@@ -2261,6 +2303,7 @@
 (defn restore-outer-scope [inner outer]
   (assoc inner
          :locals (:locals outer)
+         :type-hints (:type-hints outer)
          :loop-binding-names (:loop-binding-names outer)
          :recur-target? (:recur-target? outer)
          :tail? (:tail? outer)
@@ -2891,12 +2934,13 @@
                                {:kind :ident :name (:name tmp)}
                                (:expr-kind compiled)
                                (restore-outer-scope (:ctx tmp) outer-ctx)))
-                (let [parsed (parse-volatile (first remaining))
+                (let [parsed (parse-binding-meta (first remaining))
                       pat (:target parsed)
+                      hint (:hint parsed)
                       val-node (first (rest remaining))]
                   (if (not (= :symbol (:kind pat)))
-                    (if (:volatile? parsed)
-                      (throw (ex-info "volatile let binding currently supports symbol bindings only" {:node pat}))
+                    (if (or (:volatile? parsed) (not (= hint "")))
+                      (throw (ex-info "typed or volatile let binding currently supports symbol bindings only" {:node pat}))
                       (if (or (sequential-binding? (:kind pat)) (= :map (:kind pat)))
                         (let [part (coerce-form-value (compile-form-node :form val-node ctx))]
                           (if (not (= :value (:expr-kind part)))
@@ -2922,23 +2966,27 @@
                         (throw (ex-info "not handled by FLAG form lowering" {:node pat}))))
                     (if (= "" (:name pat))
                       (throw (ex-info "binding symbol cannot be empty" {:node pat}))
-                      (let [raw (compile-form-node :form val-node ctx)
-                            part (if (:volatile? parsed)
+                      (let [need-value (or (:volatile? parsed) (not (= hint "")))
+                            raw (compile-form-node :form val-node ctx)
+                            part (if need-value
                                    (coerce-form-value raw)
                                    raw)
-                            go-name (go-ident (:name pat))]
+                            go-name (go-ident (:name pat))
+                            bound-expr (check-hint-ir (:expr part) hint)]
                         (if (contains? declared go-name)
                           (throw (ex-info (str "duplicate binding \"" (:name pat) "\"") {:name (:name pat)}))
                           (if (:volatile? parsed)
                             (if (not (= :value (:expr-kind part)))
                               (throw (ex-info "volatile let binding value must evaluate to Value" {}))
                               (let [source-name (str "__bind" bind-temp)
-                                    next-ctx (assoc (:ctx part) :locals
-                                                    (if (= go-name "_")
-                                                      (:locals (:ctx part))
-                                                      (assoc (:locals (:ctx part)) go-name :mutable-value)))
+                                    next-ctx (ctx-with-type-hint
+                                               (assoc (:ctx part) :locals
+                                                      (if (= go-name "_")
+                                                        (:locals (:ctx part))
+                                                        (assoc (:locals (:ctx part)) go-name :mutable-value)))
+                                               go-name hint)
                                     stmts0 (concat-stmts bind-stmts (:stmts part))
-                                    stmts1 (conj stmts0 {:kind :var :name source-name :type "" :expr (:expr part)})
+                                    stmts1 (conj stmts0 {:kind :var :name source-name :type "" :expr bound-expr})
                                     stmts2 (conj stmts1 {:kind :var :name go-name :type "" :expr {:kind :ident :name source-name}})
                                     stmts3 (append-unused stmts2 (:name pat) go-name)]
                                 (recur (rest (rest remaining))
@@ -2946,15 +2994,18 @@
                                        stmts3
                                        (if (= go-name "_") declared (assoc declared go-name true))
                                        (inc bind-temp))))
-                            (let [next-ctx (assoc (:ctx part) :locals
-                                                  (if (= go-name "_")
-                                                    (:locals (:ctx part))
-                                                    (assoc (:locals (:ctx part)) go-name (:expr-kind part))))
+                            (let [bind-kind (if need-value :value (:expr-kind part))
+                                  next-ctx (ctx-with-type-hint
+                                             (assoc (:ctx part) :locals
+                                                    (if (= go-name "_")
+                                                      (:locals (:ctx part))
+                                                      (assoc (:locals (:ctx part)) go-name bind-kind)))
+                                             go-name hint)
                                   stmts0 (concat-stmts bind-stmts (:stmts part))
                                   stmts1 (conj stmts0 {:kind :var
                                                        :name go-name
                                                        :type ""
-                                                       :expr (:expr part)})
+                                                       :expr bound-expr})
                                   stmts2 (append-unused stmts1 (:name pat) go-name)]
                               (recur (rest (rest remaining))
                                      next-ctx
@@ -3016,7 +3067,8 @@
               (if (not (= :mutable-value (get locals ident)))
                (throw (ex-info "update! first argument must be a mutable let binding" {:name ident}))
                (let [part (coerce-form-value (compile-form-node :form val-node ctx))
-                     ir (update-bang-to-ir ident (:stmts part) (:expr part))]
+                     hints (if (nil? (:type-hints ctx)) {} (:type-hints ctx))
+                     ir (update-bang-to-ir ident (:stmts part) (check-hint-ir (:expr part) (get hints ident)))]
                  (form-result [] ir :value (:ctx part)))))))))
 
     (= mode :nil?)
@@ -3104,7 +3156,9 @@
                                     (loop-to-ir init-stmts bindings (:stmts compiled) (:expr compiled))
                                     :value
                                     (restore-outer-scope (:ctx compiled) outer-ctx)))
-                     (let [pat (unwrap-ast (first remaining))
+                     (let [parsed (parse-binding-meta (first remaining))
+                           pat (:target parsed)
+                           hint (:hint parsed)
                            val-node (first (rest remaining))]
                        (if (or (not (= :symbol (:kind pat))) (= "" (:name pat)))
                          (throw (ex-info "loop bindings must be symbols" {:node pat}))
@@ -3115,13 +3169,13 @@
                                    next-locals (if (= go-name "_")
                                                  locals
                                                  (assoc locals go-name :mutable-value))
-                                   next-ctx (assoc ctx :locals next-locals)
+                                   next-ctx (ctx-with-type-hint (assoc ctx :locals next-locals) go-name hint)
                                    part (coerce-form-value (compile-form-node :form val-node (non-tail-ctx next-ctx)))
                                    unused (and (unused-binding? (:name pat)) (not (= go-name "_")))]
                                (recur (rest (rest remaining))
-                                      (:ctx part)
+                                      (ctx-with-type-hint (:ctx part) go-name hint)
                                       (concat-stmts init-stmts (:stmts part))
-                                      (conj bindings {:name go-name :init (:expr part) :unused unused})
+                                      (conj bindings {:name go-name :init (check-hint-ir (:expr part) hint) :unused unused})
                                       (conj names go-name)
                                       (if (= go-name "_") declared (assoc declared go-name true)))))))))))))))))
 

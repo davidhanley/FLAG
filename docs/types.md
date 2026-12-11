@@ -1,0 +1,40 @@
+# Declared type checks
+
+Part of **[The FLAG Book](flag-book.md)**.
+
+`^int`, `^long`, `^float`, `^double`, `^string`, `^bool`, and `^boolean` on
+bindings are **runtime checks**, not Go unboxing. Locals stay `flagrt.Value`.
+An incompatible value panics (`expected integer`, `expected double`,
+`expected string`, `expected boolean`). Untyped bindings are unchanged and
+pay no check.
+
+| Hint | Accepted `Value` |
+|------|------------------|
+| `int` / `long` | 64-bit integer (`NewLong`) |
+| `float` / `double` | float64 (`NewDouble`) |
+| `string` | string |
+| `bool` / `boolean` | boolean |
+
+Unknown hints (`^foo`) are compile errors. Nested `^int ^{:volatile true} n`
+is allowed. Type hints on destructuring patterns are not supported.
+
+Checked at:
+
+- `let` bindings
+- `fn` / `defn` parameters
+- `loop` init and `recur` arguments
+- `update!` of a typed volatile local
+- `defrecord` constructors (`Require*` unbox) and `(assoc rec :field v)`
+
+```clojure
+(let [^int a 1] a)                 ; 1
+(let [^int a "x"] a)               ; panic: expected integer
+(defn typed-inc [^int n] (+ n 1))
+(assoc (->nutrients 1 2 3) :c 9)   ; new record
+(assoc rec :c "x")                 ; panic: expected integer
+```
+
+`(assoc record :unknown v)` panics (`unknown record field`); extra keys do not
+promote to a map. Original records are not mutated.
+
+Checks are `flagrt.CheckHint` inserted only where a hint is present.

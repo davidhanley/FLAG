@@ -1775,7 +1775,8 @@ func unwrapMetaExpr(expr Expr) Expr {
 	return expr
 }
 
-// Non-map metadata (e.g. ^int, ^long, ^float) is accepted as a no-op hint.
+// Non-map metadata (e.g. ^int, ^long, ^float) is a type hint. FLAG lowering
+// emits flagrt.CheckHint so incompatible values panic.
 
 // Nested #() has its own placeholder scope.
 

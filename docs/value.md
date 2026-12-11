@@ -86,8 +86,8 @@ because they share a value impl.
 Equal numbers share a hash (`1`, `1.0`, `1N`, `2/2`). Ordered collections mix
 element hashes; maps/sets mix keys and values commutatively. Printing is
 `v.String()` → `v.impl.String(v)` (`fmt.Stringer`). There
-is no `ValueToString`. `Assoc` is `v.impl.assoc(v, entries...)`. Map, array, and
-vector override `assoc`. Array-maps store up to 8 pairs in `arrayMapImpl.kvs [16]Value` (one heap object,
+is no `ValueToString`. `Assoc` is `v.impl.assoc(v, entries...)`. Map, array, vector, and
+record override `assoc` (record copies the struct and `Require*`s typed fields). Array-maps store up to 8 pairs in `arrayMapImpl.kvs [16]Value` (one heap object,
 no backing slice). `assoc` of any number of pairs copies that array once
 (last-wins if a key repeats), then promotes to HAMT if the result has more than
 8 unique keys. A no-op (same keys and `=` values) returns the original map.

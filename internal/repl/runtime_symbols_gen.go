@@ -51,6 +51,7 @@ func generatedRuntimeSymbols() map[string]reflect.Value {
 		"ChannelReceive":                     reflect.ValueOf(flagrt.ChannelReceive),
 		"ChannelSelect":                      reflect.ValueOf(flagrt.ChannelSelect),
 		"ChannelSend":                        reflect.ValueOf(flagrt.ChannelSend),
+		"CheckHint":                          reflect.ValueOf(flagrt.CheckHint),
 		"CheckKWArgs":                        reflect.ValueOf(flagrt.CheckKWArgs),
 		"CloseFile":                          reflect.ValueOf(flagrt.CloseFile),
 		"Compare":                            reflect.ValueOf(flagrt.Compare),

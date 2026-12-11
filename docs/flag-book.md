@@ -80,6 +80,9 @@ Go `//line` directives; `(ex-stacktrace)`, `(stacktrace-to-strings)`,
 Companion: **[doc.md](doc.md)** — `(doc)` / `(source)` / `(doc-info)` / `(apropos)`
 on functions and values (side tables, zero call-path cost).
 
+Companion: **[types.md](types.md)** — `^int` / `^string` / … on let, args,
+loop/recur, `update!`, and records; mismatch panics.
+
 ---
 
 ## Testing guide

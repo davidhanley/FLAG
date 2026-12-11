@@ -304,12 +304,41 @@
     (is (= nil (doseq [_x [1 2]] 1)))))
 
 (deftest type-hints-and-volatile
-  (testing "hints are no-ops; update! mutates"
-    (let [^int a 1 ^float b 2]
-      (is (= 3 (+ a b))))
+  (testing "compatible hints bind; update! mutates"
+    (let [^int a 1 ^float b 2.0]
+      (is (= 3.0 (+ a b))))
+    (let [^string s "ok"]
+      (is (= "ok" s)))
+    (let [^bool t true]
+      (is (= true t)))
     (let [^{:volatile true} seen {:a 1}]
       (update! seen (assoc seen :b 2))
-      (is (= {:a 1 :b 2} seen)))))
+      (is (= {:a 1 :b 2} seen))))
+  (testing "incompatible let hints throw"
+    (expect-exception (let [^int a "x"] a) "expected integer")
+    (expect-exception (let [^float b 1] b) "expected double")
+    (expect-exception (let [^string s 1] s) "expected string")
+    (expect-exception (let [^bool t 1] t) "expected boolean"))
+  (testing "fn and defn args are checked"
+    (is (= 2 (typed-inc 1)))
+    (expect-exception (typed-inc "x") "expected integer")
+    (is (= 3 ((fn [^int n] (+ n 1)) 2)))
+    (expect-exception ((fn [^int n] n) "x") "expected integer")
+    (is (= "hi Ada" (typed-greet "Ada")))
+    (expect-exception (typed-greet 1) "expected string"))
+  (testing "loop recur and typed update! check"
+    (is (= 3 (loop [^int n 0]
+               (if (= n 3) n (recur (+ n 1))))))
+    (expect-exception (loop [^int n 0]
+                        (if (= n 1) n (recur "x")))
+                      "expected integer")
+    (let [^int ^{:volatile true} n 0]
+      (update! n 4)
+      (is (= 4 n)))
+    (expect-exception (let [^int ^{:volatile true} n 0]
+                        (update! n "x")
+                        n)
+                      "expected integer")))
 
 (deftest defer-form
   (testing "runs thunk after enclosing do returns"
@@ -1764,7 +1793,15 @@
       (is (= 3 (:f m)))))
   (testing "typed constructor rejects a string for ^int"
     (expect-exception (->nutrients 1 2 "") "expected integer")
-    (expect-exception (map->nutrients {:c 1 :p 2 :f ""}) "expected integer")))
+    (expect-exception (map->nutrients {:c 1 :p 2 :f ""}) "expected integer"))
+  (testing "assoc copies records and checks field types"
+    (let [m (assoc (->nutrients 1 2 3) :c 9)]
+      (is (= 9 (:c m)))
+      (is (= 2 (:p m)))
+      (is (= 3 (:f m))))
+    (is (= 1 (:c (->nutrients 1 2 3))))
+    (expect-exception (assoc (->nutrients 1 2 3) :c (first ["x"])) "expected integer")
+    (expect-exception (assoc (->nutrients 1 2 3) :missing 1) "unknown record field")))
 
 (deftest threading-hygiene
   (testing "rest stays the function when ->> threads mapcat then map"
