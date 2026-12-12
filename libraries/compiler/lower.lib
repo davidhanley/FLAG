@@ -137,7 +137,7 @@
 (defn quoted-ast-to-ir-node [mode node]
   (cond
     (= mode :seq)
-    (loop [remaining node out []]
+    (loop [remaining node out | |]
       (if (or (nil? remaining) (empty? remaining))
         out
         (recur (rest remaining)
@@ -219,7 +219,7 @@
                         (if (empty? (rest (rest (rest args))))
                           "Call3"
                           "Call"))))]
-    (loop [remaining args out [callee]]
+    (loop [remaining args out | callee |]
       (if (or (nil? remaining) (empty? remaining))
         (literal-rt-call call-name out)
         (recur (rest remaining) (conj out (first remaining)))))))
@@ -237,7 +237,7 @@
 (defn call-ast-to-ir-node [mode node]
   (cond
     (= mode :seq)
-    (loop [remaining node out []]
+    (loop [remaining node out | |]
       (if (or (nil? remaining) (empty? remaining))
         out
         (recur (rest remaining)
@@ -346,8 +346,8 @@
   (literal-rt-call "NewKeyword" [{:kind :string :value name}]))
 
 (defn ex-info-to-ir [msg data cause]
-  (let [base [(keyword-ir "message") (literal-rt-call "NewString" [msg])
-              (keyword-ir "data") data]]
+  (let [base | (keyword-ir "message") (literal-rt-call "NewString" [msg])
+              (keyword-ir "data") data |]
     (ctor-to-ir "NewMap"
                 (if (nil? cause)
                   base
@@ -681,7 +681,7 @@
 (defn eval-ast-to-ir-node [mode node ctx]
   (cond
     (= mode :seq)
-    (loop [remaining node out []]
+    (loop [remaining node out | |]
       (if (or (nil? remaining) (empty? remaining))
         out
         (recur (rest remaining)
@@ -779,19 +779,21 @@
 
 (defn stmt-list [stmts]
   (if (or (nil? stmts) (empty? stmts))
-    []
-    stmts))
+    | |
+    (if (vector? stmts)
+      stmts
+      (into | | stmts))))
 
 (defn append-stmt [stmts stmt]
   (conj (stmt-list stmts) stmt))
 
 (defn if-to-ir [name type cond then-stmts then-expr else-stmts else-expr]
-  [{:kind :var :name name :type type :expr nil}
-   {:kind :if
-    :init ""
-    :cond cond
-    :then (append-stmt then-stmts {:kind :assign :name name :expr then-expr})
-    :else (append-stmt else-stmts {:kind :assign :name name :expr else-expr})}])
+  | {:kind :var :name name :type type :expr nil}
+    {:kind :if
+     :init ""
+     :cond cond
+     :then (append-stmt then-stmts {:kind :assign :name name :expr then-expr})
+     :else (append-stmt else-stmts {:kind :assign :name name :expr else-expr})} |)
 
 (defn concat-stmts [left right]
   (loop [out (stmt-list left) remaining (stmt-list right)]
@@ -819,7 +821,7 @@
       stmt)))
 
 (defn do-prelude-stmts [forms]
-  (loop [remaining (stmt-list forms) out []]
+  (loop [remaining (stmt-list forms) out | |]
     (if (or (nil? remaining) (empty? remaining))
       out
       (let [form (first remaining)
@@ -843,7 +845,7 @@
    :args []})
 
 (defn loop-binding-stmts [bindings]
-  (loop [remaining (stmt-list bindings) out []]
+  (loop [remaining (stmt-list bindings) out | |]
     (if (or (nil? remaining) (empty? remaining))
       out
       (let [b (first remaining)
@@ -1093,7 +1095,7 @@
      :else []}))
 
 (defn fn-param-stmts [params]
-  (loop [remaining (stmt-list params) i 0 out []]
+  (loop [remaining (stmt-list params) i 0 out | |]
     (if (or (nil? remaining) (empty? remaining))
       out
       (let [p (first remaining)
@@ -1152,7 +1154,7 @@
                   (defn-body init-stmts body-stmts body-expr)))
 
 (defn defn-call-args [n]
-  (loop [i 0 out []]
+  (loop [i 0 out | |]
     (if (= i n)
       out
       (recur (inc i)
@@ -1192,7 +1194,7 @@
                   "args ...flagrt.Value"
                   "flagrt.Value"
                   (append-stmt
-                    (loop [remaining (stmt-list arities) out []]
+                    (loop [remaining (stmt-list arities) out | |]
                       (if (or (nil? remaining) (empty? remaining))
                         out
                         (let [a (first remaining)
@@ -1216,7 +1218,7 @@
 
 (defn defn-multi-to-ir [variadic-name panic-msg arities]
   (concat-stmts
-    (loop [remaining (stmt-list arities) out []]
+    (loop [remaining (stmt-list arities) out | |]
       (if (or (nil? remaining) (empty? remaining))
         out
         (let [a (first remaining)]
@@ -1370,7 +1372,7 @@
               (assoc ctx :module (map-put mod1 qualified go-name)))))))))
 
 (defn insert-sorted-int [xs n]
-  (loop [remaining xs out []]
+  (loop [remaining xs out | |]
     (if (or (nil? remaining) (empty? remaining))
       (conj out n)
       (if (< n (first remaining))
@@ -1381,7 +1383,7 @@
         (recur (rest remaining) (conj out (first remaining)))))))
 
 (defn sort-ints [xs]
-  (loop [remaining xs out []]
+  (loop [remaining xs out | |]
     (if (or (nil? remaining) (empty? remaining))
       out
       (recur (rest remaining) (insert-sorted-int out (first remaining))))))
@@ -1559,7 +1561,7 @@
 (defn bind-symbol-to [state flag-name source kind]
   (let [go-name (go-ident flag-name)
         with-decl (declare-binding state flag-name go-name kind)
-        with-var (conj (:init-stmts with-decl)
+        with-var (conj (stmt-list (:init-stmts with-decl))
                        {:kind :var :name go-name :type "" :expr source})]
     (assoc with-decl :init-stmts (append-unused with-var flag-name go-name))))
 
@@ -1645,7 +1647,7 @@
   (let [cf (:compile-form state)
         form-ctx (assoc (or (:form-ctx state) {}) :locals (:locals state))]
     (if (nil? cf)
-      {:stmts [] :expr (literal-default-ir node) :expr-kind :value :defer? false :ctx form-ctx}
+      {:stmts | | :expr (literal-default-ir node) :expr-kind :value :defer? false :ctx form-ctx}
       (let [compiled (cf node form-ctx)]
         (if (not (= :value (:expr-kind compiled)))
           (throw (ex-info (str "map destructuring default for \"" name "\" must evaluate to Value") {}))
@@ -1674,7 +1676,7 @@
   (let [form (unwrap-ast vec-node)]
     (if (not (= :vector (:kind form)))
       (throw (ex-info (str "map destructuring :" name " expects a vector") {:node vec-node}))
-      (loop [remaining (ast-seq form) out []]
+      (loop [remaining (ast-seq form) out | |]
         (if (or (nil? remaining) (empty? remaining))
           out
           (let [item (first remaining)
@@ -1723,7 +1725,7 @@
 
     (= mode :vector)
   (loop [remaining (ast-seq pattern)
-         positionals []
+         positionals | |
          rest-pat nil
          as-pat nil
          seen-rest false]
@@ -1779,9 +1781,9 @@
       (if (not (= 0 (% (count entries) 2)))
         (throw (ex-info "map destructuring expects key/value pairs" {:node pattern}))
         (loop [remaining entries
-               bindings []
+               bindings | |
                as-pat nil
-               defaults []]
+               defaults | |]
           (if (or (nil? remaining) (empty? remaining))
             (let [with-as (if (nil? as-pat)
                             state
@@ -1948,9 +1950,9 @@
   ([params-ast label locals ctx compile-form]
   (loop [remaining (ast-seq params-ast)
          idx 0
-         state {:params []
-                :init-stmts []
-                :pre-loop-stmts []
+         state {:params | |
+                :init-stmts | |
+                :pre-loop-stmts | |
                 :locals (if (or (nil? locals) (empty? locals)) {} locals)
                 :declared {}
                 :temp 0
@@ -2014,7 +2016,7 @@
     (let [stmt (source-line-stmt (source-pos-file node (:ctx part)) (:line node) (:col node))]
       (if (nil? stmt)
         part
-        (assoc part :stmts (concat-stmts (:stmts part) [stmt]))))))
+        (assoc part :stmts (concat-stmts (:stmts part) | stmt |))))))
 
 (defn non-tail-ctx [ctx]
   (assoc ctx :tail? false))
@@ -2051,7 +2053,7 @@
      :ctx (assoc ctx :if-temps n)}))
 
 (defn recur-update-stmts [names values ctx]
-  (loop [ns (stmt-list names) vs (stmt-list values) stmts [] tmps [] ctx ctx]
+  (loop [ns (stmt-list names) vs (stmt-list values) stmts | | tmps | | ctx ctx]
     (if (or (nil? ns) (empty? ns))
       (loop [ns (stmt-list names) ts tmps out stmts]
         (if (or (nil? ns) (empty? ns))
@@ -2193,7 +2195,7 @@
           {:class class :name name-node :body (rest (rest (rest elems)))})))))
 
 (defn split-try-body [args]
-  (loop [remaining (stmt-list args) body []]
+  (loop [remaining (stmt-list args) body | |]
     (if (or (nil? remaining) (empty? remaining))
       {:remaining remaining :body body}
       (let [name (list-head-name (first remaining))]
@@ -2202,7 +2204,7 @@
           (recur (rest remaining) (conj body (first remaining))))))))
 
 (defn split-try-catches [args]
-  (loop [remaining (stmt-list args) catches []]
+  (loop [remaining (stmt-list args) catches | |]
     (if (or (nil? remaining) (empty? remaining))
       {:remaining remaining :catches catches}
       (let [name (list-head-name (first remaining))]
@@ -2365,7 +2367,7 @@
 
 (defn warn [ctx form message]
   (assoc ctx :warnings
-         (conj (or (:warnings ctx) [])
+         (conj (stmt-list (or (:warnings ctx) | |))
                {:file (or (source-pos-file form ctx) "")
                 :line (or (:line form) 0)
                 :col (or (:col form) 0)
@@ -2684,12 +2686,12 @@
           {:name name
            :constants {:by-code (assoc by-code code name)
                        :used (assoc (or (:used constants) {}) name true)
-                       :order (conj (or (:order constants) []) {:name name :code code})}})))))
+                       :order (conj (stmt-list (or (:order constants) | |)) {:name name :code code})}})))))
 
 (defn intern-decls [constants]
   (if (nil? constants)
-    []
-    (or (:order constants) [])))
+    | |
+    (stmt-list (or (:order constants) | |))))
 
 (defn blank-str? [s]
   (or (nil? s) (= "" s)))
@@ -2897,7 +2899,7 @@
         (recur (rest remaining) (hash-fn-node :max (first remaining) m))))
 
     (= mode :replace-items)
-    (loop [remaining (stmt-list node) out []]
+    (loop [remaining (stmt-list node) out | |]
       (if (or (nil? remaining) (empty? remaining))
         out
         (recur (rest remaining) (conj out (hash-fn-node :replace (first remaining) max)))))
@@ -2955,7 +2957,7 @@
           :else (if (= mode :max) max node))))))
 
 (defn hash-fn-param-vector [n]
-  (loop [i 1 out []]
+  (loop [i 1 out | |]
     (if (> i n)
       {:kind :vector :elements out}
       (recur (inc i) (conj out {:kind :symbol :name (str "__p" i)})))))
@@ -2985,7 +2987,7 @@
 (defn compile-form-node [mode node ctx]
   (cond
     (= mode :seq)
-    (loop [remaining node ctx (non-tail-ctx ctx) stmts [] irs []]
+    (loop [remaining node ctx (non-tail-ctx ctx) stmts | | irs | |]
       (if (or (nil? remaining) (empty? remaining))
         {:stmts stmts :irs irs :ctx ctx}
         (let [part (coerce-form-value (intern-string-part (compile-form-node :form (first remaining) ctx)))]
@@ -2997,7 +2999,7 @@
     (= mode :ctor-seq)
     (let [items (first node)
           label (first (rest node))]
-      (loop [remaining (stmt-list items) ctx (non-tail-ctx ctx) stmts [] irs []]
+      (loop [remaining (stmt-list items) ctx (non-tail-ctx ctx) stmts | | irs | |]
         (if (or (nil? remaining) (empty? remaining))
           {:stmts stmts :irs irs :ctx ctx}
           (let [item (first remaining)
@@ -3074,7 +3076,7 @@
             (throw (ex-info "let binding vector expects name/value pairs" {}))
             (loop [remaining entries
                    ctx (non-tail-ctx ctx)
-                   bind-stmts []
+                   bind-stmts | |
                    declared {}
                    bind-temp 0]
               (if (or (nil? remaining) (empty? remaining))
@@ -3101,7 +3103,7 @@
                           (if (not (= :value (:expr-kind part)))
                             (throw (ex-info "let binding value must evaluate to Value" {}))
                             (let [source-name (str "__bind" bind-temp)
-                                  st0 {:params []
+                                  st0 {:params | |
                                        :init-stmts (concat-stmts bind-stmts (:stmts part))
                                        :locals (if (nil? (:locals (:ctx part))) {} (:locals (:ctx part)))
                                        :declared declared
@@ -3300,9 +3302,9 @@
                  (throw (ex-info "loop binding vector expects name/value pairs" {}))
                  (loop [remaining entries
                         ctx ctx
-                        init-stmts []
-                        bindings []
-                        names []
+                        init-stmts | |
+                        bindings | |
+                        names | |
                         declared {}]
                    (if (or (nil? remaining) (empty? remaining))
                      (let [loop-ctx (with-loop-recur ctx names)
@@ -3335,7 +3337,7 @@
                                       (if (= go-name "_") declared (assoc declared go-name true)))))))))))))))))
 
     (= mode :str)
-    (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+    (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
       (if (or (nil? remaining) (empty? remaining))
         (form-result stmts (str-to-ir irs) :string ctx)
         (let [part (compile-form-node :form (first remaining) ctx)
@@ -3371,7 +3373,7 @@
           n (count args)]
       (if (or (nil? args) (empty? args) (empty? (rest args)) (empty? (rest (rest args))) (= 0 (% n 2)))
         (throw (ex-info "assoc expects collection and key/value pairs" {}))
-        (loop [remaining args ctx ctx stmts [] irs []]
+        (loop [remaining args ctx ctx stmts | | irs | |]
           (if (or (nil? remaining) (empty? remaining))
             (form-result stmts (assoc-to-ir irs) :value ctx)
             (let [part (compile-form-node :form (first remaining) ctx)]
@@ -3383,7 +3385,7 @@
     (= mode :conj)
     (if (or (nil? node) (empty? node) (empty? (rest node)))
       (throw (ex-info "conj expects collection and at least one item" {}))
-      (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+      (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
         (if (or (nil? remaining) (empty? remaining))
           (form-result stmts (conj-to-ir irs) :value ctx)
           (let [part (compile-form-node :form (first remaining) ctx)]
@@ -3404,7 +3406,7 @@
     (= mode :drop)
     (if (not (= 2 (count (stmt-list node))))
       (throw (ex-info "drop expects count and sequence" {}))
-      (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+      (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
         (if (or (nil? remaining) (empty? remaining))
           (form-result stmts (drop-to-ir irs) :value ctx)
           (let [part (compile-form-node :form (first remaining) ctx)]
@@ -3416,7 +3418,7 @@
     (= mode :take)
     (if (or (nil? node) (empty? (stmt-list node)) (empty? (rest (stmt-list node))))
       (throw (ex-info "take expects count and sequence" {}))
-      (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+      (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
         (if (or (nil? remaining) (empty? remaining))
           (form-result stmts (take-to-ir irs) :value ctx)
           (let [part (compile-form-node :form (first remaining) ctx)]
@@ -3428,7 +3430,7 @@
     (= mode :cons)
     (if (not (= 2 (count (stmt-list node))))
       (throw (ex-info "cons expects exactly two arguments" {}))
-      (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+      (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
         (if (or (nil? remaining) (empty? remaining))
           (form-result stmts (cons-to-ir irs) :value ctx)
           (let [part (compile-form-node :form (first remaining) ctx)]
@@ -3441,7 +3443,7 @@
     (let [n (count (stmt-list node))]
       (if (and (not (= n 2)) (not (= n 3)))
         (throw (ex-info "get expects collection, key, and optional default" {}))
-        (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+        (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
           (if (or (nil? remaining) (empty? remaining))
             (form-result stmts (get-to-ir irs) :value ctx)
             (let [part (compile-form-node :form (first remaining) ctx)]
@@ -3454,7 +3456,7 @@
     (let [n (count (stmt-list node))]
       (if (and (not (= n 2)) (not (= n 3)))
         (throw (ex-info "nth expects collection, index, and optional default" {}))
-        (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+        (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
           (if (or (nil? remaining) (empty? remaining))
             (form-result stmts (nth-to-ir irs) :value ctx)
             (let [part (compile-form-node :form (first remaining) ctx)]
@@ -3493,7 +3495,7 @@
     (= mode :dissoc)
     (if (or (nil? node) (empty? node))
       (throw (ex-info "dissoc expects a collection argument" {}))
-      (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+      (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
         (if (or (nil? remaining) (empty? remaining))
           (form-result stmts (dissoc-to-ir irs) :value ctx)
           (let [part (compile-form-node :form (first remaining) ctx)]
@@ -3505,7 +3507,7 @@
     (= mode :contains?)
     (if (not (= 2 (count (stmt-list node))))
       (throw (ex-info "contains? expects collection and key" {}))
-      (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+      (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
         (if (or (nil? remaining) (empty? remaining))
           (form-result stmts (contains-pred-to-ir irs) :bool ctx)
           (let [part (compile-form-node :form (first remaining) ctx)]
@@ -3515,7 +3517,7 @@
                    (conj irs (wrap-value-arg-ir part false "contains? arguments must evaluate to Value")))))))
 
     (= mode :list-ctor)
-    (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+    (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
       (if (or (nil? remaining) (empty? remaining))
         (form-result stmts (ctor-to-ir "NewList" irs) :value ctx)
         (let [part (compile-form-node :form (first remaining) ctx)]
@@ -3525,7 +3527,7 @@
                  (conj irs (wrap-value-arg-ir part true "list entries must evaluate to Value"))))))
 
     (= mode :array-ctor)
-    (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+    (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
       (if (or (nil? remaining) (empty? remaining))
         (form-result stmts (ctor-to-ir "NewArray" irs) :value ctx)
         (let [part (compile-form-node :form (first remaining) ctx)]
@@ -3538,7 +3540,7 @@
     (let [n (count (stmt-list node))]
       (if (not (= 0 (% n 2)))
         (throw (ex-info "hash-map expects key/value pairs" {}))
-        (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+        (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
           (if (or (nil? remaining) (empty? remaining))
             (form-result stmts (ctor-to-ir "NewMap" irs) :value ctx)
             (let [part (compile-form-node :form (first remaining) ctx)]
@@ -3559,7 +3561,7 @@
                      (:ctx from))))
 
     (= mode :concat)
-    (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+    (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
       (if (or (nil? remaining) (empty? remaining))
         (form-result stmts (concat-to-ir irs) :value ctx)
         (let [part (compile-form-node :form (first remaining) ctx)]
@@ -3596,7 +3598,7 @@
                      (:ctx part))))
 
     (or (= mode :println) (= mode :print))
-    (loop [remaining (stmt-list node) ctx ctx stmts [] irs []]
+    (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
       (if (or (nil? remaining) (empty? remaining))
         (form-result stmts (if (= mode :print) (print-to-ir irs) (println-to-ir irs)) :value ctx)
         (let [part (compile-form-node :form (first remaining) ctx)
@@ -3612,7 +3614,7 @@
     (let [args (first node)
           wrap? (first (rest node))
           msg (first (rest (rest node)))]
-      (loop [remaining (stmt-list args) ctx ctx stmts [] irs []]
+      (loop [remaining (stmt-list args) ctx ctx stmts | | irs | |]
         (if (or (nil? remaining) (empty? remaining))
           {:stmts stmts :irs irs :ctx ctx}
           (let [part0 (compile-form-node :form (first remaining) ctx)
@@ -3951,7 +3953,7 @@
                 (= op "=")
                 (if (or (nil? args) (empty? args) (empty? (rest args)))
                   (throw (ex-info "= expects at least two arguments" {}))
-                  (loop [remaining args ctx ctx stmts [] irs []]
+                  (loop [remaining args ctx ctx stmts | | irs | |]
                     (if (or (nil? remaining) (empty? remaining))
                       (form-result stmts (eq-to-ir irs) :bool ctx)
                       (let [part (compile-form-node :form (first remaining) ctx)]
@@ -4120,7 +4122,7 @@
     (if (or (nil? node) (empty? node))
       (form-result [] (rt-nil) :value ctx)
       (let [saved-tail (:tail? ctx)]
-      (loop [remaining (stmt-list node) ctx ctx compiled []]
+      (loop [remaining (stmt-list node) ctx ctx compiled | |]
         (let [more (rest remaining)
               last? (or (nil? more) (empty? more))
               part (compile-form-node :form (first remaining) (assoc ctx :tail? (and last? saved-tail)))
@@ -4159,7 +4161,7 @@
         (if (or (nil? args) (empty? args))
           (throw (ex-info "doto expects a target and at least one form" {}))
           (let [target (coerce-form-value (compile-form-node :form (first args) ctx))]
-            (loop [remaining (rest args) ctx (:ctx target) steps []]
+            (loop [remaining (rest args) ctx (:ctx target) steps | |]
               (if (or (nil? remaining) (empty? remaining))
                 (form-result [] (doto-to-ir (:stmts target) (:expr target) steps) :value ctx)
                 (let [step (coerce-form-value (compile-form-node :form (first remaining) ctx))]
@@ -4297,7 +4299,7 @@
                  (coerce-form-value (compile-form-node :forms body-forms try-ctx)))]
       (if (and (or (nil? catch-forms) (empty? catch-forms)) (nil? finally-forms))
         body
-        (loop [remaining (stmt-list catch-forms) ctx (:ctx body) catches []]
+        (loop [remaining (stmt-list catch-forms) ctx (:ctx body) catches | |]
           (if (or (nil? remaining) (empty? remaining))
             (let [finally (if (nil? finally-forms)
                             nil
@@ -4319,7 +4321,7 @@
                   handler (catch-handler-to-ir ident (:stmts handler-body) (:expr handler-body))]
               (recur (rest remaining)
                      (:ctx handler-body)
-                     (conj catches {:class (:class clause) :stmts [] :handler handler})))))))
+                     (conj catches {:class (:class clause) :stmts | | :handler handler})))))))
 
     :else (throw (ex-info "unsupported compile-form mode" {:mode mode}))))
 
@@ -4580,7 +4582,7 @@
   (-> outer
       (assoc :if-temps (:if-temps inner))
       (assoc :constants (or (:constants inner) (:constants outer)))
-      (assoc :warnings (or (:warnings inner) (:warnings outer) []))))
+      (assoc :warnings (or (:warnings inner) (:warnings outer) | |))))
 
 (defn module-ctx-after-fn [outer compiled flag-name go-name info]
   (let [inner (compiled-inner-ctx compiled)]
@@ -4671,7 +4673,7 @@
              :ctx (module-ctx-after-fn ctx compiled name go-name info)}))))))
 
 (defn compile-multi-arity-pending [arity-forms go-name ctx]
-  (loop [remaining arity-forms seen {} pending [] names {} counts []]
+  (loop [remaining arity-forms seen {} pending | | names {} counts | |]
     (if (or (nil? remaining) (empty? remaining))
       {:pending pending :names names :counts counts}
       (let [raw (first remaining)
@@ -4722,7 +4724,7 @@
                       (assoc :globals (map-put (or (:globals ctx) {}) go-name :value))
                       (register-fn-info go-name info)
                       (bind-module-name name go-name))
-          compiled (loop [remaining (:pending parsed) cur fn-base arities []]
+          compiled (loop [remaining (:pending parsed) cur fn-base arities | |]
                      (if (or (nil? remaining) (empty? remaining))
                        {:arities arities :ctx cur}
                        (let [item (first remaining)
@@ -4749,7 +4751,7 @@
                   :has-rest false
                   :arity-names (:names parsed)
                   :doc doc
-                  :params []
+                  :params | |
                   :ir-decls decls}
        :var (defn-var-binding name go-name variadic doc
                               (source-pos-file form ctx)
@@ -4815,7 +4817,7 @@
   (let [els (rest (ast-elements form))]
     (if (or (nil? els) (empty? els))
       (throw (ex-info (str "declare expects one or more names" (form-at-suffix form)) {}))
-      (loop [remaining els ctx ctx names []]
+      (loop [remaining els ctx ctx names | |]
         (if (or (nil? remaining) (empty? remaining))
           {:op :declare :names names :ctx ctx}
           (let [sym (unwrap-ast (first remaining))
@@ -4857,11 +4859,11 @@
                         :arity-name go-name
                         :has-rest false
                         :doc ""
-                        :params []
+                        :params | |
                         :ir-decls decls
                         :body-expr body-expr
-                        :body-stmts []
-                        :init-stmts []}
+                        :body-stmts | |
+                        :init-stmts | |}
              :test {:go-name go-name
                     :label name
                     :line (if (nil? (:line form)) 0 (:line form))
@@ -4887,7 +4889,7 @@
     :else nil))
 
 (defn hyphen-ident-parts [name]
-  (loop [remaining (str name) cur "" out []]
+  (loop [remaining (str name) cur "" out | |]
     (if (or (nil? remaining) (= 0 (count remaining)))
       (if (= cur "") out (conj out cur))
       (let [ch (subs remaining 0 1)]
@@ -4990,7 +4992,7 @@
   (let [abs (abs-path dir)]
     (if (contains? seen abs)
       {:seen seen :roots roots}
-      {:seen (assoc seen abs true) :roots (conj roots abs)})))
+      {:seen (assoc seen abs true) :roots (conj (stmt-list roots) abs)})))
 
 (defn walk-library-root [start seen roots]
   (loop [dir start seen seen roots roots]
@@ -5041,8 +5043,8 @@
                  [(path-dir importer-path) (cwd-path)])
         csv (testdata-csv-root importer-path)
         seeded (if csv
-                 (add-library-root csv {} [])
-                 {:seen {} :roots []})]
+                 (add-library-root csv {} | |)
+                 {:seen {} :roots | |})]
     (:roots (loop [remaining starts seen (:seen seeded) roots (:roots seeded)]
               (if (or (nil? remaining) (empty? remaining))
                 {:seen seen :roots roots}
@@ -5051,10 +5053,10 @@
 
 (defn import-path-candidates [importer-path import-path]
   (if (path-abs? import-path)
-    [import-path]
+    | import-path |
     (let [dir (path-dir importer-path)
           cwd (cwd-path)
-          rel [(path-join dir import-path) (path-join cwd import-path)]]
+          rel | (path-join dir import-path) (path-join cwd import-path) |]
       (loop [remaining (library-search-roots importer-path) out rel]
         (if (or (nil? remaining) (empty? remaining))
           out
@@ -5065,7 +5067,8 @@
   (if (file-exists? abs)
     {:path abs :tried tried}
     (if (= (path-ext abs) "")
-      (loop [exts [".flag" ".lib" ".flaglib"] tried tried]
+      (loop [exts | ".flag" ".lib" ".flaglib" |
+             tried (stmt-list tried)]
         (if (or (nil? exts) (empty? exts))
           {:path nil :tried tried}
           (let [with-ext (str abs (first exts))
@@ -5079,7 +5082,7 @@
   (let [trimmed (trim-space import-path)]
     (if (= trimmed "")
       (throw (ex-info "empty import path" {}))
-      (loop [cands (import-path-candidates importer-path trimmed) tried []]
+      (loop [cands (import-path-candidates importer-path trimmed) tried | |]
         (if (or (nil? cands) (empty? cands))
           (throw (ex-info (str "not found (tried " (join-strings tried ", ") ")") {}))
           (let [abs (abs-path (first cands))
@@ -5102,7 +5105,7 @@
                                nested (load-program-modules resolved seen stack2 order)]
                            (recur (rest remaining) (:seen nested) (:order nested)))))]
           {:seen (assoc (:seen loaded) abs true)
-           :order (conj (:order loaded) abs)})))))
+           :order (conj (stmt-list (:order loaded)) abs)})))))
 
 (defn prologue-path []
   (let [cands [(path-join (cwd-path) "internal/compiler/prologue.flag")
@@ -5125,8 +5128,8 @@
       :else
       (let [pro (prologue-path)
             base (if (= abs pro)
-                   {:seen {} :order []}
-                   (load-program-modules pro {} {} []))
+                   {:seen {} :order | |}
+                   (load-program-modules pro {} {} | |))
             loaded (load-program-modules abs (:seen base) {} (:order base))]
         {:entry abs :modules (:order loaded)}))))
 
@@ -5152,13 +5155,13 @@
 
 (defn add-go-import [ctx pkg-name]
   (let [path (str "flagbuild/" pkg-name)
-        imports (or (:go-imports ctx) [])]
+        imports (stmt-list (or (:go-imports ctx) | |))]
     (if (some (fn [imp] (= (:path imp) path)) imports)
       ctx
       (assoc ctx :go-imports (conj imports {:name pkg-name :path path})))))
 
 (defn replace-nth [xs i value]
-  (loop [remaining xs n 0 out []]
+  (loop [remaining xs n 0 out | |]
     (if (or (nil? remaining) (empty? remaining))
       out
       (recur (rest remaining) (inc n) (conj out (if (= n i) value (first remaining)))))))
@@ -5198,7 +5201,7 @@
         (register-fn-info ctx ref info))
       (let [mac (get macros exp)]
         (if mac
-          (assoc ctx :macro-forms (conj (or (:macro-forms ctx) []) (rename-defmacro mac (as-value (str prefix "/" exp)))))
+          (assoc ctx :macro-forms (conj (or (:macro-forms ctx) | |) (rename-defmacro mac (as-value (str prefix "/" exp)))))
           (throw (ex-info (str "import \"" spec-path "\": exported \"" exp "\" has no definition") {})))))))
 
 (defn seed-one-refer [ctx pkg-name package-mode? ref-name exports defs macros fn-info spec-path]
@@ -5221,7 +5224,7 @@
               (throw (ex-info (str "import \"" spec-path "\": :refer \"" ref-name "\": " (ex-message t)) {})))))
         (let [mac (get macros ref-name)]
           (if mac
-            (assoc ctx :macro-forms (conj (or (:macro-forms ctx) []) (rename-defmacro mac ref-name)))
+            (assoc ctx :macro-forms (conj (or (:macro-forms ctx) | |) (rename-defmacro mac ref-name)))
             (throw (ex-info (str "import \"" spec-path "\": referred \"" ref-name "\" has no definition") {}))))))))
 
 (defn seed-one-import [ctx importer-path spec by-path module-defs module-macros module-fn-info used-prefixes]
@@ -5290,7 +5293,7 @@
       nil)))
 
 (defn insert-sorted-string [xs s]
-  (loop [remaining xs out []]
+  (loop [remaining xs out | |]
     (if (or (nil? remaining) (empty? remaining))
       (conj out s)
       (if (< (compare s (str (first remaining))) 0)
@@ -5301,13 +5304,13 @@
         (recur (rest remaining) (conj out (first remaining)))))))
 
 (defn sort-strings [xs]
-  (loop [remaining xs out []]
+  (loop [remaining xs out | |]
     (if (or (nil? remaining) (empty? remaining))
       out
       (recur (rest remaining) (insert-sorted-string out (str (first remaining)))))))
 
 (defn unique-strings [xs]
-  (loop [remaining xs seen {} out []]
+  (loop [remaining xs seen {} out | |]
     (if (or (nil? remaining) (empty? remaining))
       out
       (let [name (as-value (str (first remaining)))]
@@ -5320,7 +5323,7 @@
     ""
     (let [keys (sort-strings (keys go-exports))]
       (str "\n :go-exports {"
-           (join-strings (loop [remaining keys out []]
+           (join-strings (loop [remaining keys out | |]
                            (if (or (nil? remaining) (empty? remaining))
                              out
                              (let [k (str (first remaining))]
@@ -5343,7 +5346,7 @@
                       out
                       (recur (rest remaining)
                              (str out "\n" (ast-form-source (get macros (first remaining))) "\n"))))
-        decls (loop [remaining unique out []]
+        decls (loop [remaining unique out | |]
                 (if (or (nil? remaining) (empty? remaining))
                   out
                   (let [name (str (first remaining))]
@@ -5393,9 +5396,9 @@
     (-> ctx (assoc :functions fns) (assoc :globals globs) (assoc :module mod2))))
 
 (defn strip-inlined-prologue [ctx names]
-  (loop [remaining (or names []) ctx ctx]
+  (loop [remaining (or names | |) ctx ctx]
     (if (or (nil? remaining) (empty? remaining))
-      (-> ctx (assoc :prologue-fns []) (assoc :prologue-vars []))
+      (-> ctx (assoc :prologue-fns []) (assoc :prologue-vars | |))
       (let [item (first remaining)]
         (recur (rest remaining)
                (strip-inlined-prologue-name ctx (:flag-name item) (:go-name item)))))))
@@ -5413,7 +5416,7 @@
   ((go-fn "compiler/expand-forms") (or seed []) (or forms [])))
 
 (defn apply-go-exports [mod ctx]
-  (loop [remaining (keys (or (:go-exports mod) {})) ctx ctx vars [] defined {}]
+  (loop [remaining (keys (or (:go-exports mod) {})) ctx ctx vars | | defined {}]
     (if (or (nil? remaining) (empty? remaining))
       {:ctx ctx :vars vars :defined defined}
       (let [local (as-value (str (first remaining)))
@@ -5430,7 +5433,7 @@
                    (assoc defined local go-name))))))))
 
 (defn intern-var-defs [constants]
-  (loop [remaining (or (:order constants) []) out []]
+  (loop [remaining (or (:order constants) | |) out | |]
     (if (or (nil? remaining) (empty? remaining))
       out
       (let [item (first remaining)]
@@ -5477,14 +5480,14 @@
         (recur (rest remaining) (str out line extra))))))
 
 (defn render-direct-param-list [params]
-  (loop [remaining (stmt-list params) parts []]
+  (loop [remaining (stmt-list params) parts | |]
     (if (or (nil? remaining) (empty? remaining))
       (join-strings parts ", ")
       (recur (rest remaining)
              (conj parts (str (first remaining) " flagrt.Value"))))))
 
 (defn render-call-args [n]
-  (loop [i 0 parts []]
+  (loop [i 0 parts | |]
     (if (= i n)
       (join-strings parts ", ")
       (recur (inc i) (conj parts (str "args[" i "]"))))))
@@ -5523,7 +5526,7 @@
 
 (defn render-multi-arity-dispatch [fn]
   (let [arities (stmt-list (:arities fn))
-        counts (loop [remaining arities out []]
+        counts (loop [remaining arities out | |]
                  (if (or (nil? remaining) (empty? remaining))
                    out
                    (recur (rest remaining)
@@ -5586,7 +5589,7 @@
          "}\n")))
 
 (defn render-direct-param-types [params]
-  (loop [remaining (stmt-list params) parts []]
+  (loop [remaining (stmt-list params) parts | |]
     (if (or (nil? remaining) (empty? remaining))
       (join-strings parts ", ")
       (recur (rest remaining) (conj parts "flagrt.Value")))))
@@ -5619,7 +5622,7 @@
   (assoc fn :source (render-function-def fn)))
 
 (defn functions-with-source [fns]
-  (loop [remaining (stmt-list fns) out []]
+  (loop [remaining (stmt-list fns) out | |]
     (if (or (nil? remaining) (empty? remaining))
       out
       (recur (rest remaining) (conj out (function-with-source (first remaining)))))))
@@ -5724,7 +5727,7 @@
        "])"))
 
 (defn record-quoted-names [fields key]
-  (loop [remaining (stmt-list fields) parts []]
+  (loop [remaining (stmt-list fields) parts | |]
     (if (or (nil? remaining) (empty? remaining))
       (str "[]string{" (join-strings parts ", ") "}")
       (recur (rest remaining)
@@ -5775,7 +5778,7 @@
 
 (defn record-ctor-body [type-name fields]
   (str "flagrt.NewRecord(" type-name "{"
-       (loop [remaining (stmt-list fields) parts []]
+       (loop [remaining (stmt-list fields) parts | |]
          (if (or (nil? remaining) (empty? remaining))
            (join-strings parts ", ")
            (let [f (first remaining)]
@@ -5784,7 +5787,7 @@
        "})"))
 
 (defn record-map-ctor-body [type-name fields ctx]
-  (loop [remaining (stmt-list fields) ctx ctx parts []]
+  (loop [remaining (stmt-list fields) ctx ctx parts | |]
     (if (or (nil? remaining) (empty? remaining))
       {:code (str "flagrt.NewRecord(" type-name "{" (join-strings parts ", ") "})")
        :ctx ctx}
@@ -5810,11 +5813,11 @@
      :params params
      :ir-decls decls
      :body-expr {:kind :raw :code body}
-     :body-stmts []
-     :init-stmts []}))
+     :body-stmts | |
+     :init-stmts | |}))
 
 (defn compile-go-interface-params [elements]
-  (loop [remaining (stmt-list elements) i 1 types [] sigs []]
+  (loop [remaining (stmt-list elements) i 1 types | | sigs | |]
     (if (or (nil? remaining) (empty? remaining))
       {:types types :sigs sigs}
       (let [node (unwrap-ast (first remaining))
@@ -5868,14 +5871,14 @@
                                     :arity-name ""
                                     :has-rest false
                                     :doc (str "Go interop wrapper for " target)
-                                    :params []
+                                    :params | |
                                     :ir-decls []
                                     :go-signature (str "(" (join-strings (:sigs parsed) ", ") ") " return-type)
                                     :body-source (go-interface-body target-go (:types parsed) return-type)}
                          :ctx ctx}))))))))))))
 
 (defn compile-defrecord-fields [elements]
-  (loop [remaining (stmt-list elements) fields [] params []]
+  (loop [remaining (stmt-list elements) fields | | params | |]
     (if (or (nil? remaining) (empty? remaining))
       {:fields fields :params params}
       (let [field (parse-record-field (first remaining))]
@@ -5929,7 +5932,7 @@
 
 (defn compile-top-level-println [form ctx]
   (let [ctx (require-top-level-form form ctx)]
-    (loop [remaining (rest (ast-elements form)) ctx ctx stmts [] irs []]
+    (loop [remaining (rest (ast-elements form)) ctx ctx stmts | | irs | |]
       (if (or (nil? remaining) (empty? remaining))
         {:op :stmt
          :stmt {:prelude-stmts stmts
@@ -5945,7 +5948,7 @@
 
 (defn compile-top-level-print [form ctx]
   (let [ctx (require-top-level-form form ctx)]
-    (loop [remaining (rest (ast-elements form)) ctx ctx stmts [] irs []]
+    (loop [remaining (rest (ast-elements form)) ctx ctx stmts | | irs | |]
       (if (or (nil? remaining) (empty? remaining))
         {:op :stmt
          :stmt {:prelude-stmts stmts
@@ -6026,14 +6029,14 @@
 (defn compile-module-body [forms ctx]
   (loop [remaining forms
          ctx ctx
-         functions []
-         vars []
-         tests []
-         stmts []
+         functions | |
+         vars | |
+         tests | |
+         stmts | |
          defined {}
          fn-info {}
          needs-fmt false
-         type-decls []]
+         type-decls | |]
     (if (or (nil? remaining) (empty? remaining))
       {:functions functions
        :vars vars
@@ -6042,7 +6045,7 @@
        :defined defined
        :fn-info fn-info
        :ctx ctx
-       :warnings (or (:warnings ctx) [])
+       :warnings (or (:warnings ctx) | |)
        :needs-fmt needs-fmt
        :type-decls type-decls}
       (let [item (compile-module-form (first remaining) ctx)
@@ -6157,7 +6160,7 @@
            module-defs {}
            module-macros {}
            module-fn-info {}
-           acc {:type-decls [] :functions [] :vars [] :stmts [] :tests [] :needs-fmt false}]
+           acc {:type-decls | | :functions | | :vars | | :stmts | | :tests | | :needs-fmt false}]
       (if (or (nil? remaining) (empty? remaining))
         (assoc acc
                :ctx shared
@@ -6170,7 +6173,7 @@
               ctx0 (-> shared
                        (assoc :namespace (or (:namespace mod) (:legacy-ns mod) ""))
                        (assoc :module (or (:module shared) {}))
-                       (assoc :go-imports [])
+                       (assoc :go-imports | |)
                        (assoc :source-file (or (:path mod) "")))
               seeded (seed-imports ctx0 mod by-path module-defs module-macros module-fn-info)
               exported (apply-go-exports mod (assoc seeded :allow-top-level (= (:path mod) entry-path)))
@@ -6188,7 +6191,7 @@
             (recur (rest remaining)
                    (-> (:ctx compiled1)
                        (assoc :module (or (:module shared) {}))
-                       (assoc :go-imports []))
+                       (assoc :go-imports | |))
                    (assoc module-defs (:path mod) (:defined compiled1))
                    (assoc module-macros (:path mod) macros)
                   (assoc module-fn-info (:path mod) (or (:fn-info compiled1) {}))
@@ -6201,19 +6204,19 @@
                     (recur (rest remaining)
                            (assoc out (:path (first remaining)) (first remaining)))))
         prologue-path (program-prologue-path modules)]
-    (loop [remaining modules used-pkgs {} out []]
+    (loop [remaining modules used-pkgs {} out | |]
       (if (or (nil? remaining) (empty? remaining))
         out
         (let [mod (with-implicit-prologue-import (first remaining) prologue-path)
               is-entry (= (:path mod) entry-path)
               ctx0 (-> ctx
                        (assoc :package-mode true)
-                       (assoc :constants {:by-code {} :used {} :order []})
+                       (assoc :constants {:by-code {} :used {} :order | |})
                        (assoc :namespace (or (:namespace mod) (:legacy-ns mod) ""))
                        (assoc :exported-names (module-export-set (:exports mod)))
                        (assoc :module {})
                        (assoc :functions {})
-                       (assoc :go-imports [])
+                       (assoc :go-imports | |)
                        (assoc :source-file (or (:path mod) "")))
               seeded (seed-imports ctx0 mod by-path
                                    (loop [pkgs out defs {}]

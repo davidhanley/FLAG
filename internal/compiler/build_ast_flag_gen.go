@@ -8,12 +8,13 @@ import (
 )
 
 func compiler__parse_error_arity_3(line flagrt.Value, col flagrt.Value, msg flagrt.Value) flagrt.Value {
-	return func() flagrt.Value {
-		flagrt.Throw(flagrt.NewString(flagrt.Str("parse error at ", line, ":", col, ": ", msg)))
-		return flagrt.NilValue
-	}()
+	for {
+		return func() flagrt.Value {
+			flagrt.Throw(flagrt.NewString(flagrt.Str("parse error at ", line, ":", col, ": ", msg)))
+			return flagrt.NilValue
+		}()
+	}
 }
-
 func compiler__parse_error_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 3 {
 		panic("compiler__parse_error expects exactly 3 arguments")
@@ -22,9 +23,10 @@ func compiler__parse_error_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__token_line_arity_1(tok flagrt.Value) flagrt.Value {
-	return flagrt.Call(astflagKw_line, tok)
+	for {
+		return flagrt.KeywordGet(tok, astflagKw_line)
+	}
 }
-
 func compiler__token_line_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__token_line expects exactly 1 arguments")
@@ -33,9 +35,10 @@ func compiler__token_line_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__token_col_arity_1(tok flagrt.Value) flagrt.Value {
-	return flagrt.Call(astflagKw_offset, tok)
+	for {
+		return flagrt.KeywordGet(tok, astflagKw_offset)
+	}
 }
-
 func compiler__token_col_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__token_col expects exactly 1 arguments")
@@ -44,9 +47,10 @@ func compiler__token_col_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__make_parser_arity_1(in flagrt.Value) flagrt.Value {
-	return flagrt.NewMap(astflagKw_in, in, astflagKw_la, flagrt.Call(async__atom, astflagKw_none), astflagKw_last, flagrt.Call(async__atom, flagrt.NilValue))
+	for {
+		return flagrt.NewMap(astflagKw_in, in, astflagKw_la, async__atom.Fn(astflagKw_none), astflagKw_last, async__atom.Fn(flagrt.NilValue))
+	}
 }
-
 func compiler__make_parser_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__make_parser expects exactly 1 arguments")
@@ -54,52 +58,54 @@ func compiler__make_parser_variadic(args ...flagrt.Value) flagrt.Value {
 	return compiler__make_parser_arity_1(args[0])
 }
 
-func compiler__peek_arity_1(p flagrt.Value) flagrt.Value {
-	var let_result_188 flagrt.Value
-	{
-		var la = flagrt.Call(async__deref, flagrt.Call(astflagKw_la, p))
-		var if_result_187 flagrt.Value
-		if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(astflagKw_none, la))) {
-			var let_result_186 flagrt.Value
-			{
-				var t = flagrt.Call(async__channel_receive, flagrt.Call(astflagKw_in, p))
-				var if_result_185 flagrt.Value
-				if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsNil(t))) {
-					_ = flagrt.Call(async__reset_bang, flagrt.Call(astflagKw_la, p), astflagKw_eof)
-					if_result_185 = astflagKw_eof
-				} else {
-					_ = flagrt.Call(async__reset_bang, flagrt.Call(astflagKw_last, p), t)
-					_ = flagrt.Call(async__reset_bang, flagrt.Call(astflagKw_la, p), t)
-					if_result_185 = t
+func compiler__peek_tok_arity_1(p flagrt.Value) flagrt.Value {
+	for {
+		var let_result_174 flagrt.Value
+		{
+			var la = async__deref.Fn(flagrt.KeywordGet(p, astflagKw_la))
+			var if_result_173 flagrt.Value
+			if flagrt.Eq(astflagKw_none, la) {
+				var let_result_172 flagrt.Value
+				{
+					var t = async__channel_receive.Fn(flagrt.KeywordGet(p, astflagKw_in))
+					var if_result_171 flagrt.Value
+					if flagrt.IsNil(t) {
+						_ = async__reset_bang.Fn(flagrt.KeywordGet(p, astflagKw_la), astflagKw_eof)
+						if_result_171 = astflagKw_eof
+					} else {
+						_ = async__reset_bang.Fn(flagrt.KeywordGet(p, astflagKw_last), t)
+						_ = async__reset_bang.Fn(flagrt.KeywordGet(p, astflagKw_la), t)
+						if_result_171 = t
+					}
+					let_result_172 = if_result_171
 				}
-				let_result_186 = if_result_185
+				if_result_173 = let_result_172
+			} else {
+				if_result_173 = la
 			}
-			if_result_187 = let_result_186
-		} else {
-			if_result_187 = la
+			let_result_174 = if_result_173
 		}
-		let_result_188 = if_result_187
+		return let_result_174
 	}
-	return let_result_188
 }
-
-func compiler__peek_variadic(args ...flagrt.Value) flagrt.Value {
+func compiler__peek_tok_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
-		panic("compiler__peek expects exactly 1 arguments")
+		panic("compiler__peek_tok expects exactly 1 arguments")
 	}
-	return compiler__peek_arity_1(args[0])
+	return compiler__peek_tok_arity_1(args[0])
 }
 
 func compiler__next_tok_arity_1(p flagrt.Value) flagrt.Value {
-	var let_result_189 flagrt.Value
-	{
-		var t = flagrt.Call(compiler__peek, p)
-		_ = flagrt.Call(async__reset_bang, flagrt.Call(astflagKw_la, p), astflagKw_none)
-		let_result_189 = t
+	for {
+		var let_result_175 flagrt.Value
+		{
+			var t = compiler__peek_tok_arity_1(p)
+			_ = async__reset_bang.Fn(flagrt.KeywordGet(p, astflagKw_la), astflagKw_none)
+			let_result_175 = t
+		}
+		return let_result_175
 	}
-	return let_result_189
 }
-
 func compiler__next_tok_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__next_tok expects exactly 1 arguments")
@@ -108,20 +114,21 @@ func compiler__next_tok_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__eof_line_col_arity_1(p flagrt.Value) flagrt.Value {
-	var let_result_191 flagrt.Value
-	{
-		var last = flagrt.Call(async__deref, flagrt.Call(astflagKw_last, p))
-		var if_result_190 flagrt.Value
-		if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsNil(last))) {
-			if_result_190 = astflagVec
-		} else {
-			if_result_190 = flagrt.NewArray(flagrt.Call(astflagKw_line, last), flagrt.Add(flagrt.Call(astflagKw_offset, last), flagrt.NewLong(int64(flagrt.Count(flagrt.Call(astflagKw_token, last))))))
+	for {
+		var let_result_177 flagrt.Value
+		{
+			var last = async__deref.Fn(flagrt.KeywordGet(p, astflagKw_last))
+			var if_result_176 flagrt.Value
+			if flagrt.IsNil(last) {
+				if_result_176 = astflagVec_1
+			} else {
+				if_result_176 = flagrt.NewArray(flagrt.KeywordGet(last, astflagKw_line), flagrt.Add(flagrt.KeywordGet(last, astflagKw_offset), flagrt.NewLong(int64(flagrt.Count(flagrt.KeywordGet(last, astflagKw_token))))))
+			}
+			let_result_177 = if_result_176
 		}
-		let_result_191 = if_result_190
+		return let_result_177
 	}
-	return let_result_191
 }
-
 func compiler__eof_line_col_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__eof_line_col expects exactly 1 arguments")
@@ -130,26 +137,27 @@ func compiler__eof_line_col_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__starts_with_char_q_arity_2(token flagrt.Value, ch flagrt.Value) flagrt.Value {
-	var let_result_194 flagrt.Value
-	{
-		var if_result_192 flagrt.Value
-		if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(token))) {
-			if_result_192 = flagrt.NewBool(false)
-		} else {
-			if_result_192 = flagrt.NewBool(true)
+	for {
+		var let_result_180 bool
+		{
+			var if_result_178 bool
+			if flagrt.IsEmpty(token) {
+				if_result_178 = false
+			} else {
+				if_result_178 = true
+			}
+			var and_tmp = if_result_178
+			var if_result_179 bool
+			if and_tmp {
+				if_result_179 = flagrt.Eq(ch, flagrt.First(flagrt.Seq(token)))
+			} else {
+				if_result_179 = and_tmp
+			}
+			let_result_180 = if_result_179
 		}
-		var and_tmp = if_result_192
-		var if_result_193 flagrt.Value
-		if flagrt.IsTruthy(and_tmp) {
-			if_result_193 = flagrt.NewBool(flagrt.Eq(ch, flagrt.First(flagrt.Seq(token))))
-		} else {
-			if_result_193 = and_tmp
-		}
-		let_result_194 = if_result_193
+		return flagrt.NewBool(let_result_180)
 	}
-	return let_result_194
 }
-
 func compiler__starts_with_char_q_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 2 {
 		panic("compiler__starts_with_char_q expects exactly 2 arguments")
@@ -158,26 +166,27 @@ func compiler__starts_with_char_q_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__ends_with_char_q_arity_2(token flagrt.Value, ch flagrt.Value) flagrt.Value {
-	var let_result_197 flagrt.Value
-	{
-		var if_result_195 flagrt.Value
-		if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(token))) {
-			if_result_195 = flagrt.NewBool(false)
-		} else {
-			if_result_195 = flagrt.NewBool(true)
+	for {
+		var let_result_183 bool
+		{
+			var if_result_181 bool
+			if flagrt.IsEmpty(token) {
+				if_result_181 = false
+			} else {
+				if_result_181 = true
+			}
+			var and_tmp = if_result_181
+			var if_result_182 bool
+			if and_tmp {
+				if_result_182 = flagrt.Eq(ch, flagrt.Last(flagrt.Seq(token)))
+			} else {
+				if_result_182 = and_tmp
+			}
+			let_result_183 = if_result_182
 		}
-		var and_tmp = if_result_195
-		var if_result_196 flagrt.Value
-		if flagrt.IsTruthy(and_tmp) {
-			if_result_196 = flagrt.NewBool(flagrt.Eq(ch, flagrt.Last(flagrt.Seq(token))))
-		} else {
-			if_result_196 = and_tmp
-		}
-		let_result_197 = if_result_196
+		return flagrt.NewBool(let_result_183)
 	}
-	return let_result_197
 }
-
 func compiler__ends_with_char_q_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 2 {
 		panic("compiler__ends_with_char_q expects exactly 2 arguments")
@@ -186,61 +195,57 @@ func compiler__ends_with_char_q_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__contains_float_mark_q_arity_1(token flagrt.Value) flagrt.Value {
-	return func() flagrt.Value {
-		var cs = flagrt.Seq(token)
-		for {
-			var if_result_204 flagrt.Value
-			if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(cs))) {
-				if_result_204 = flagrt.NewBool(false)
-			} else {
-				var let_result_203 flagrt.Value
-				{
-					var ch = flagrt.First(cs)
-					var let_result_201 flagrt.Value
+	for {
+		return func() flagrt.Value {
+			var cs = flagrt.Seq(token)
+			for {
+				var if_result_191 flagrt.Value
+				if flagrt.IsEmpty(cs) {
+					if_result_191 = flagrt.NewBool(false)
+				} else {
+					var let_result_190 flagrt.Value
 					{
-						var or_tmp = flagrt.NewBool(flagrt.Eq(ch, flagrt.NewString(".")))
-						var if_result_200 flagrt.Value
-						if flagrt.IsTruthy(or_tmp) {
-							if_result_200 = or_tmp
-						} else {
-							var let_result_199 flagrt.Value
-							{
-								var or_tmp = flagrt.NewBool(flagrt.Eq(ch, flagrt.NewString("e")))
-								var if_result_198 flagrt.Value
-								if flagrt.IsTruthy(or_tmp) {
-									if_result_198 = or_tmp
-								} else {
-									if_result_198 = flagrt.NewBool(flagrt.Eq(ch, flagrt.NewString("E")))
+						var ch = flagrt.First(cs)
+						var let_result_187 bool
+						{
+							var or_tmp = flagrt.Eq(ch, flagrt.NewString("."))
+							var if_result_186 bool
+							if or_tmp {
+								if_result_186 = or_tmp
+							} else {
+								var let_result_185 bool
+								{
+									var or_tmp = flagrt.Eq(ch, flagrt.NewString("e"))
+									var if_result_184 bool
+									if or_tmp {
+										if_result_184 = or_tmp
+									} else {
+										if_result_184 = flagrt.Eq(ch, flagrt.NewString("E"))
+									}
+									let_result_185 = if_result_184
 								}
-								let_result_199 = if_result_198
+								if_result_186 = let_result_185
 							}
-							if_result_200 = let_result_199
+							let_result_187 = if_result_186
 						}
-						let_result_201 = if_result_200
+						var if_result_189 flagrt.Value
+						if let_result_187 {
+							if_result_189 = flagrt.NewBool(true)
+						} else {
+							var recur_188 = flagrt.Rest(cs)
+							cs = recur_188
+							continue
+							if_result_189 = flagrt.NilValue
+						}
+						let_result_190 = if_result_189
 					}
-					var if_result_202 flagrt.Value
-					if flagrt.IsTruthy(let_result_201) {
-						if_result_202 = flagrt.NewBool(true)
-					} else {
-						if_result_202 = flagrt.NewRecur(flagrt.Rest(cs))
-					}
-					let_result_203 = if_result_202
+					if_result_191 = let_result_190
 				}
-				if_result_204 = let_result_203
+				return if_result_191
 			}
-			__loopResult := if_result_204
-			if __recurValues, __isRecur := flagrt.UnwrapRecur(__loopResult); __isRecur {
-				if len(__recurValues) != 1 {
-					panic("internal error: recur arity mismatch")
-				}
-				cs = __recurValues[0]
-				continue
-			}
-			return __loopResult
-		}
-	}()
+		}()
+	}
 }
-
 func compiler__contains_float_mark_q_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__contains_float_mark_q expects exactly 1 arguments")
@@ -249,36 +254,33 @@ func compiler__contains_float_mark_q_variadic(args ...flagrt.Value) flagrt.Value
 }
 
 func compiler__slash_count_arity_1(token flagrt.Value) flagrt.Value {
-	return func() flagrt.Value {
-		var cs = flagrt.Seq(token)
-		var n = flagrt.NewLong(0)
-		for {
-			var if_result_206 flagrt.Value
-			if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(cs))) {
-				if_result_206 = n
-			} else {
-				var if_result_205 flagrt.Value
-				if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(flagrt.NewString("/"), flagrt.First(cs)))) {
-					if_result_205 = flagrt.Add(n, flagrt.NewLong(1))
+	for {
+		return func() flagrt.Value {
+			var cs = flagrt.Seq(token)
+			var n = astflagLong_0
+			for {
+				var if_result_195 flagrt.Value
+				if flagrt.IsEmpty(cs) {
+					if_result_195 = n
 				} else {
-					if_result_205 = n
+					var if_result_192 flagrt.Value
+					if flagrt.Eq(flagrt.NewString("/"), flagrt.First(cs)) {
+						if_result_192 = flagrt.Add(n, astflagLong_1)
+					} else {
+						if_result_192 = n
+					}
+					var recur_193 = flagrt.Rest(cs)
+					var recur_194 = if_result_192
+					cs = recur_193
+					n = recur_194
+					continue
+					if_result_195 = flagrt.NilValue
 				}
-				if_result_206 = flagrt.NewRecur(flagrt.Rest(cs), if_result_205)
+				return if_result_195
 			}
-			__loopResult := if_result_206
-			if __recurValues, __isRecur := flagrt.UnwrapRecur(__loopResult); __isRecur {
-				if len(__recurValues) != 2 {
-					panic("internal error: recur arity mismatch")
-				}
-				cs = __recurValues[0]
-				n = __recurValues[1]
-				continue
-			}
-			return __loopResult
-		}
-	}()
+		}()
+	}
 }
-
 func compiler__slash_count_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__slash_count expects exactly 1 arguments")
@@ -287,57 +289,50 @@ func compiler__slash_count_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__split_once_arity_2(token flagrt.Value, sep flagrt.Value) flagrt.Value {
-	return func() flagrt.Value {
-		var cs = flagrt.Seq(token)
-		var left = astflagStr_
-		for {
-			var if_result_209 flagrt.Value
-			if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(cs))) {
-				if_result_209 = flagrt.NilValue
-			} else {
-				var if_result_208 flagrt.Value
-				if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(sep, flagrt.First(cs)))) {
-					if_result_208 = func() flagrt.Value {
-						var r = flagrt.Rest(cs)
-						var right = astflagStr_
-						for {
-							var if_result_207 flagrt.Value
-							if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(r))) {
-								if_result_207 = flagrt.NewArray(left, right)
-							} else {
-								if_result_207 = flagrt.NewRecur(flagrt.Rest(r), flagrt.NewString(flagrt.Str(right, flagrt.First(r))))
-							}
-							__loopResult := if_result_207
-							if __recurValues, __isRecur := flagrt.UnwrapRecur(__loopResult); __isRecur {
-								if len(__recurValues) != 2 {
-									panic("internal error: recur arity mismatch")
-								}
-								r = __recurValues[0]
-								right = __recurValues[1]
-								continue
-							}
-							return __loopResult
-						}
-					}()
+	for {
+		return func() flagrt.Value {
+			var cs = flagrt.Seq(token)
+			var left = flagrt.NewString("")
+			for {
+				var if_result_202 flagrt.Value
+				if flagrt.IsEmpty(cs) {
+					if_result_202 = flagrt.NilValue
 				} else {
-					if_result_208 = flagrt.NewRecur(flagrt.Rest(cs), flagrt.NewString(flagrt.Str(left, flagrt.First(cs))))
+					var if_result_201 flagrt.Value
+					if flagrt.Eq(sep, flagrt.First(cs)) {
+						if_result_201 = func() flagrt.Value {
+							var r = flagrt.Rest(cs)
+							var right = flagrt.NewString("")
+							for {
+								var if_result_198 flagrt.Value
+								if flagrt.IsEmpty(r) {
+									if_result_198 = flagrt.NewArray(left, right)
+								} else {
+									var recur_196 = flagrt.Rest(r)
+									var recur_197 = flagrt.NewString(flagrt.Str(right, flagrt.First(r)))
+									r = recur_196
+									right = recur_197
+									continue
+									if_result_198 = flagrt.NilValue
+								}
+								return if_result_198
+							}
+						}()
+					} else {
+						var recur_199 = flagrt.Rest(cs)
+						var recur_200 = flagrt.NewString(flagrt.Str(left, flagrt.First(cs)))
+						cs = recur_199
+						left = recur_200
+						continue
+						if_result_201 = flagrt.NilValue
+					}
+					if_result_202 = if_result_201
 				}
-				if_result_209 = if_result_208
+				return if_result_202
 			}
-			__loopResult := if_result_209
-			if __recurValues, __isRecur := flagrt.UnwrapRecur(__loopResult); __isRecur {
-				if len(__recurValues) != 2 {
-					panic("internal error: recur arity mismatch")
-				}
-				cs = __recurValues[0]
-				left = __recurValues[1]
-				continue
-			}
-			return __loopResult
-		}
-	}()
+		}()
+	}
 }
-
 func compiler__split_once_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 2 {
 		panic("compiler__split_once expects exactly 2 arguments")
@@ -346,33 +341,34 @@ func compiler__split_once_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__unescape_char_arity_1(ch flagrt.Value) flagrt.Value {
-	var if_result_213 flagrt.Value
-	if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(ch, flagrt.NewString("n")))) {
-		if_result_213 = astflagStr___2
-	} else {
-		var if_result_212 flagrt.Value
-		if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(ch, flagrt.NewString("t")))) {
-			if_result_212 = astflagStr___1
+	for {
+		var if_result_206 flagrt.Value
+		if flagrt.Eq(ch, flagrt.NewString("n")) {
+			if_result_206 = flagrt.NewString("\n")
 		} else {
-			var if_result_211 flagrt.Value
-			if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(ch, flagrt.NewString("r")))) {
-				if_result_211 = astflagStr__
+			var if_result_205 flagrt.Value
+			if flagrt.Eq(ch, flagrt.NewString("t")) {
+				if_result_205 = flagrt.NewString("\t")
 			} else {
-				var if_result_210 flagrt.Value
-				if flagrt.IsTruthy(flagrt.NewBool(true)) {
-					if_result_210 = ch
+				var if_result_204 flagrt.Value
+				if flagrt.Eq(ch, flagrt.NewString("r")) {
+					if_result_204 = flagrt.NewString("\r")
 				} else {
-					if_result_210 = flagrt.NilValue
+					var if_result_203 flagrt.Value
+					if true {
+						if_result_203 = ch
+					} else {
+						if_result_203 = flagrt.NilValue
+					}
+					if_result_204 = if_result_203
 				}
-				if_result_211 = if_result_210
+				if_result_205 = if_result_204
 			}
-			if_result_212 = if_result_211
+			if_result_206 = if_result_205
 		}
-		if_result_213 = if_result_212
+		return if_result_206
 	}
-	return if_result_213
 }
-
 func compiler__unescape_char_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__unescape_char expects exactly 1 arguments")
@@ -381,107 +377,119 @@ func compiler__unescape_char_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__unquote_go_string_arity_1(token flagrt.Value) flagrt.Value {
-	var let_result_227 flagrt.Value
-	{
-		var chars = flagrt.Seq(token)
-		var n = flagrt.NewLong(int64(flagrt.Count(chars)))
-		var let_result_219 flagrt.Value
+	for {
+		var let_result_229 flagrt.Value
 		{
-			var or_tmp = flagrt.Lt(n, flagrt.NewLong(2))
-			var if_result_218 flagrt.Value
-			if or_tmp {
-				if_result_218 = flagrt.NewBool(or_tmp)
-			} else {
-				var let_result_217 flagrt.Value
-				{
-					var if_result_214 flagrt.Value
-					if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(flagrt.NewString("\""), flagrt.First(chars)))) {
-						if_result_214 = flagrt.NewBool(false)
-					} else {
-						if_result_214 = flagrt.NewBool(true)
-					}
-					var or_tmp = if_result_214
-					var if_result_216 flagrt.Value
-					if flagrt.IsTruthy(or_tmp) {
-						if_result_216 = or_tmp
-					} else {
-						var if_result_215 flagrt.Value
-						if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(flagrt.NewString("\""), flagrt.Last(chars)))) {
-							if_result_215 = flagrt.NewBool(false)
+			var chars = flagrt.Seq(token)
+			var n = flagrt.NewLong(int64(flagrt.Count(chars)))
+			var let_result_212 bool
+			{
+				var or_tmp = flagrt.Lt(n, astflagLong_2)
+				var if_result_211 bool
+				if or_tmp {
+					if_result_211 = or_tmp
+				} else {
+					var let_result_210 bool
+					{
+						var if_result_207 bool
+						if flagrt.Eq(flagrt.NewString("\""), flagrt.First(chars)) {
+							if_result_207 = false
 						} else {
-							if_result_215 = flagrt.NewBool(true)
+							if_result_207 = true
 						}
-						if_result_216 = if_result_215
-					}
-					let_result_217 = if_result_216
-				}
-				if_result_218 = let_result_217
-			}
-			let_result_219 = if_result_218
-		}
-		var if_result_226 flagrt.Value
-		if flagrt.IsTruthy(let_result_219) {
-			if_result_226 = astflagKw_error
-		} else {
-			if_result_226 = func() flagrt.Value {
-				var remaining = flagrt.Take(flagrt.Sub(n, flagrt.NewLong(2)), flagrt.Drop(flagrt.NewLong(1), chars))
-				var out = astflagStr_
-				var escaped = flagrt.NewBool(false)
-				for {
-					var if_result_225 flagrt.Value
-					if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(remaining))) {
-						var if_result_220 flagrt.Value
-						if flagrt.IsTruthy(escaped) {
-							if_result_220 = astflagKw_error
+						var or_tmp = if_result_207
+						var if_result_209 bool
+						if or_tmp {
+							if_result_209 = or_tmp
 						} else {
-							if_result_220 = out
-						}
-						if_result_225 = if_result_220
-					} else {
-						var let_result_224 flagrt.Value
-						{
-							var ch = flagrt.First(remaining)
-							var if_result_223 flagrt.Value
-							if flagrt.IsTruthy(escaped) {
-								if_result_223 = flagrt.NewRecur(flagrt.Rest(remaining), flagrt.NewString(flagrt.Str(out, flagrt.Call(compiler__unescape_char, ch))), flagrt.NewBool(false))
+							var if_result_208 bool
+							if flagrt.Eq(flagrt.NewString("\""), flagrt.Last(chars)) {
+								if_result_208 = false
 							} else {
-								var if_result_222 flagrt.Value
-								if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(ch, flagrt.NewString("\\")))) {
-									if_result_222 = flagrt.NewRecur(flagrt.Rest(remaining), out, flagrt.NewBool(true))
-								} else {
-									var if_result_221 flagrt.Value
-									if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(ch, flagrt.NewString("\"")))) {
-										if_result_221 = astflagKw_error
-									} else {
-										if_result_221 = flagrt.NewRecur(flagrt.Rest(remaining), flagrt.NewString(flagrt.Str(out, ch)), flagrt.NewBool(false))
-									}
-									if_result_222 = if_result_221
-								}
-								if_result_223 = if_result_222
+								if_result_208 = true
 							}
-							let_result_224 = if_result_223
+							if_result_209 = if_result_208
 						}
-						if_result_225 = let_result_224
+						let_result_210 = if_result_209
 					}
-					__loopResult := if_result_225
-					if __recurValues, __isRecur := flagrt.UnwrapRecur(__loopResult); __isRecur {
-						if len(__recurValues) != 3 {
-							panic("internal error: recur arity mismatch")
-						}
-						remaining = __recurValues[0]
-						out = __recurValues[1]
-						escaped = __recurValues[2]
-						continue
-					}
-					return __loopResult
+					if_result_211 = let_result_210
 				}
-			}()
+				let_result_212 = if_result_211
+			}
+			var if_result_228 flagrt.Value
+			if let_result_212 {
+				if_result_228 = astflagKw_error
+			} else {
+				if_result_228 = func() flagrt.Value {
+					var remaining = flagrt.Take(flagrt.Sub(n, astflagLong_2), flagrt.Drop(astflagLong_1, chars))
+					var out = flagrt.NewString("")
+					var escaped = flagrt.NewBool(false)
+					for {
+						var if_result_227 flagrt.Value
+						if flagrt.IsEmpty(remaining) {
+							var if_result_213 flagrt.Value
+							if flagrt.IsTruthy(escaped) {
+								if_result_213 = astflagKw_error
+							} else {
+								if_result_213 = out
+							}
+							if_result_227 = if_result_213
+						} else {
+							var let_result_226 flagrt.Value
+							{
+								var ch = flagrt.First(remaining)
+								var if_result_225 flagrt.Value
+								if flagrt.IsTruthy(escaped) {
+									var recur_214 = flagrt.Rest(remaining)
+									var recur_215 = flagrt.NewString(flagrt.Str(out, compiler__unescape_char_arity_1(ch)))
+									var recur_216 = flagrt.NewBool(false)
+									remaining = recur_214
+									out = recur_215
+									escaped = recur_216
+									continue
+									if_result_225 = flagrt.NilValue
+								} else {
+									var if_result_224 flagrt.Value
+									if flagrt.Eq(ch, flagrt.NewString("\\")) {
+										var recur_217 = flagrt.Rest(remaining)
+										var recur_218 = out
+										var recur_219 = flagrt.NewBool(true)
+										remaining = recur_217
+										out = recur_218
+										escaped = recur_219
+										continue
+										if_result_224 = flagrt.NilValue
+									} else {
+										var if_result_223 flagrt.Value
+										if flagrt.Eq(ch, flagrt.NewString("\"")) {
+											if_result_223 = astflagKw_error
+										} else {
+											var recur_220 = flagrt.Rest(remaining)
+											var recur_221 = flagrt.NewString(flagrt.Str(out, ch))
+											var recur_222 = flagrt.NewBool(false)
+											remaining = recur_220
+											out = recur_221
+											escaped = recur_222
+											continue
+											if_result_223 = flagrt.NilValue
+										}
+										if_result_224 = if_result_223
+									}
+									if_result_225 = if_result_224
+								}
+								let_result_226 = if_result_225
+							}
+							if_result_227 = let_result_226
+						}
+						return if_result_227
+					}
+				}()
+			}
+			let_result_229 = if_result_228
 		}
-		let_result_227 = if_result_226
+		return let_result_229
 	}
-	return let_result_227
 }
-
 func compiler__unquote_go_string_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__unquote_go_string expects exactly 1 arguments")
@@ -490,9 +498,10 @@ func compiler__unquote_go_string_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__string_token_q_arity_1(tok flagrt.Value) flagrt.Value {
-	return flagrt.Call(compiler__starts_with_char_q, flagrt.Call(astflagKw_token, tok), astflagStr___3)
+	for {
+		return compiler__starts_with_char_q_arity_2(flagrt.KeywordGet(tok, astflagKw_token), astflagStr__)
+	}
 }
-
 func compiler__string_token_q_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__string_token_q expects exactly 1 arguments")
@@ -501,42 +510,39 @@ func compiler__string_token_q_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__strip_edges_arity_3(token flagrt.Value, left flagrt.Value, right flagrt.Value) flagrt.Value {
-	var let_result_230 flagrt.Value
-	{
-		var chars = flagrt.Seq(token)
-		var n = flagrt.NewLong(int64(flagrt.Count(chars)))
-		var if_result_229 flagrt.Value
-		if flagrt.Le(n, flagrt.Add(left, right)) {
-			if_result_229 = astflagStr_
-		} else {
-			if_result_229 = func() flagrt.Value {
-				var remaining = flagrt.Take(flagrt.Sub(flagrt.Sub(n, left), right), flagrt.Drop(left, chars))
-				var out = astflagStr_
-				for {
-					var if_result_228 flagrt.Value
-					if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(remaining))) {
-						if_result_228 = out
-					} else {
-						if_result_228 = flagrt.NewRecur(flagrt.Rest(remaining), flagrt.NewString(flagrt.Str(out, flagrt.First(remaining))))
-					}
-					__loopResult := if_result_228
-					if __recurValues, __isRecur := flagrt.UnwrapRecur(__loopResult); __isRecur {
-						if len(__recurValues) != 2 {
-							panic("internal error: recur arity mismatch")
+	for {
+		var let_result_234 flagrt.Value
+		{
+			var chars = flagrt.Seq(token)
+			var n = flagrt.NewLong(int64(flagrt.Count(chars)))
+			var if_result_233 flagrt.Value
+			if flagrt.Le(n, flagrt.Add(left, right)) {
+				if_result_233 = flagrt.NewString("")
+			} else {
+				if_result_233 = func() flagrt.Value {
+					var remaining = flagrt.Take(flagrt.Sub(flagrt.Sub(n, left), right), flagrt.Drop(left, chars))
+					var out = flagrt.NewString("")
+					for {
+						var if_result_232 flagrt.Value
+						if flagrt.IsEmpty(remaining) {
+							if_result_232 = out
+						} else {
+							var recur_230 = flagrt.Rest(remaining)
+							var recur_231 = flagrt.NewString(flagrt.Str(out, flagrt.First(remaining)))
+							remaining = recur_230
+							out = recur_231
+							continue
+							if_result_232 = flagrt.NilValue
 						}
-						remaining = __recurValues[0]
-						out = __recurValues[1]
-						continue
+						return if_result_232
 					}
-					return __loopResult
-				}
-			}()
+				}()
+			}
+			let_result_234 = if_result_233
 		}
-		let_result_230 = if_result_229
+		return let_result_234
 	}
-	return let_result_230
 }
-
 func compiler__strip_edges_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 3 {
 		panic("compiler__strip_edges expects exactly 3 arguments")
@@ -545,48 +551,49 @@ func compiler__strip_edges_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__triple_quoted_q_arity_1(token flagrt.Value) flagrt.Value {
-	var let_result_237 flagrt.Value
-	{
-		var chars = flagrt.Seq(token)
-		var n = flagrt.NewLong(int64(flagrt.Count(chars)))
-		var let_result_236 flagrt.Value
+	for {
+		var let_result_241 bool
 		{
-			var and_tmp = flagrt.Ge(n, flagrt.NewLong(6))
-			var if_result_235 flagrt.Value
-			if and_tmp {
-				var let_result_234 flagrt.Value
-				{
-					var and_tmp = flagrt.NewBool(flagrt.Eq(flagrt.NewString("\""), flagrt.Call(flagrt.BuiltinFunction("nth"), chars, flagrt.NewLong(0))))
-					var if_result_233 flagrt.Value
-					if flagrt.IsTruthy(and_tmp) {
-						var let_result_232 flagrt.Value
-						{
-							var and_tmp = flagrt.NewBool(flagrt.Eq(flagrt.NewString("\""), flagrt.Call(flagrt.BuiltinFunction("nth"), chars, flagrt.NewLong(1))))
-							var if_result_231 flagrt.Value
-							if flagrt.IsTruthy(and_tmp) {
-								if_result_231 = flagrt.NewBool(flagrt.Eq(flagrt.NewString("\""), flagrt.Call(flagrt.BuiltinFunction("nth"), chars, flagrt.NewLong(2))))
-							} else {
-								if_result_231 = and_tmp
+			var chars = flagrt.Seq(token)
+			var n = flagrt.NewLong(int64(flagrt.Count(chars)))
+			var let_result_240 bool
+			{
+				var and_tmp = flagrt.Ge(n, astflagLong_6)
+				var if_result_239 bool
+				if and_tmp {
+					var let_result_238 bool
+					{
+						var and_tmp = flagrt.Eq(flagrt.NewString("\""), flagrt.Nth(chars, astflagLong_0))
+						var if_result_237 bool
+						if and_tmp {
+							var let_result_236 bool
+							{
+								var and_tmp = flagrt.Eq(flagrt.NewString("\""), flagrt.Nth(chars, astflagLong_1))
+								var if_result_235 bool
+								if and_tmp {
+									if_result_235 = flagrt.Eq(flagrt.NewString("\""), flagrt.Nth(chars, astflagLong_2))
+								} else {
+									if_result_235 = and_tmp
+								}
+								let_result_236 = if_result_235
 							}
-							let_result_232 = if_result_231
+							if_result_237 = let_result_236
+						} else {
+							if_result_237 = and_tmp
 						}
-						if_result_233 = let_result_232
-					} else {
-						if_result_233 = and_tmp
+						let_result_238 = if_result_237
 					}
-					let_result_234 = if_result_233
+					if_result_239 = let_result_238
+				} else {
+					if_result_239 = and_tmp
 				}
-				if_result_235 = let_result_234
-			} else {
-				if_result_235 = flagrt.NewBool(and_tmp)
+				let_result_240 = if_result_239
 			}
-			let_result_236 = if_result_235
+			let_result_241 = let_result_240
 		}
-		let_result_237 = let_result_236
+		return flagrt.NewBool(let_result_241)
 	}
-	return let_result_237
 }
-
 func compiler__triple_quoted_q_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__triple_quoted_q expects exactly 1 arguments")
@@ -595,48 +602,49 @@ func compiler__triple_quoted_q_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__triple_quoted_closed_q_arity_1(token flagrt.Value) flagrt.Value {
-	var let_result_244 flagrt.Value
-	{
-		var chars = flagrt.Seq(token)
-		var n = flagrt.NewLong(int64(flagrt.Count(chars)))
-		var let_result_243 flagrt.Value
+	for {
+		var let_result_248 bool
 		{
-			var and_tmp = flagrt.Ge(n, flagrt.NewLong(6))
-			var if_result_242 flagrt.Value
-			if and_tmp {
-				var let_result_241 flagrt.Value
-				{
-					var and_tmp = flagrt.NewBool(flagrt.Eq(flagrt.NewString("\""), flagrt.Call(flagrt.BuiltinFunction("nth"), chars, flagrt.Sub(n, flagrt.NewLong(1)))))
-					var if_result_240 flagrt.Value
-					if flagrt.IsTruthy(and_tmp) {
-						var let_result_239 flagrt.Value
-						{
-							var and_tmp = flagrt.NewBool(flagrt.Eq(flagrt.NewString("\""), flagrt.Call(flagrt.BuiltinFunction("nth"), chars, flagrt.Sub(n, flagrt.NewLong(2)))))
-							var if_result_238 flagrt.Value
-							if flagrt.IsTruthy(and_tmp) {
-								if_result_238 = flagrt.NewBool(flagrt.Eq(flagrt.NewString("\""), flagrt.Call(flagrt.BuiltinFunction("nth"), chars, flagrt.Sub(n, flagrt.NewLong(3)))))
-							} else {
-								if_result_238 = and_tmp
+			var chars = flagrt.Seq(token)
+			var n = flagrt.NewLong(int64(flagrt.Count(chars)))
+			var let_result_247 bool
+			{
+				var and_tmp = flagrt.Ge(n, astflagLong_6)
+				var if_result_246 bool
+				if and_tmp {
+					var let_result_245 bool
+					{
+						var and_tmp = flagrt.Eq(flagrt.NewString("\""), flagrt.Nth(chars, flagrt.Sub(n, astflagLong_1)))
+						var if_result_244 bool
+						if and_tmp {
+							var let_result_243 bool
+							{
+								var and_tmp = flagrt.Eq(flagrt.NewString("\""), flagrt.Nth(chars, flagrt.Sub(n, astflagLong_2)))
+								var if_result_242 bool
+								if and_tmp {
+									if_result_242 = flagrt.Eq(flagrt.NewString("\""), flagrt.Nth(chars, flagrt.Sub(n, astflagLong_3)))
+								} else {
+									if_result_242 = and_tmp
+								}
+								let_result_243 = if_result_242
 							}
-							let_result_239 = if_result_238
+							if_result_244 = let_result_243
+						} else {
+							if_result_244 = and_tmp
 						}
-						if_result_240 = let_result_239
-					} else {
-						if_result_240 = and_tmp
+						let_result_245 = if_result_244
 					}
-					let_result_241 = if_result_240
+					if_result_246 = let_result_245
+				} else {
+					if_result_246 = and_tmp
 				}
-				if_result_242 = let_result_241
-			} else {
-				if_result_242 = flagrt.NewBool(and_tmp)
+				let_result_247 = if_result_246
 			}
-			let_result_243 = if_result_242
+			let_result_248 = let_result_247
 		}
-		let_result_244 = let_result_243
+		return flagrt.NewBool(let_result_248)
 	}
-	return let_result_244
 }
-
 func compiler__triple_quoted_closed_q_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__triple_quoted_closed_q expects exactly 1 arguments")
@@ -645,44 +653,45 @@ func compiler__triple_quoted_closed_q_variadic(args ...flagrt.Value) flagrt.Valu
 }
 
 func compiler__parse_char_token_arity_3(token flagrt.Value, line flagrt.Value, col flagrt.Value) flagrt.Value {
-	var let_result_250 flagrt.Value
-	{
-		var text = flagrt.Call(flagrt.BuiltinFunction("subs"), token, flagrt.NewLong(1))
-		var if_result_249 flagrt.Value
-		if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(text, flagrt.NewString("space")))) {
-			if_result_249 = flagrt.NewMap(astflagKw_kind, astflagKw_char, astflagKw_value, flagrt.NewString(" "), astflagKw_line, line, astflagKw_col, col)
-		} else {
-			var if_result_248 flagrt.Value
-			if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(text, flagrt.NewString("newline")))) {
-				if_result_248 = flagrt.NewMap(astflagKw_kind, astflagKw_char, astflagKw_value, flagrt.NewString("\n"), astflagKw_line, line, astflagKw_col, col)
+	for {
+		var let_result_254 flagrt.Value
+		{
+			var text = flagrt.FnSubs(token, astflagLong_1)
+			var if_result_253 flagrt.Value
+			if flagrt.Eq(text, flagrt.NewString("space")) {
+				if_result_253 = flagrt.NewMap(astflagKw_kind, astflagKw_char, astflagKw_value, astflagStr___1, astflagKw_line, line, astflagKw_col, col)
 			} else {
-				var if_result_247 flagrt.Value
-				if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(text, flagrt.NewString("tab")))) {
-					if_result_247 = flagrt.NewMap(astflagKw_kind, astflagKw_char, astflagKw_value, flagrt.NewString("\t"), astflagKw_line, line, astflagKw_col, col)
+				var if_result_252 flagrt.Value
+				if flagrt.Eq(text, flagrt.NewString("newline")) {
+					if_result_252 = flagrt.NewMap(astflagKw_kind, astflagKw_char, astflagKw_value, astflagStr___2, astflagKw_line, line, astflagKw_col, col)
 				} else {
-					var if_result_246 flagrt.Value
-					if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(flagrt.NewLong(1), flagrt.NewLong(int64(flagrt.Count(flagrt.Seq(text))))))) {
-						if_result_246 = flagrt.NewMap(astflagKw_kind, astflagKw_char, astflagKw_value, text, astflagKw_line, line, astflagKw_col, col)
+					var if_result_251 flagrt.Value
+					if flagrt.Eq(text, flagrt.NewString("tab")) {
+						if_result_251 = flagrt.NewMap(astflagKw_kind, astflagKw_char, astflagKw_value, astflagStr___3, astflagKw_line, line, astflagKw_col, col)
 					} else {
-						var if_result_245 flagrt.Value
-						if flagrt.IsTruthy(flagrt.NewBool(true)) {
-							if_result_245 = flagrt.Call(compiler__parse_error, line, col, astflagStr_unsupported_character_li)
+						var if_result_250 flagrt.Value
+						if flagrt.Eq(astflagLong_1, flagrt.NewLong(int64(flagrt.Count(flagrt.Seq(text))))) {
+							if_result_250 = flagrt.NewMap(astflagKw_kind, astflagKw_char, astflagKw_value, text, astflagKw_line, line, astflagKw_col, col)
 						} else {
-							if_result_245 = flagrt.NilValue
+							var if_result_249 flagrt.Value
+							if true {
+								if_result_249 = compiler__parse_error_arity_3(line, col, astflagStr_unsupported_character_li)
+							} else {
+								if_result_249 = flagrt.NilValue
+							}
+							if_result_250 = if_result_249
 						}
-						if_result_246 = if_result_245
+						if_result_251 = if_result_250
 					}
-					if_result_247 = if_result_246
+					if_result_252 = if_result_251
 				}
-				if_result_248 = if_result_247
+				if_result_253 = if_result_252
 			}
-			if_result_249 = if_result_248
+			let_result_254 = if_result_253
 		}
-		let_result_250 = if_result_249
+		return let_result_254
 	}
-	return let_result_250
 }
-
 func compiler__parse_char_token_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 3 {
 		panic("compiler__parse_char_token expects exactly 3 arguments")
@@ -691,98 +700,100 @@ func compiler__parse_char_token_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__signed_decimal_int_q_arity_1(token flagrt.Value) flagrt.Value {
-	var let_result_263 flagrt.Value
-	{
-		var if_result_251 flagrt.Value
-		if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(token))) {
-			if_result_251 = flagrt.NewBool(false)
-		} else {
-			if_result_251 = flagrt.NewBool(true)
-		}
-		var and_tmp = if_result_251
-		var if_result_262 flagrt.Value
-		if flagrt.IsTruthy(and_tmp) {
-			if_result_262 = func() flagrt.Value {
-				var cs = flagrt.Seq(token)
-				var idx = flagrt.NewLong(0)
-				for {
-					var if_result_261 flagrt.Value
-					if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(cs))) {
-						if_result_261 = flagrt.NewBool(flagrt.Gt(idx, flagrt.NewLong(0)))
-					} else {
-						var let_result_260 flagrt.Value
-						{
-							var ch = flagrt.First(cs)
-							var let_result_255 flagrt.Value
+	for {
+		var let_result_271 flagrt.Value
+		{
+			var if_result_255 bool
+			if flagrt.IsEmpty(token) {
+				if_result_255 = false
+			} else {
+				if_result_255 = true
+			}
+			var and_tmp = if_result_255
+			var if_result_270 flagrt.Value
+			if and_tmp {
+				if_result_270 = func() flagrt.Value {
+					var cs = flagrt.Seq(token)
+					var idx = astflagLong_0
+					for {
+						var if_result_269 flagrt.Value
+						if flagrt.IsEmpty(cs) {
+							if_result_269 = flagrt.NewBool(flagrt.Gt(idx, astflagLong_0))
+						} else {
+							var let_result_268 flagrt.Value
 							{
-								var and_tmp = flagrt.NewBool(flagrt.Eq(idx, flagrt.NewLong(0)))
-								var if_result_254 flagrt.Value
-								if flagrt.IsTruthy(and_tmp) {
-									var let_result_253 flagrt.Value
-									{
-										var or_tmp = flagrt.NewBool(flagrt.Eq(ch, flagrt.NewString("+")))
-										var if_result_252 flagrt.Value
-										if flagrt.IsTruthy(or_tmp) {
-											if_result_252 = or_tmp
-										} else {
-											if_result_252 = flagrt.NewBool(flagrt.Eq(ch, flagrt.NewString("-")))
+								var ch = flagrt.First(cs)
+								var let_result_259 bool
+								{
+									var and_tmp = flagrt.Eq(idx, astflagLong_0)
+									var if_result_258 bool
+									if and_tmp {
+										var let_result_257 bool
+										{
+											var or_tmp = flagrt.Eq(ch, flagrt.NewString("+"))
+											var if_result_256 bool
+											if or_tmp {
+												if_result_256 = or_tmp
+											} else {
+												if_result_256 = flagrt.Eq(ch, flagrt.NewString("-"))
+											}
+											let_result_257 = if_result_256
 										}
-										let_result_253 = if_result_252
+										if_result_258 = let_result_257
+									} else {
+										if_result_258 = and_tmp
 									}
-									if_result_254 = let_result_253
-								} else {
-									if_result_254 = and_tmp
+									let_result_259 = if_result_258
 								}
-								let_result_255 = if_result_254
+								var if_result_267 flagrt.Value
+								if let_result_259 {
+									var if_result_262 flagrt.Value
+									if flagrt.IsEmpty(flagrt.Rest(cs)) {
+										if_result_262 = flagrt.NewBool(false)
+									} else {
+										var recur_260 = flagrt.Rest(cs)
+										var recur_261 = flagrt.Add(idx, astflagLong_1)
+										cs = recur_260
+										idx = recur_261
+										continue
+										if_result_262 = flagrt.NilValue
+									}
+									if_result_267 = if_result_262
+								} else {
+									var if_result_263 bool
+									if flagrt.IsNil(flagrt.GoBind_packages_LongParse.Fn(ch)) {
+										if_result_263 = false
+									} else {
+										if_result_263 = true
+									}
+									var if_result_266 flagrt.Value
+									if if_result_263 {
+										var recur_264 = flagrt.Rest(cs)
+										var recur_265 = flagrt.Add(idx, astflagLong_1)
+										cs = recur_264
+										idx = recur_265
+										continue
+										if_result_266 = flagrt.NilValue
+									} else {
+										if_result_266 = flagrt.NewBool(false)
+									}
+									if_result_267 = if_result_266
+								}
+								let_result_268 = if_result_267
 							}
-							var if_result_259 flagrt.Value
-							if flagrt.IsTruthy(let_result_255) {
-								var if_result_256 flagrt.Value
-								if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(flagrt.Rest(cs)))) {
-									if_result_256 = flagrt.NewBool(false)
-								} else {
-									if_result_256 = flagrt.NewRecur(flagrt.Rest(cs), flagrt.Add(idx, flagrt.NewLong(1)))
-								}
-								if_result_259 = if_result_256
-							} else {
-								var if_result_257 flagrt.Value
-								if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsNil(flagrt.Call(flagrt.GoBind_packages_LongParse, ch)))) {
-									if_result_257 = flagrt.NewBool(false)
-								} else {
-									if_result_257 = flagrt.NewBool(true)
-								}
-								var if_result_258 flagrt.Value
-								if flagrt.IsTruthy(if_result_257) {
-									if_result_258 = flagrt.NewRecur(flagrt.Rest(cs), flagrt.Add(idx, flagrt.NewLong(1)))
-								} else {
-									if_result_258 = flagrt.NewBool(false)
-								}
-								if_result_259 = if_result_258
-							}
-							let_result_260 = if_result_259
+							if_result_269 = let_result_268
 						}
-						if_result_261 = let_result_260
+						return if_result_269
 					}
-					__loopResult := if_result_261
-					if __recurValues, __isRecur := flagrt.UnwrapRecur(__loopResult); __isRecur {
-						if len(__recurValues) != 2 {
-							panic("internal error: recur arity mismatch")
-						}
-						cs = __recurValues[0]
-						idx = __recurValues[1]
-						continue
-					}
-					return __loopResult
-				}
-			}()
-		} else {
-			if_result_262 = and_tmp
+				}()
+			} else {
+				if_result_270 = flagrt.NewBool(and_tmp)
+			}
+			let_result_271 = if_result_270
 		}
-		let_result_263 = if_result_262
+		return let_result_271
 	}
-	return let_result_263
 }
-
 func compiler__signed_decimal_int_q_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__signed_decimal_int_q expects exactly 1 arguments")
@@ -791,211 +802,212 @@ func compiler__signed_decimal_int_q_variadic(args ...flagrt.Value) flagrt.Value 
 }
 
 func compiler__parse_atom_token_arity_1(tok flagrt.Value) flagrt.Value {
-	var let_result_294 flagrt.Value
-	{
-		var token = flagrt.Call(astflagKw_token, tok)
-		var line = flagrt.Call(compiler__token_line, tok)
-		var col = flagrt.Call(compiler__token_col, tok)
-		var let_result_265 flagrt.Value
+	for {
+		var let_result_302 flagrt.Value
 		{
-			var and_tmp = flagrt.Call(compiler__starts_with_char_q, token, astflagStr___4)
-			var if_result_264 flagrt.Value
-			if flagrt.IsTruthy(and_tmp) {
-				if_result_264 = flagrt.NewBool(flagrt.Gt(flagrt.NewLong(int64(flagrt.Count(token))), flagrt.NewLong(1)))
-			} else {
-				if_result_264 = and_tmp
-			}
-			let_result_265 = if_result_264
-		}
-		var if_result_293 flagrt.Value
-		if flagrt.IsTruthy(let_result_265) {
-			if_result_293 = flagrt.NewMap(astflagKw_kind, astflagKw_keyword, astflagKw_name, flagrt.Call(flagrt.BuiltinFunction("subs"), token, flagrt.NewLong(1)), astflagKw_line, line, astflagKw_col, col)
-		} else {
-			var let_result_267 flagrt.Value
+			var token = flagrt.KeywordGet(tok, astflagKw_token)
+			var line = compiler__token_line_arity_1(tok)
+			var col = compiler__token_col_arity_1(tok)
+			var let_result_273 flagrt.Value
 			{
-				var and_tmp = flagrt.Call(compiler__starts_with_char_q, token, astflagStr___5)
-				var if_result_266 flagrt.Value
+				var and_tmp = compiler__starts_with_char_q_arity_2(token, astflagStr___4)
+				var if_result_272 flagrt.Value
 				if flagrt.IsTruthy(and_tmp) {
-					if_result_266 = flagrt.NewBool(flagrt.Gt(flagrt.NewLong(int64(flagrt.Count(token))), flagrt.NewLong(1)))
+					if_result_272 = flagrt.NewBool(flagrt.Gt(flagrt.NewLong(int64(flagrt.Count(token))), astflagLong_1))
 				} else {
-					if_result_266 = and_tmp
+					if_result_272 = and_tmp
 				}
-				let_result_267 = if_result_266
+				let_result_273 = if_result_272
 			}
-			var if_result_292 flagrt.Value
-			if flagrt.IsTruthy(let_result_267) {
-				if_result_292 = flagrt.Call(compiler__parse_char_token, token, line, col)
+			var if_result_301 flagrt.Value
+			if flagrt.IsTruthy(let_result_273) {
+				if_result_301 = flagrt.NewMap(astflagKw_kind, astflagKw_keyword, astflagKw_name, flagrt.FnSubs(token, astflagLong_1), astflagKw_line, line, astflagKw_col, col)
 			} else {
-				var let_result_273 flagrt.Value
+				var let_result_275 flagrt.Value
 				{
-					var and_tmp = flagrt.NewBool(flagrt.Eq(flagrt.NewLong(1), flagrt.Call(compiler__slash_count, token)))
-					var if_result_272 flagrt.Value
+					var and_tmp = compiler__starts_with_char_q_arity_2(token, astflagStr___5)
+					var if_result_274 flagrt.Value
 					if flagrt.IsTruthy(and_tmp) {
-						var let_result_271 flagrt.Value
-						{
-							var if_result_268 flagrt.Value
-							if flagrt.IsTruthy(flagrt.Call(compiler__starts_with_char_q, token, astflagStr___6)) {
-								if_result_268 = flagrt.NewBool(false)
-							} else {
-								if_result_268 = flagrt.NewBool(true)
-							}
-							var and_tmp = if_result_268
-							var if_result_270 flagrt.Value
-							if flagrt.IsTruthy(and_tmp) {
-								var if_result_269 flagrt.Value
-								if flagrt.IsTruthy(flagrt.Call(compiler__ends_with_char_q, token, astflagStr___6)) {
-									if_result_269 = flagrt.NewBool(false)
-								} else {
-									if_result_269 = flagrt.NewBool(true)
-								}
-								if_result_270 = if_result_269
-							} else {
-								if_result_270 = and_tmp
-							}
-							let_result_271 = if_result_270
-						}
-						if_result_272 = let_result_271
+						if_result_274 = flagrt.NewBool(flagrt.Gt(flagrt.NewLong(int64(flagrt.Count(token))), astflagLong_1))
 					} else {
-						if_result_272 = and_tmp
+						if_result_274 = and_tmp
 					}
-					let_result_273 = if_result_272
+					let_result_275 = if_result_274
 				}
-				var if_result_291 flagrt.Value
-				if flagrt.IsTruthy(let_result_273) {
-					var let_result_280 flagrt.Value
-					{
-						var parts = flagrt.Call(compiler__split_once, token, astflagStr___6)
-						var numerator = flagrt.Call(flagrt.GoBind_packages_LongParse, flagrt.First(parts))
-						var denominator = flagrt.Call(flagrt.GoBind_packages_LongParse, flagrt.First(flagrt.Rest(parts)))
-						var let_result_277 flagrt.Value
-						{
-							var if_result_274 flagrt.Value
-							if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsNil(numerator))) {
-								if_result_274 = flagrt.NewBool(false)
-							} else {
-								if_result_274 = flagrt.NewBool(true)
-							}
-							var and_tmp = if_result_274
-							var if_result_276 flagrt.Value
-							if flagrt.IsTruthy(and_tmp) {
-								var if_result_275 flagrt.Value
-								if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsNil(denominator))) {
-									if_result_275 = flagrt.NewBool(false)
-								} else {
-									if_result_275 = flagrt.NewBool(true)
-								}
-								if_result_276 = if_result_275
-							} else {
-								if_result_276 = and_tmp
-							}
-							let_result_277 = if_result_276
-						}
-						var if_result_279 flagrt.Value
-						if flagrt.IsTruthy(let_result_277) {
-							var if_result_278 flagrt.Value
-							if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(flagrt.NewLong(0), denominator))) {
-								if_result_278 = flagrt.Call(compiler__parse_error, line, col, astflagStr_ratio_denominator_cannot)
-							} else {
-								if_result_278 = flagrt.NewMap(astflagKw_kind, astflagKw_ratio, astflagKw_numerator, numerator, astflagKw_denominator, denominator, astflagKw_line, line, astflagKw_col, col)
-							}
-							if_result_279 = if_result_278
-						} else {
-							if_result_279 = flagrt.NewMap(astflagKw_kind, astflagKw_symbol, astflagKw_name, token, astflagKw_line, line, astflagKw_col, col)
-						}
-						let_result_280 = if_result_279
-					}
-					if_result_291 = let_result_280
+				var if_result_300 flagrt.Value
+				if flagrt.IsTruthy(let_result_275) {
+					if_result_300 = compiler__parse_char_token_arity_3(token, line, col)
 				} else {
-					var let_result_282 flagrt.Value
+					var let_result_281 bool
 					{
-						var and_tmp = flagrt.Call(compiler__ends_with_char_q, token, astflagStr_N)
-						var if_result_281 flagrt.Value
-						if flagrt.IsTruthy(and_tmp) {
-							if_result_281 = flagrt.Call(compiler__signed_decimal_int_q, flagrt.Call(flagrt.BuiltinFunction("subs"), token, flagrt.NewLong(0), flagrt.Sub(flagrt.NewLong(int64(flagrt.Count(token))), flagrt.NewLong(1))))
-						} else {
-							if_result_281 = and_tmp
-						}
-						let_result_282 = if_result_281
-					}
-					var if_result_290 flagrt.Value
-					if flagrt.IsTruthy(let_result_282) {
-						if_result_290 = flagrt.NewMap(astflagKw_kind, astflagKw_bigint, astflagKw_value, flagrt.Call(flagrt.BuiltinFunction("subs"), token, flagrt.NewLong(0), flagrt.Sub(flagrt.NewLong(int64(flagrt.Count(token))), flagrt.NewLong(1))), astflagKw_line, line, astflagKw_col, col)
-					} else {
-						var if_result_289 flagrt.Value
-						if flagrt.IsTruthy(flagrt.NewBool(true)) {
-							var let_result_288 flagrt.Value
+						var and_tmp = flagrt.Eq(astflagLong_1, compiler__slash_count_arity_1(token))
+						var if_result_280 bool
+						if and_tmp {
+							var let_result_279 bool
 							{
-								var as_int = flagrt.Call(flagrt.GoBind_packages_LongParse, token)
-								var let_result_285 flagrt.Value
-								{
-									var if_result_283 flagrt.Value
-									if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsNil(as_int))) {
-										if_result_283 = flagrt.NewBool(false)
-									} else {
-										if_result_283 = flagrt.NewBool(true)
-									}
-									var and_tmp = if_result_283
-									var if_result_284 flagrt.Value
-									if flagrt.IsTruthy(and_tmp) {
-										if_result_284 = flagrt.Call(compiler__signed_decimal_int_q, token)
-									} else {
-										if_result_284 = and_tmp
-									}
-									let_result_285 = if_result_284
-								}
-								var if_result_287 flagrt.Value
-								if flagrt.IsTruthy(let_result_285) {
-									if_result_287 = flagrt.NewMap(astflagKw_kind, astflagKw_int, astflagKw_value, as_int, astflagKw_line, line, astflagKw_col, col)
+								var if_result_276 bool
+								if flagrt.IsTruthy(compiler__starts_with_char_q_arity_2(token, astflagStr___6)) {
+									if_result_276 = false
 								} else {
-									var if_result_286 flagrt.Value
-									if flagrt.IsTruthy(flagrt.Call(compiler__contains_float_mark_q, token)) {
-										if_result_286 = func() flagrt.Value {
-											var __flag_try_result flagrt.Value
-											func() {
-												defer func() {
-													r := recover()
-													if r == nil {
-														return
-													}
-													__flag_thrown := flagrt.PanicValue(r)
-													if flagrt.CatchMatches("Exception", __flag_thrown) {
-														__flag_try_result = func() flagrt.Value {
-															var e = __flag_thrown
-															_ = e
-															return flagrt.NewMap(astflagKw_kind, astflagKw_symbol, astflagKw_name, token, astflagKw_line, line, astflagKw_col, col)
-														}()
-														return
-													}
-													panic(r)
-												}()
-												__flag_try_result = flagrt.NewMap(astflagKw_kind, astflagKw_float, astflagKw_value, flagrt.Double(flagrt.Call(flagrt.GoBind_runtime_JSONReadStr, token)), astflagKw_raw, token, astflagKw_line, line, astflagKw_col, col)
-											}()
-											return __flag_try_result
-										}()
-									} else {
-										if_result_286 = flagrt.NewMap(astflagKw_kind, astflagKw_symbol, astflagKw_name, token, astflagKw_line, line, astflagKw_col, col)
-									}
-									if_result_287 = if_result_286
+									if_result_276 = true
 								}
-								let_result_288 = if_result_287
+								var and_tmp = if_result_276
+								var if_result_278 bool
+								if and_tmp {
+									var if_result_277 bool
+									if flagrt.IsTruthy(compiler__ends_with_char_q_arity_2(token, astflagStr___6)) {
+										if_result_277 = false
+									} else {
+										if_result_277 = true
+									}
+									if_result_278 = if_result_277
+								} else {
+									if_result_278 = and_tmp
+								}
+								let_result_279 = if_result_278
 							}
-							if_result_289 = let_result_288
+							if_result_280 = let_result_279
 						} else {
-							if_result_289 = flagrt.NilValue
+							if_result_280 = and_tmp
 						}
-						if_result_290 = if_result_289
+						let_result_281 = if_result_280
 					}
-					if_result_291 = if_result_290
+					var if_result_299 flagrt.Value
+					if let_result_281 {
+						var let_result_288 flagrt.Value
+						{
+							var parts = compiler__split_once_arity_2(token, astflagStr___6)
+							var numerator = flagrt.GoBind_packages_LongParse.Fn(flagrt.First(parts))
+							var denominator = flagrt.GoBind_packages_LongParse.Fn(flagrt.First(flagrt.Rest(parts)))
+							var let_result_285 bool
+							{
+								var if_result_282 bool
+								if flagrt.IsNil(numerator) {
+									if_result_282 = false
+								} else {
+									if_result_282 = true
+								}
+								var and_tmp = if_result_282
+								var if_result_284 bool
+								if and_tmp {
+									var if_result_283 bool
+									if flagrt.IsNil(denominator) {
+										if_result_283 = false
+									} else {
+										if_result_283 = true
+									}
+									if_result_284 = if_result_283
+								} else {
+									if_result_284 = and_tmp
+								}
+								let_result_285 = if_result_284
+							}
+							var if_result_287 flagrt.Value
+							if let_result_285 {
+								var if_result_286 flagrt.Value
+								if flagrt.Eq(astflagLong_0, denominator) {
+									if_result_286 = compiler__parse_error_arity_3(line, col, astflagStr_ratio_denominator_cannot)
+								} else {
+									if_result_286 = flagrt.NewMap(astflagKw_kind, astflagKw_ratio, astflagKw_numerator, numerator, astflagKw_denominator, denominator, astflagKw_line, line, astflagKw_col, col)
+								}
+								if_result_287 = if_result_286
+							} else {
+								if_result_287 = flagrt.NewMap(astflagKw_kind, astflagKw_symbol, astflagKw_name, token, astflagKw_line, line, astflagKw_col, col)
+							}
+							let_result_288 = if_result_287
+						}
+						if_result_299 = let_result_288
+					} else {
+						var let_result_290 flagrt.Value
+						{
+							var and_tmp = compiler__ends_with_char_q_arity_2(token, astflagStr_N)
+							var if_result_289 flagrt.Value
+							if flagrt.IsTruthy(and_tmp) {
+								if_result_289 = compiler__signed_decimal_int_q_arity_1(flagrt.FnSubs(token, astflagLong_0, flagrt.Sub(flagrt.NewLong(int64(flagrt.Count(token))), astflagLong_1)))
+							} else {
+								if_result_289 = and_tmp
+							}
+							let_result_290 = if_result_289
+						}
+						var if_result_298 flagrt.Value
+						if flagrt.IsTruthy(let_result_290) {
+							if_result_298 = flagrt.NewMap(astflagKw_kind, astflagKw_bigint, astflagKw_value, flagrt.FnSubs(token, astflagLong_0, flagrt.Sub(flagrt.NewLong(int64(flagrt.Count(token))), astflagLong_1)), astflagKw_line, line, astflagKw_col, col)
+						} else {
+							var if_result_297 flagrt.Value
+							if true {
+								var let_result_296 flagrt.Value
+								{
+									var as_int = flagrt.GoBind_packages_LongParse.Fn(token)
+									var let_result_293 flagrt.Value
+									{
+										var if_result_291 bool
+										if flagrt.IsNil(as_int) {
+											if_result_291 = false
+										} else {
+											if_result_291 = true
+										}
+										var and_tmp = if_result_291
+										var if_result_292 flagrt.Value
+										if and_tmp {
+											if_result_292 = compiler__signed_decimal_int_q_arity_1(token)
+										} else {
+											if_result_292 = flagrt.NewBool(and_tmp)
+										}
+										let_result_293 = if_result_292
+									}
+									var if_result_295 flagrt.Value
+									if flagrt.IsTruthy(let_result_293) {
+										if_result_295 = flagrt.NewMap(astflagKw_kind, astflagKw_int, astflagKw_value, as_int, astflagKw_line, line, astflagKw_col, col)
+									} else {
+										var if_result_294 flagrt.Value
+										if flagrt.IsTruthy(compiler__contains_float_mark_q_arity_1(token)) {
+											if_result_294 = func() flagrt.Value {
+												var __flag_try_result flagrt.Value
+												func() {
+													defer func() {
+														r := recover()
+														if r == nil {
+															return
+														}
+														__flag_thrown := flagrt.PanicValue(r)
+														if flagrt.CatchMatches("Exception", __flag_thrown) {
+															__flag_try_result = func() flagrt.Value {
+																var e = __flag_thrown
+																_ = e
+																return flagrt.NewMap(astflagKw_kind, astflagKw_symbol, astflagKw_name, token, astflagKw_line, line, astflagKw_col, col)
+															}()
+															return
+														}
+														panic(r)
+													}()
+													__flag_try_result = flagrt.NewMap(astflagKw_kind, astflagKw_float, astflagKw_value, flagrt.Double(flagrt.GoBind_runtime_JSONReadStr.Fn(token)), astflagKw_raw, token, astflagKw_line, line, astflagKw_col, col)
+												}()
+												return __flag_try_result
+											}()
+										} else {
+											if_result_294 = flagrt.NewMap(astflagKw_kind, astflagKw_symbol, astflagKw_name, token, astflagKw_line, line, astflagKw_col, col)
+										}
+										if_result_295 = if_result_294
+									}
+									let_result_296 = if_result_295
+								}
+								if_result_297 = let_result_296
+							} else {
+								if_result_297 = flagrt.NilValue
+							}
+							if_result_298 = if_result_297
+						}
+						if_result_299 = if_result_298
+					}
+					if_result_300 = if_result_299
 				}
-				if_result_292 = if_result_291
+				if_result_301 = if_result_300
 			}
-			if_result_293 = if_result_292
+			let_result_302 = if_result_301
 		}
-		let_result_294 = if_result_293
+		return let_result_302
 	}
-	return let_result_294
 }
-
 func compiler__parse_atom_token_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__parse_atom_token expects exactly 1 arguments")
@@ -1004,37 +1016,38 @@ func compiler__parse_atom_token_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__comment_list_q_arity_1(elements flagrt.Value) flagrt.Value {
-	var let_result_299 flagrt.Value
-	{
-		var if_result_295 flagrt.Value
-		if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(elements))) {
-			if_result_295 = flagrt.NewBool(false)
-		} else {
-			if_result_295 = flagrt.NewBool(true)
-		}
-		var and_tmp = if_result_295
-		var if_result_298 flagrt.Value
-		if flagrt.IsTruthy(and_tmp) {
-			var let_result_297 flagrt.Value
-			{
-				var and_tmp = flagrt.NewBool(flagrt.Eq(astflagKw_symbol, flagrt.Call(astflagKw_kind, flagrt.First(elements))))
-				var if_result_296 flagrt.Value
-				if flagrt.IsTruthy(and_tmp) {
-					if_result_296 = flagrt.NewBool(flagrt.Eq(flagrt.NewString("comment"), flagrt.Call(astflagKw_name, flagrt.First(elements))))
-				} else {
-					if_result_296 = and_tmp
-				}
-				let_result_297 = if_result_296
+	for {
+		var let_result_307 bool
+		{
+			var if_result_303 bool
+			if flagrt.IsEmpty(elements) {
+				if_result_303 = false
+			} else {
+				if_result_303 = true
 			}
-			if_result_298 = let_result_297
-		} else {
-			if_result_298 = and_tmp
+			var and_tmp = if_result_303
+			var if_result_306 bool
+			if and_tmp {
+				var let_result_305 bool
+				{
+					var and_tmp = flagrt.Eq(astflagKw_symbol, flagrt.KeywordGet(flagrt.First(elements), astflagKw_kind))
+					var if_result_304 bool
+					if and_tmp {
+						if_result_304 = flagrt.Eq(flagrt.NewString("comment"), flagrt.KeywordGet(flagrt.First(elements), astflagKw_name))
+					} else {
+						if_result_304 = and_tmp
+					}
+					let_result_305 = if_result_304
+				}
+				if_result_306 = let_result_305
+			} else {
+				if_result_306 = and_tmp
+			}
+			let_result_307 = if_result_306
 		}
-		let_result_299 = if_result_298
+		return flagrt.NewBool(let_result_307)
 	}
-	return let_result_299
 }
-
 func compiler__comment_list_q_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__comment_list_q expects exactly 1 arguments")
@@ -1043,15 +1056,16 @@ func compiler__comment_list_q_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__collection_node_arity_3(kind flagrt.Value, elements flagrt.Value, tok flagrt.Value) flagrt.Value {
-	var if_result_300 flagrt.Value
-	if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_map))) {
-		if_result_300 = flagrt.NewMap(astflagKw_kind, astflagKw_map, astflagKw_entries, elements, astflagKw_line, flagrt.Call(compiler__token_line, tok), astflagKw_col, flagrt.Call(compiler__token_col, tok))
-	} else {
-		if_result_300 = flagrt.NewMap(astflagKw_kind, kind, astflagKw_elements, elements, astflagKw_line, flagrt.Call(compiler__token_line, tok), astflagKw_col, flagrt.Call(compiler__token_col, tok))
+	for {
+		var if_result_308 flagrt.Value
+		if flagrt.Eq(kind, astflagKw_map) {
+			if_result_308 = flagrt.NewMap(astflagKw_kind, astflagKw_map, astflagKw_entries, elements, astflagKw_line, compiler__token_line_arity_1(tok), astflagKw_col, compiler__token_col_arity_1(tok))
+		} else {
+			if_result_308 = flagrt.NewMap(astflagKw_kind, kind, astflagKw_elements, elements, astflagKw_line, compiler__token_line_arity_1(tok), astflagKw_col, compiler__token_col_arity_1(tok))
+		}
+		return if_result_308
 	}
-	return if_result_300
 }
-
 func compiler__collection_node_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 3 {
 		panic("compiler__collection_node expects exactly 3 arguments")
@@ -1060,15 +1074,16 @@ func compiler__collection_node_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__dispatch_error_arity_1(tok flagrt.Value) flagrt.Value {
-	var if_result_301 flagrt.Value
-	if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(flagrt.NewString("#"), flagrt.Call(astflagKw_token, tok)))) {
-		if_result_301 = flagrt.Call(compiler__parse_error, flagrt.Call(compiler__token_line, tok), flagrt.Call(compiler__token_col, tok), astflagStr_unexpected_end_after__)
-	} else {
-		if_result_301 = flagrt.Call(compiler__parse_error, flagrt.Call(compiler__token_line, tok), flagrt.Call(compiler__token_col, tok), astflagStr_unsupported_reader_dispa)
+	for {
+		var if_result_309 flagrt.Value
+		if flagrt.Eq(flagrt.NewString("#"), flagrt.KeywordGet(tok, astflagKw_token)) {
+			if_result_309 = compiler__parse_error_arity_3(compiler__token_line_arity_1(tok), compiler__token_col_arity_1(tok), astflagStr_unexpected_end_after__)
+		} else {
+			if_result_309 = compiler__parse_error_arity_3(compiler__token_line_arity_1(tok), compiler__token_col_arity_1(tok), astflagStr_unsupported_reader_dispa)
+		}
+		return if_result_309
 	}
-	return if_result_301
 }
-
 func compiler__dispatch_error_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__dispatch_error expects exactly 1 arguments")
@@ -1077,40 +1092,41 @@ func compiler__dispatch_error_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__read_string_token_arity_1(p flagrt.Value) flagrt.Value {
-	var let_result_306 flagrt.Value
-	{
-		var tok = flagrt.Call(compiler__next_tok, p)
-		var token = flagrt.Call(astflagKw_token, tok)
-		var line = flagrt.Call(compiler__token_line, tok)
-		var col = flagrt.Call(compiler__token_col, tok)
-		var if_result_305 flagrt.Value
-		if flagrt.IsTruthy(flagrt.Call(compiler__triple_quoted_q, token)) {
-			var if_result_302 flagrt.Value
-			if flagrt.IsTruthy(flagrt.Call(compiler__triple_quoted_closed_q, token)) {
-				if_result_302 = flagrt.NewMap(astflagKw_kind, astflagKw_string, astflagKw_value, flagrt.Call(compiler__strip_edges, token, flagrt.NewLong(3), flagrt.NewLong(3)), astflagKw_line, line, astflagKw_col, col)
-			} else {
-				if_result_302 = flagrt.Call(compiler__parse_error, line, col, astflagStr_unterminated_string_lite)
-			}
-			if_result_305 = if_result_302
-		} else {
-			var let_result_304 flagrt.Value
-			{
-				var unquoted = flagrt.Call(compiler__unquote_go_string, token)
-				var if_result_303 flagrt.Value
-				if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(astflagKw_error, unquoted))) {
-					if_result_303 = flagrt.Call(compiler__parse_error, line, col, astflagStr_unterminated_string_lite)
+	for {
+		var let_result_314 flagrt.Value
+		{
+			var tok = compiler__next_tok_arity_1(p)
+			var token = flagrt.KeywordGet(tok, astflagKw_token)
+			var line = compiler__token_line_arity_1(tok)
+			var col = compiler__token_col_arity_1(tok)
+			var if_result_313 flagrt.Value
+			if flagrt.IsTruthy(compiler__triple_quoted_q_arity_1(token)) {
+				var if_result_310 flagrt.Value
+				if flagrt.IsTruthy(compiler__triple_quoted_closed_q_arity_1(token)) {
+					if_result_310 = flagrt.NewMap(astflagKw_kind, astflagKw_string, astflagKw_value, compiler__strip_edges_arity_3(token, astflagLong_3, astflagLong_3), astflagKw_line, line, astflagKw_col, col)
 				} else {
-					if_result_303 = flagrt.NewMap(astflagKw_kind, astflagKw_string, astflagKw_value, unquoted, astflagKw_line, line, astflagKw_col, col)
+					if_result_310 = compiler__parse_error_arity_3(line, col, astflagStr_unterminated_string_lite)
 				}
-				let_result_304 = if_result_303
+				if_result_313 = if_result_310
+			} else {
+				var let_result_312 flagrt.Value
+				{
+					var unquoted = compiler__unquote_go_string_arity_1(token)
+					var if_result_311 flagrt.Value
+					if flagrt.Eq(astflagKw_error, unquoted) {
+						if_result_311 = compiler__parse_error_arity_3(line, col, astflagStr_unterminated_string_lite)
+					} else {
+						if_result_311 = flagrt.NewMap(astflagKw_kind, astflagKw_string, astflagKw_value, unquoted, astflagKw_line, line, astflagKw_col, col)
+					}
+					let_result_312 = if_result_311
+				}
+				if_result_313 = let_result_312
 			}
-			if_result_305 = let_result_304
+			let_result_314 = if_result_313
 		}
-		let_result_306 = if_result_305
+		return let_result_314
 	}
-	return let_result_306
 }
-
 func compiler__read_string_token_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__read_string_token expects exactly 1 arguments")
@@ -1119,369 +1135,366 @@ func compiler__read_string_token_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__read_expr_arity_1(p flagrt.Value) flagrt.Value {
-	var let_result_363 flagrt.Value
-	{
-		var tok = flagrt.Call(compiler__peek, p)
-		var if_result_362 flagrt.Value
-		if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(astflagKw_eof, tok))) {
-			var let_result_307 flagrt.Value
-			{
-				var pos = flagrt.Call(compiler__eof_line_col, p)
-				let_result_307 = flagrt.Call(compiler__parse_error, flagrt.First(pos), flagrt.First(flagrt.Rest(pos)), astflagStr_unexpected_end_of_input)
-			}
-			if_result_362 = let_result_307
-		} else {
-			var let_result_361 flagrt.Value
-			{
-				var token = flagrt.Call(astflagKw_token, tok)
+	for {
+		var let_result_375 flagrt.Value
+		{
+			var tok = compiler__peek_tok_arity_1(p)
+			var if_result_374 flagrt.Value
+			if flagrt.Eq(astflagKw_eof, tok) {
 				var let_result_315 flagrt.Value
 				{
-					var or_tmp = flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("(")))
-					var if_result_314 flagrt.Value
-					if flagrt.IsTruthy(or_tmp) {
-						if_result_314 = or_tmp
-					} else {
-						var let_result_313 flagrt.Value
-						{
-							var or_tmp = flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("[")))
-							var if_result_312 flagrt.Value
-							if flagrt.IsTruthy(or_tmp) {
-								if_result_312 = or_tmp
-							} else {
-								var let_result_311 flagrt.Value
-								{
-									var or_tmp = flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("|")))
-									var if_result_310 flagrt.Value
-									if flagrt.IsTruthy(or_tmp) {
-										if_result_310 = or_tmp
-									} else {
-										var let_result_309 flagrt.Value
-										{
-											var or_tmp = flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("{")))
-											var if_result_308 flagrt.Value
-											if flagrt.IsTruthy(or_tmp) {
-												if_result_308 = or_tmp
-											} else {
-												if_result_308 = flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("#{")))
-											}
-											let_result_309 = if_result_308
-										}
-										if_result_310 = let_result_309
-									}
-									let_result_311 = if_result_310
-								}
-								if_result_312 = let_result_311
-							}
-							let_result_313 = if_result_312
-						}
-						if_result_314 = let_result_313
-					}
-					let_result_315 = if_result_314
+					var pos = compiler__eof_line_col_arity_1(p)
+					let_result_315 = compiler__parse_error_arity_3(flagrt.First(pos), flagrt.First(flagrt.Rest(pos)), astflagStr_unexpected_end_of_input)
 				}
-				var if_result_360 flagrt.Value
-				if flagrt.IsTruthy(let_result_315) {
-					var let_result_337 flagrt.Value
+				if_result_374 = let_result_315
+			} else {
+				var let_result_373 flagrt.Value
+				{
+					var token = flagrt.KeywordGet(tok, astflagKw_token)
+					var let_result_323 bool
 					{
-						var if_result_320 flagrt.Value
-						if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("(")))) {
-							if_result_320 = astflagKw_list
+						var or_tmp = flagrt.Eq(token, flagrt.NewString("("))
+						var if_result_322 bool
+						if or_tmp {
+							if_result_322 = or_tmp
 						} else {
-							var if_result_319 flagrt.Value
-							if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("[")))) {
-								if_result_319 = astflagKw_vector
-							} else {
-								var if_result_318 flagrt.Value
-								if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("|")))) {
-									if_result_318 = astflagKw_pipe_vector
+							var let_result_321 bool
+							{
+								var or_tmp = flagrt.Eq(token, flagrt.NewString("["))
+								var if_result_320 bool
+								if or_tmp {
+									if_result_320 = or_tmp
 								} else {
-									var if_result_317 flagrt.Value
-									if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("{")))) {
-										if_result_317 = astflagKw_map
-									} else {
-										var if_result_316 flagrt.Value
-										if flagrt.IsTruthy(flagrt.NewBool(true)) {
-											if_result_316 = astflagKw_set
-										} else {
-											if_result_316 = flagrt.NilValue
-										}
-										if_result_317 = if_result_316
-									}
-									if_result_318 = if_result_317
-								}
-								if_result_319 = if_result_318
-							}
-							if_result_320 = if_result_319
-						}
-						var kind = if_result_320
-						var if_result_324 flagrt.Value
-						if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("(")))) {
-							if_result_324 = astflagStr___10
-						} else {
-							var if_result_323 flagrt.Value
-							if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("[")))) {
-								if_result_323 = astflagStr___9
-							} else {
-								var if_result_322 flagrt.Value
-								if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("|")))) {
-									if_result_322 = astflagStr___8
-								} else {
-									var if_result_321 flagrt.Value
-									if flagrt.IsTruthy(flagrt.NewBool(true)) {
-										if_result_321 = astflagStr___7
-									} else {
-										if_result_321 = flagrt.NilValue
-									}
-									if_result_322 = if_result_321
-								}
-								if_result_323 = if_result_322
-							}
-							if_result_324 = if_result_323
-						}
-						var closer = if_result_324
-						var if_result_328 flagrt.Value
-						if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("(")))) {
-							if_result_328 = astflagStr_missing_closing_____3
-						} else {
-							var if_result_327 flagrt.Value
-							if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("[")))) {
-								if_result_327 = astflagStr_missing_closing_____2
-							} else {
-								var if_result_326 flagrt.Value
-								if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("|")))) {
-									if_result_326 = astflagStr_missing_closing_____1
-								} else {
-									var if_result_325 flagrt.Value
-									if flagrt.IsTruthy(flagrt.NewBool(true)) {
-										if_result_325 = astflagStr_missing_closing____
-									} else {
-										if_result_325 = flagrt.NilValue
-									}
-									if_result_326 = if_result_325
-								}
-								if_result_327 = if_result_326
-							}
-							if_result_328 = if_result_327
-						}
-						var missing = if_result_328
-						var open = flagrt.Call(compiler__next_tok, p)
-						let_result_337 = func() flagrt.Value {
-							var elements = astflagVec_1
-							for {
-								var let_result_336 flagrt.Value
-								{
-									var cur = flagrt.Call(compiler__peek, p)
-									var if_result_335 flagrt.Value
-									if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(astflagKw_eof, cur))) {
-										if_result_335 = flagrt.Call(compiler__parse_error, flagrt.Call(compiler__token_line, open), flagrt.Call(compiler__token_col, open), missing)
-									} else {
-										var if_result_334 flagrt.Value
-										if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(closer, flagrt.Call(astflagKw_token, cur)))) {
-											_ = flagrt.Call(compiler__next_tok, p)
-											var let_result_330 flagrt.Value
-											{
-												var and_tmp = flagrt.NewBool(flagrt.Eq(kind, astflagKw_list))
-												var if_result_329 flagrt.Value
-												if flagrt.IsTruthy(and_tmp) {
-													if_result_329 = flagrt.Call(compiler__comment_list_q, elements)
-												} else {
-													if_result_329 = and_tmp
-												}
-												let_result_330 = if_result_329
-											}
-											var if_result_331 flagrt.Value
-											if flagrt.IsTruthy(let_result_330) {
-												if_result_331 = flagrt.NilValue
-											} else {
-												if_result_331 = flagrt.Call(compiler__collection_node, kind, elements, open)
-											}
-											if_result_334 = if_result_331
-										} else {
-											var let_result_333 flagrt.Value
-											{
-												var item = compiler__read_expr_arity_1(p)
-												var if_result_332 flagrt.Value
-												if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsNil(item))) {
-													if_result_332 = flagrt.NewRecur(elements)
-												} else {
-													if_result_332 = flagrt.NewRecur(flagrt.Conj(elements, item))
-												}
-												let_result_333 = if_result_332
-											}
-											if_result_334 = let_result_333
-										}
-										if_result_335 = if_result_334
-									}
-									let_result_336 = if_result_335
-								}
-								__loopResult := let_result_336
-								if __recurValues, __isRecur := flagrt.UnwrapRecur(__loopResult); __isRecur {
-									if len(__recurValues) != 1 {
-										panic("internal error: recur arity mismatch")
-									}
-									elements = __recurValues[0]
-									continue
-								}
-								return __loopResult
-							}
-						}()
-					}
-					if_result_360 = let_result_337
-				} else {
-					var if_result_359 flagrt.Value
-					if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("#(")))) {
-						var let_result_343 flagrt.Value
-						{
-							var open = flagrt.Call(compiler__next_tok, p)
-							let_result_343 = func() flagrt.Value {
-								var elements = astflagVec_1
-								for {
-									var let_result_342 flagrt.Value
+									var let_result_319 bool
 									{
-										var cur = flagrt.Call(compiler__peek, p)
-										var if_result_341 flagrt.Value
-										if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(astflagKw_eof, cur))) {
-											if_result_341 = flagrt.Call(compiler__parse_error, flagrt.Call(compiler__token_line, open), flagrt.Call(compiler__token_col, open), astflagStr_missing_closing_____3)
+										var or_tmp = flagrt.Eq(token, flagrt.NewString("|"))
+										var if_result_318 bool
+										if or_tmp {
+											if_result_318 = or_tmp
 										} else {
-											var if_result_340 flagrt.Value
-											if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(flagrt.NewString(")"), flagrt.Call(astflagKw_token, cur)))) {
-												_ = flagrt.Call(compiler__next_tok, p)
-												if_result_340 = flagrt.NewMap(astflagKw_kind, astflagKw_hash_fn, astflagKw_body, flagrt.NewMap(astflagKw_kind, astflagKw_list, astflagKw_elements, elements, astflagKw_line, flagrt.Call(compiler__token_line, open), astflagKw_col, flagrt.Call(compiler__token_col, open)), astflagKw_line, flagrt.Call(compiler__token_line, open), astflagKw_col, flagrt.Call(compiler__token_col, open))
+											var let_result_317 bool
+											{
+												var or_tmp = flagrt.Eq(token, flagrt.NewString("{"))
+												var if_result_316 bool
+												if or_tmp {
+													if_result_316 = or_tmp
+												} else {
+													if_result_316 = flagrt.Eq(token, flagrt.NewString("#{"))
+												}
+												let_result_317 = if_result_316
+											}
+											if_result_318 = let_result_317
+										}
+										let_result_319 = if_result_318
+									}
+									if_result_320 = let_result_319
+								}
+								let_result_321 = if_result_320
+							}
+							if_result_322 = let_result_321
+						}
+						let_result_323 = if_result_322
+					}
+					var if_result_372 flagrt.Value
+					if let_result_323 {
+						var let_result_347 flagrt.Value
+						{
+							var if_result_328 flagrt.Value
+							if flagrt.Eq(token, flagrt.NewString("(")) {
+								if_result_328 = astflagKw_list
+							} else {
+								var if_result_327 flagrt.Value
+								if flagrt.Eq(token, flagrt.NewString("[")) {
+									if_result_327 = astflagKw_vector
+								} else {
+									var if_result_326 flagrt.Value
+									if flagrt.Eq(token, flagrt.NewString("|")) {
+										if_result_326 = astflagKw_pipe_vector
+									} else {
+										var if_result_325 flagrt.Value
+										if flagrt.Eq(token, flagrt.NewString("{")) {
+											if_result_325 = astflagKw_map
+										} else {
+											var if_result_324 flagrt.Value
+											if true {
+												if_result_324 = astflagKw_set
 											} else {
-												var let_result_339 flagrt.Value
+												if_result_324 = flagrt.NilValue
+											}
+											if_result_325 = if_result_324
+										}
+										if_result_326 = if_result_325
+									}
+									if_result_327 = if_result_326
+								}
+								if_result_328 = if_result_327
+							}
+							var kind = if_result_328
+							var if_result_332 flagrt.Value
+							if flagrt.Eq(token, flagrt.NewString("(")) {
+								if_result_332 = flagrt.NewString(")")
+							} else {
+								var if_result_331 flagrt.Value
+								if flagrt.Eq(token, flagrt.NewString("[")) {
+									if_result_331 = flagrt.NewString("]")
+								} else {
+									var if_result_330 flagrt.Value
+									if flagrt.Eq(token, flagrt.NewString("|")) {
+										if_result_330 = flagrt.NewString("|")
+									} else {
+										var if_result_329 flagrt.Value
+										if true {
+											if_result_329 = flagrt.NewString("}")
+										} else {
+											if_result_329 = flagrt.NilValue
+										}
+										if_result_330 = if_result_329
+									}
+									if_result_331 = if_result_330
+								}
+								if_result_332 = if_result_331
+							}
+							var closer = if_result_332
+							var if_result_336 flagrt.Value
+							if flagrt.Eq(token, flagrt.NewString("(")) {
+								if_result_336 = flagrt.NewString("missing closing \")\"")
+							} else {
+								var if_result_335 flagrt.Value
+								if flagrt.Eq(token, flagrt.NewString("[")) {
+									if_result_335 = flagrt.NewString("missing closing \"]\"")
+								} else {
+									var if_result_334 flagrt.Value
+									if flagrt.Eq(token, flagrt.NewString("|")) {
+										if_result_334 = flagrt.NewString("missing closing \"|\"")
+									} else {
+										var if_result_333 flagrt.Value
+										if true {
+											if_result_333 = flagrt.NewString("missing closing \"}\"")
+										} else {
+											if_result_333 = flagrt.NilValue
+										}
+										if_result_334 = if_result_333
+									}
+									if_result_335 = if_result_334
+								}
+								if_result_336 = if_result_335
+							}
+							var missing = if_result_336
+							var open = compiler__next_tok_arity_1(p)
+							let_result_347 = func() flagrt.Value {
+								var elements = astflagPipeVec
+								for {
+									var let_result_346 flagrt.Value
+									{
+										var cur = compiler__peek_tok_arity_1(p)
+										var if_result_345 flagrt.Value
+										if flagrt.Eq(astflagKw_eof, cur) {
+											if_result_345 = compiler__parse_error_arity_3(compiler__token_line_arity_1(open), compiler__token_col_arity_1(open), missing)
+										} else {
+											var if_result_344 flagrt.Value
+											if flagrt.Eq(closer, flagrt.KeywordGet(cur, astflagKw_token)) {
+												_ = compiler__next_tok_arity_1(p)
+												var let_result_338 flagrt.Value
+												{
+													var and_tmp = flagrt.Eq(kind, astflagKw_list)
+													var if_result_337 flagrt.Value
+													if and_tmp {
+														if_result_337 = compiler__comment_list_q_arity_1(elements)
+													} else {
+														if_result_337 = flagrt.NewBool(and_tmp)
+													}
+													let_result_338 = if_result_337
+												}
+												var if_result_339 flagrt.Value
+												if flagrt.IsTruthy(let_result_338) {
+													if_result_339 = flagrt.NilValue
+												} else {
+													if_result_339 = compiler__collection_node_arity_3(kind, elements, open)
+												}
+												if_result_344 = if_result_339
+											} else {
+												var let_result_343 flagrt.Value
 												{
 													var item = compiler__read_expr_arity_1(p)
-													var if_result_338 flagrt.Value
-													if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsNil(item))) {
-														if_result_338 = flagrt.NewRecur(elements)
+													var if_result_342 flagrt.Value
+													if flagrt.IsNil(item) {
+														var recur_340 = elements
+														elements = recur_340
+														continue
+														if_result_342 = flagrt.NilValue
 													} else {
-														if_result_338 = flagrt.NewRecur(flagrt.Conj(elements, item))
+														var recur_341 = flagrt.Conj(elements, item)
+														elements = recur_341
+														continue
+														if_result_342 = flagrt.NilValue
 													}
-													let_result_339 = if_result_338
+													let_result_343 = if_result_342
 												}
-												if_result_340 = let_result_339
+												if_result_344 = let_result_343
 											}
-											if_result_341 = if_result_340
+											if_result_345 = if_result_344
 										}
-										let_result_342 = if_result_341
+										let_result_346 = if_result_345
 									}
-									__loopResult := let_result_342
-									if __recurValues, __isRecur := flagrt.UnwrapRecur(__loopResult); __isRecur {
-										if len(__recurValues) != 1 {
-											panic("internal error: recur arity mismatch")
-										}
-										elements = __recurValues[0]
-										continue
-									}
-									return __loopResult
+									return let_result_346
 								}
 							}()
 						}
-						if_result_359 = let_result_343
+						if_result_372 = let_result_347
 					} else {
-						var if_result_358 flagrt.Value
-						if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("^")))) {
-							var let_result_344 flagrt.Value
+						var if_result_371 flagrt.Value
+						if flagrt.Eq(token, flagrt.NewString("#(")) {
+							var let_result_355 flagrt.Value
 							{
-								var meta_tok = flagrt.Call(compiler__next_tok, p)
-								var meta = compiler__read_expr_arity_1(p)
-								var target = compiler__read_expr_arity_1(p)
-								let_result_344 = flagrt.NewMap(astflagKw_kind, astflagKw_meta, astflagKw_meta, meta, astflagKw_target, target, astflagKw_line, flagrt.Call(compiler__token_line, meta_tok), astflagKw_col, flagrt.Call(compiler__token_col, meta_tok))
-							}
-							if_result_358 = let_result_344
-						} else {
-							var if_result_357 flagrt.Value
-							if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("'")))) {
-								var let_result_348 flagrt.Value
-								{
-									var quote_tok = flagrt.Call(compiler__next_tok, p)
-									var quoted = compiler__read_expr_arity_1(p)
-									var if_result_347 flagrt.Value
-									if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(astflagKw_symbol, flagrt.Call(astflagKw_kind, quoted)))) {
-										if_result_347 = flagrt.NewMap(astflagKw_kind, astflagKw_quoted_symbol, astflagKw_name, flagrt.Call(astflagKw_name, quoted), astflagKw_line, flagrt.Call(compiler__token_line, quote_tok), astflagKw_col, flagrt.Call(compiler__token_col, quote_tok))
-									} else {
-										var if_result_346 flagrt.Value
-										if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(astflagKw_list, flagrt.Call(astflagKw_kind, quoted)))) {
-											if_result_346 = flagrt.NewMap(astflagKw_kind, astflagKw_quoted_list, astflagKw_elements, flagrt.Call(astflagKw_elements, quoted), astflagKw_line, flagrt.Call(compiler__token_line, quote_tok), astflagKw_col, flagrt.Call(compiler__token_col, quote_tok))
-										} else {
-											var if_result_345 flagrt.Value
-											if flagrt.IsTruthy(flagrt.NewBool(true)) {
-												if_result_345 = flagrt.Call(compiler__parse_error, flagrt.Call(compiler__token_line, quote_tok), flagrt.Call(compiler__token_col, quote_tok), astflagStr_quote_currently_supports)
-											} else {
-												if_result_345 = flagrt.NilValue
-											}
-											if_result_346 = if_result_345
-										}
-										if_result_347 = if_result_346
-									}
-									let_result_348 = if_result_347
-								}
-								if_result_357 = let_result_348
-							} else {
-								var if_result_356 flagrt.Value
-								if flagrt.IsTruthy(flagrt.Call(compiler__string_token_q, tok)) {
-									if_result_356 = flagrt.Call(compiler__read_string_token, p)
-								} else {
-									var let_result_352 flagrt.Value
-									{
-										var or_tmp = flagrt.NewBool(flagrt.Eq(token, flagrt.NewString(")")))
-										var if_result_351 flagrt.Value
-										if flagrt.IsTruthy(or_tmp) {
-											if_result_351 = or_tmp
-										} else {
-											var let_result_350 flagrt.Value
-											{
-												var or_tmp = flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("]")))
-												var if_result_349 flagrt.Value
-												if flagrt.IsTruthy(or_tmp) {
-													if_result_349 = or_tmp
-												} else {
-													if_result_349 = flagrt.NewBool(flagrt.Eq(token, flagrt.NewString("}")))
-												}
-												let_result_350 = if_result_349
-											}
-											if_result_351 = let_result_350
-										}
-										let_result_352 = if_result_351
-									}
-									var if_result_355 flagrt.Value
-									if flagrt.IsTruthy(let_result_352) {
-										if_result_355 = flagrt.Call(compiler__parse_error, flagrt.Call(compiler__token_line, tok), flagrt.Call(compiler__token_col, tok), astflagStr_expected_expression)
-									} else {
-										var if_result_354 flagrt.Value
-										if flagrt.IsTruthy(flagrt.Call(compiler__starts_with_char_q, token, astflagStr___11)) {
-											_ = flagrt.Call(compiler__next_tok, p)
-											if_result_354 = flagrt.Call(compiler__dispatch_error, tok)
-										} else {
+								var open = compiler__next_tok_arity_1(p)
+								let_result_355 = func() flagrt.Value {
+									var elements = astflagPipeVec
+									for {
+										var let_result_354 flagrt.Value
+										{
+											var cur = compiler__peek_tok_arity_1(p)
 											var if_result_353 flagrt.Value
-											if flagrt.IsTruthy(flagrt.NewBool(true)) {
-												_ = flagrt.Call(compiler__next_tok, p)
-												if_result_353 = flagrt.Call(compiler__parse_atom_token, tok)
+											if flagrt.Eq(astflagKw_eof, cur) {
+												if_result_353 = compiler__parse_error_arity_3(compiler__token_line_arity_1(open), compiler__token_col_arity_1(open), astflagStr_missing_closing____)
 											} else {
-												if_result_353 = flagrt.NilValue
+												var if_result_352 flagrt.Value
+												if flagrt.Eq(flagrt.NewString(")"), flagrt.KeywordGet(cur, astflagKw_token)) {
+													_ = compiler__next_tok_arity_1(p)
+													if_result_352 = flagrt.NewMap(astflagKw_kind, astflagKw_hash_fn, astflagKw_body, flagrt.NewMap(astflagKw_kind, astflagKw_list, astflagKw_elements, elements, astflagKw_line, compiler__token_line_arity_1(open), astflagKw_col, compiler__token_col_arity_1(open)), astflagKw_line, compiler__token_line_arity_1(open), astflagKw_col, compiler__token_col_arity_1(open))
+												} else {
+													var let_result_351 flagrt.Value
+													{
+														var item = compiler__read_expr_arity_1(p)
+														var if_result_350 flagrt.Value
+														if flagrt.IsNil(item) {
+															var recur_348 = elements
+															elements = recur_348
+															continue
+															if_result_350 = flagrt.NilValue
+														} else {
+															var recur_349 = flagrt.Conj(elements, item)
+															elements = recur_349
+															continue
+															if_result_350 = flagrt.NilValue
+														}
+														let_result_351 = if_result_350
+													}
+													if_result_352 = let_result_351
+												}
+												if_result_353 = if_result_352
 											}
-											if_result_354 = if_result_353
+											let_result_354 = if_result_353
 										}
-										if_result_355 = if_result_354
+										return let_result_354
 									}
-									if_result_356 = if_result_355
-								}
-								if_result_357 = if_result_356
+								}()
 							}
-							if_result_358 = if_result_357
+							if_result_371 = let_result_355
+						} else {
+							var if_result_370 flagrt.Value
+							if flagrt.Eq(token, flagrt.NewString("^")) {
+								var let_result_356 flagrt.Value
+								{
+									var meta_tok = compiler__next_tok_arity_1(p)
+									var meta = compiler__read_expr_arity_1(p)
+									var target = compiler__read_expr_arity_1(p)
+									let_result_356 = flagrt.NewMap(astflagKw_kind, astflagKw_meta, astflagKw_meta, meta, astflagKw_target, target, astflagKw_line, compiler__token_line_arity_1(meta_tok), astflagKw_col, compiler__token_col_arity_1(meta_tok))
+								}
+								if_result_370 = let_result_356
+							} else {
+								var if_result_369 flagrt.Value
+								if flagrt.Eq(token, flagrt.NewString("'")) {
+									var let_result_360 flagrt.Value
+									{
+										var quote_tok = compiler__next_tok_arity_1(p)
+										var quoted = compiler__read_expr_arity_1(p)
+										var if_result_359 flagrt.Value
+										if flagrt.Eq(astflagKw_symbol, flagrt.KeywordGet(quoted, astflagKw_kind)) {
+											if_result_359 = flagrt.NewMap(astflagKw_kind, astflagKw_quoted_symbol, astflagKw_name, flagrt.KeywordGet(quoted, astflagKw_name), astflagKw_line, compiler__token_line_arity_1(quote_tok), astflagKw_col, compiler__token_col_arity_1(quote_tok))
+										} else {
+											var if_result_358 flagrt.Value
+											if flagrt.Eq(astflagKw_list, flagrt.KeywordGet(quoted, astflagKw_kind)) {
+												if_result_358 = flagrt.NewMap(astflagKw_kind, astflagKw_quoted_list, astflagKw_elements, flagrt.KeywordGet(quoted, astflagKw_elements), astflagKw_line, compiler__token_line_arity_1(quote_tok), astflagKw_col, compiler__token_col_arity_1(quote_tok))
+											} else {
+												var if_result_357 flagrt.Value
+												if true {
+													if_result_357 = compiler__parse_error_arity_3(compiler__token_line_arity_1(quote_tok), compiler__token_col_arity_1(quote_tok), astflagStr_quote_currently_supports)
+												} else {
+													if_result_357 = flagrt.NilValue
+												}
+												if_result_358 = if_result_357
+											}
+											if_result_359 = if_result_358
+										}
+										let_result_360 = if_result_359
+									}
+									if_result_369 = let_result_360
+								} else {
+									var if_result_368 flagrt.Value
+									if flagrt.IsTruthy(compiler__string_token_q_arity_1(tok)) {
+										if_result_368 = compiler__read_string_token_arity_1(p)
+									} else {
+										var let_result_364 bool
+										{
+											var or_tmp = flagrt.Eq(token, flagrt.NewString(")"))
+											var if_result_363 bool
+											if or_tmp {
+												if_result_363 = or_tmp
+											} else {
+												var let_result_362 bool
+												{
+													var or_tmp = flagrt.Eq(token, flagrt.NewString("]"))
+													var if_result_361 bool
+													if or_tmp {
+														if_result_361 = or_tmp
+													} else {
+														if_result_361 = flagrt.Eq(token, flagrt.NewString("}"))
+													}
+													let_result_362 = if_result_361
+												}
+												if_result_363 = let_result_362
+											}
+											let_result_364 = if_result_363
+										}
+										var if_result_367 flagrt.Value
+										if let_result_364 {
+											if_result_367 = compiler__parse_error_arity_3(compiler__token_line_arity_1(tok), compiler__token_col_arity_1(tok), astflagStr_expected_expression)
+										} else {
+											var if_result_366 flagrt.Value
+											if flagrt.IsTruthy(compiler__starts_with_char_q_arity_2(token, astflagStr___7)) {
+												_ = compiler__next_tok_arity_1(p)
+												if_result_366 = compiler__dispatch_error_arity_1(tok)
+											} else {
+												var if_result_365 flagrt.Value
+												if true {
+													_ = compiler__next_tok_arity_1(p)
+													if_result_365 = compiler__parse_atom_token_arity_1(tok)
+												} else {
+													if_result_365 = flagrt.NilValue
+												}
+												if_result_366 = if_result_365
+											}
+											if_result_367 = if_result_366
+										}
+										if_result_368 = if_result_367
+									}
+									if_result_369 = if_result_368
+								}
+								if_result_370 = if_result_369
+							}
+							if_result_371 = if_result_370
 						}
-						if_result_359 = if_result_358
+						if_result_372 = if_result_371
 					}
-					if_result_360 = if_result_359
+					let_result_373 = if_result_372
 				}
-				let_result_361 = if_result_360
+				if_result_374 = let_result_373
 			}
-			if_result_362 = let_result_361
+			let_result_375 = if_result_374
 		}
-		let_result_363 = if_result_362
+		return let_result_375
 	}
-	return let_result_363
 }
-
 func compiler__read_expr_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__read_expr expects exactly 1 arguments")
@@ -1490,168 +1503,175 @@ func compiler__read_expr_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__ast_node__gtcanonical_arity_1(expr flagrt.Value) flagrt.Value {
-	var let_result_385 flagrt.Value
-	{
-		var kind = flagrt.Call(astflagKw_kind, expr)
-		var line = flagrt.Call(astflagKw_line, expr)
-		var col = flagrt.Call(astflagKw_col, expr)
-		var join = flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value {
-			if len(args) != 1 {
-				panic("fn expects exactly 1 arguments")
-			}
-			nodes := args[0]
-			return func() flagrt.Value {
-				var remaining = nodes
-				var out = astflagStr_
-				var first_q = flagrt.NewBool(true)
+	for {
+		var let_result_403 flagrt.Value
+		{
+			var kind = flagrt.KeywordGet(expr, astflagKw_kind)
+			var line = flagrt.KeywordGet(expr, astflagKw_line)
+			var col = flagrt.KeywordGet(expr, astflagKw_col)
+			var join = flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value {
+				if len(args) != 1 {
+					panic("fn expects exactly 1 arguments")
+				}
+				nodes := args[0]
 				for {
-					var if_result_366 flagrt.Value
-					if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(remaining))) {
-						if_result_366 = out
-					} else {
-						var let_result_365 flagrt.Value
-						{
-							var piece = compiler__ast_node__gtcanonical_arity_1(flagrt.First(remaining))
-							var if_result_364 flagrt.Value
-							if flagrt.IsTruthy(first_q) {
-								if_result_364 = flagrt.NewRecur(flagrt.Rest(remaining), piece, flagrt.NewBool(false))
+					return func() flagrt.Value {
+						var remaining = nodes
+						var out = flagrt.NewString("")
+						var first_q = flagrt.NewBool(true)
+						for {
+							var if_result_384 flagrt.Value
+							if flagrt.IsEmpty(remaining) {
+								if_result_384 = out
 							} else {
-								if_result_364 = flagrt.NewRecur(flagrt.Rest(remaining), flagrt.NewString(flagrt.Str(out, " ", piece)), flagrt.NewBool(false))
-							}
-							let_result_365 = if_result_364
-						}
-						if_result_366 = let_result_365
-					}
-					__loopResult := if_result_366
-					if __recurValues, __isRecur := flagrt.UnwrapRecur(__loopResult); __isRecur {
-						if len(__recurValues) != 3 {
-							panic("internal error: recur arity mismatch")
-						}
-						remaining = __recurValues[0]
-						out = __recurValues[1]
-						first_q = __recurValues[2]
-						continue
-					}
-					return __loopResult
-				}
-			}()
-		})
-		var if_result_384 flagrt.Value
-		if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_list))) {
-			if_result_384 = flagrt.NewString(flagrt.Str("(:list :line ", line, " :col ", col, " :elements [", flagrt.Call(join, flagrt.Call(astflagKw_elements, expr)), "])"))
-		} else {
-			var if_result_383 flagrt.Value
-			if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_vector))) {
-				if_result_383 = flagrt.NewString(flagrt.Str("(:vector :line ", line, " :col ", col, " :elements [", flagrt.Call(join, flagrt.Call(astflagKw_elements, expr)), "])"))
-			} else {
-				var if_result_382 flagrt.Value
-				if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_pipe_vector))) {
-					if_result_382 = flagrt.NewString(flagrt.Str("(:pipe-vector :line ", line, " :col ", col, " :elements [", flagrt.Call(join, flagrt.Call(astflagKw_elements, expr)), "])"))
-				} else {
-					var if_result_381 flagrt.Value
-					if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_map))) {
-						if_result_381 = flagrt.NewString(flagrt.Str("(:map :line ", line, " :col ", col, " :entries [", flagrt.Call(join, flagrt.Call(astflagKw_entries, expr)), "])"))
-					} else {
-						var if_result_380 flagrt.Value
-						if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_set))) {
-							if_result_380 = flagrt.NewString(flagrt.Str("(:set :line ", line, " :col ", col, " :elements [", flagrt.Call(join, flagrt.Call(astflagKw_elements, expr)), "])"))
-						} else {
-							var if_result_379 flagrt.Value
-							if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_hash_fn))) {
-								if_result_379 = flagrt.NewString(flagrt.Str("(:hash-fn :line ", line, " :col ", col, " :body ", compiler__ast_node__gtcanonical_arity_1(flagrt.Call(astflagKw_body, expr)), ")"))
-							} else {
-								var if_result_378 flagrt.Value
-								if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_meta))) {
-									if_result_378 = flagrt.NewString(flagrt.Str("(:meta :line ", line, " :col ", col, " :meta ", compiler__ast_node__gtcanonical_arity_1(flagrt.Call(astflagKw_meta, expr)), " :target ", compiler__ast_node__gtcanonical_arity_1(flagrt.Call(astflagKw_target, expr)), ")"))
-								} else {
-									var if_result_377 flagrt.Value
-									if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_symbol))) {
-										if_result_377 = flagrt.NewString(flagrt.Str("(:symbol :name ", flagrt.Call(astflagKw_name, expr), " :line ", line, " :col ", col, ")"))
+								var let_result_383 flagrt.Value
+								{
+									var piece = compiler__ast_node__gtcanonical_arity_1(flagrt.First(remaining))
+									var if_result_382 flagrt.Value
+									if flagrt.IsTruthy(first_q) {
+										var recur_376 = flagrt.Rest(remaining)
+										var recur_377 = piece
+										var recur_378 = flagrt.NewBool(false)
+										remaining = recur_376
+										out = recur_377
+										first_q = recur_378
+										continue
+										if_result_382 = flagrt.NilValue
 									} else {
-										var if_result_376 flagrt.Value
-										if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_keyword))) {
-											if_result_376 = flagrt.NewString(flagrt.Str("(:keyword :name ", flagrt.Call(astflagKw_name, expr), " :line ", line, " :col ", col, ")"))
-										} else {
-											var if_result_375 flagrt.Value
-											if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_quoted_symbol))) {
-												if_result_375 = flagrt.NewString(flagrt.Str("(:quoted-symbol :name ", flagrt.Call(astflagKw_name, expr), " :line ", line, " :col ", col, ")"))
-											} else {
-												var if_result_374 flagrt.Value
-												if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_quoted_list))) {
-													if_result_374 = flagrt.NewString(flagrt.Str("(:quoted-list :line ", line, " :col ", col, " :elements [", flagrt.Call(join, flagrt.Call(astflagKw_elements, expr)), "])"))
-												} else {
-													var if_result_373 flagrt.Value
-													if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_string))) {
-														if_result_373 = flagrt.NewString(flagrt.Str("(:string :value ", flagrt.NewString(flagrt.Format("%q", flagrt.Call(astflagKw_value, expr))), " :line ", line, " :col ", col, ")"))
-													} else {
-														var if_result_372 flagrt.Value
-														if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_char))) {
-															if_result_372 = flagrt.NewString(flagrt.Str("(:char :value ", flagrt.NewString(flagrt.Format("%q", flagrt.Call(astflagKw_value, expr))), " :line ", line, " :col ", col, ")"))
-														} else {
-															var if_result_371 flagrt.Value
-															if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_int))) {
-																if_result_371 = flagrt.NewString(flagrt.Str("(:int :value ", flagrt.Call(astflagKw_value, expr), " :line ", line, " :col ", col, ")"))
-															} else {
-																var if_result_370 flagrt.Value
-																if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_bigint))) {
-																	if_result_370 = flagrt.NewString(flagrt.Str("(:bigint :value ", flagrt.Call(astflagKw_value, expr), " :line ", line, " :col ", col, ")"))
-																} else {
-																	var if_result_369 flagrt.Value
-																	if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_float))) {
-																		if_result_369 = flagrt.NewString(flagrt.Str("(:float :value ", flagrt.Call(astflagKw_value, expr), " :raw ", flagrt.Call(astflagKw_raw, expr), " :line ", line, " :col ", col, ")"))
-																	} else {
-																		var if_result_368 flagrt.Value
-																		if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(kind, astflagKw_ratio))) {
-																			if_result_368 = flagrt.NewString(flagrt.Str("(:ratio :numerator ", flagrt.Call(astflagKw_numerator, expr), " :denominator ", flagrt.Call(astflagKw_denominator, expr), " :line ", line, " :col ", col, ")"))
-																		} else {
-																			var if_result_367 flagrt.Value
-																			if flagrt.IsTruthy(flagrt.NewBool(true)) {
-																				if_result_367 = func() flagrt.Value {
-																					flagrt.Throw(flagrt.NewString(flagrt.Str("unsupported AST node ", kind)))
-																					return flagrt.NilValue
-																				}()
-																			} else {
-																				if_result_367 = flagrt.NilValue
-																			}
-																			if_result_368 = if_result_367
-																		}
-																		if_result_369 = if_result_368
-																	}
-																	if_result_370 = if_result_369
-																}
-																if_result_371 = if_result_370
-															}
-															if_result_372 = if_result_371
-														}
-														if_result_373 = if_result_372
-													}
-													if_result_374 = if_result_373
-												}
-												if_result_375 = if_result_374
-											}
-											if_result_376 = if_result_375
-										}
-										if_result_377 = if_result_376
+										var recur_379 = flagrt.Rest(remaining)
+										var recur_380 = flagrt.NewString(flagrt.Str(out, " ", piece))
+										var recur_381 = flagrt.NewBool(false)
+										remaining = recur_379
+										out = recur_380
+										first_q = recur_381
+										continue
+										if_result_382 = flagrt.NilValue
 									}
-									if_result_378 = if_result_377
+									let_result_383 = if_result_382
 								}
-								if_result_379 = if_result_378
+								if_result_384 = let_result_383
 							}
-							if_result_380 = if_result_379
+							return if_result_384
 						}
-						if_result_381 = if_result_380
-					}
-					if_result_382 = if_result_381
+					}()
 				}
-				if_result_383 = if_result_382
+			})
+			var if_result_402 flagrt.Value
+			if flagrt.Eq(kind, astflagKw_list) {
+				if_result_402 = flagrt.NewString(flagrt.Str("(:list :line ", line, " :col ", col, " :elements [", flagrt.Call1(join, flagrt.KeywordGet(expr, astflagKw_elements)), "])"))
+			} else {
+				var if_result_401 flagrt.Value
+				if flagrt.Eq(kind, astflagKw_vector) {
+					if_result_401 = flagrt.NewString(flagrt.Str("(:vector :line ", line, " :col ", col, " :elements [", flagrt.Call1(join, flagrt.KeywordGet(expr, astflagKw_elements)), "])"))
+				} else {
+					var if_result_400 flagrt.Value
+					if flagrt.Eq(kind, astflagKw_pipe_vector) {
+						if_result_400 = flagrt.NewString(flagrt.Str("(:pipe-vector :line ", line, " :col ", col, " :elements [", flagrt.Call1(join, flagrt.KeywordGet(expr, astflagKw_elements)), "])"))
+					} else {
+						var if_result_399 flagrt.Value
+						if flagrt.Eq(kind, astflagKw_map) {
+							if_result_399 = flagrt.NewString(flagrt.Str("(:map :line ", line, " :col ", col, " :entries [", flagrt.Call1(join, flagrt.KeywordGet(expr, astflagKw_entries)), "])"))
+						} else {
+							var if_result_398 flagrt.Value
+							if flagrt.Eq(kind, astflagKw_set) {
+								if_result_398 = flagrt.NewString(flagrt.Str("(:set :line ", line, " :col ", col, " :elements [", flagrt.Call1(join, flagrt.KeywordGet(expr, astflagKw_elements)), "])"))
+							} else {
+								var if_result_397 flagrt.Value
+								if flagrt.Eq(kind, astflagKw_hash_fn) {
+									if_result_397 = flagrt.NewString(flagrt.Str("(:hash-fn :line ", line, " :col ", col, " :body ", compiler__ast_node__gtcanonical_arity_1(flagrt.KeywordGet(expr, astflagKw_body)), ")"))
+								} else {
+									var if_result_396 flagrt.Value
+									if flagrt.Eq(kind, astflagKw_meta) {
+										if_result_396 = flagrt.NewString(flagrt.Str("(:meta :line ", line, " :col ", col, " :meta ", compiler__ast_node__gtcanonical_arity_1(flagrt.KeywordGet(expr, astflagKw_meta)), " :target ", compiler__ast_node__gtcanonical_arity_1(flagrt.KeywordGet(expr, astflagKw_target)), ")"))
+									} else {
+										var if_result_395 flagrt.Value
+										if flagrt.Eq(kind, astflagKw_symbol) {
+											if_result_395 = flagrt.NewString(flagrt.Str("(:symbol :name ", flagrt.KeywordGet(expr, astflagKw_name), " :line ", line, " :col ", col, ")"))
+										} else {
+											var if_result_394 flagrt.Value
+											if flagrt.Eq(kind, astflagKw_keyword) {
+												if_result_394 = flagrt.NewString(flagrt.Str("(:keyword :name ", flagrt.KeywordGet(expr, astflagKw_name), " :line ", line, " :col ", col, ")"))
+											} else {
+												var if_result_393 flagrt.Value
+												if flagrt.Eq(kind, astflagKw_quoted_symbol) {
+													if_result_393 = flagrt.NewString(flagrt.Str("(:quoted-symbol :name ", flagrt.KeywordGet(expr, astflagKw_name), " :line ", line, " :col ", col, ")"))
+												} else {
+													var if_result_392 flagrt.Value
+													if flagrt.Eq(kind, astflagKw_quoted_list) {
+														if_result_392 = flagrt.NewString(flagrt.Str("(:quoted-list :line ", line, " :col ", col, " :elements [", flagrt.Call1(join, flagrt.KeywordGet(expr, astflagKw_elements)), "])"))
+													} else {
+														var if_result_391 flagrt.Value
+														if flagrt.Eq(kind, astflagKw_string) {
+															if_result_391 = flagrt.NewString(flagrt.Str("(:string :value ", flagrt.NewString(flagrt.Format("%q", flagrt.KeywordGet(expr, astflagKw_value))), " :line ", line, " :col ", col, ")"))
+														} else {
+															var if_result_390 flagrt.Value
+															if flagrt.Eq(kind, astflagKw_char) {
+																if_result_390 = flagrt.NewString(flagrt.Str("(:char :value ", flagrt.NewString(flagrt.Format("%q", flagrt.KeywordGet(expr, astflagKw_value))), " :line ", line, " :col ", col, ")"))
+															} else {
+																var if_result_389 flagrt.Value
+																if flagrt.Eq(kind, astflagKw_int) {
+																	if_result_389 = flagrt.NewString(flagrt.Str("(:int :value ", flagrt.KeywordGet(expr, astflagKw_value), " :line ", line, " :col ", col, ")"))
+																} else {
+																	var if_result_388 flagrt.Value
+																	if flagrt.Eq(kind, astflagKw_bigint) {
+																		if_result_388 = flagrt.NewString(flagrt.Str("(:bigint :value ", flagrt.KeywordGet(expr, astflagKw_value), " :line ", line, " :col ", col, ")"))
+																	} else {
+																		var if_result_387 flagrt.Value
+																		if flagrt.Eq(kind, astflagKw_float) {
+																			if_result_387 = flagrt.NewString(flagrt.Str("(:float :value ", flagrt.KeywordGet(expr, astflagKw_value), " :raw ", flagrt.KeywordGet(expr, astflagKw_raw), " :line ", line, " :col ", col, ")"))
+																		} else {
+																			var if_result_386 flagrt.Value
+																			if flagrt.Eq(kind, astflagKw_ratio) {
+																				if_result_386 = flagrt.NewString(flagrt.Str("(:ratio :numerator ", flagrt.KeywordGet(expr, astflagKw_numerator), " :denominator ", flagrt.KeywordGet(expr, astflagKw_denominator), " :line ", line, " :col ", col, ")"))
+																			} else {
+																				var if_result_385 flagrt.Value
+																				if true {
+																					if_result_385 = func() flagrt.Value {
+																						flagrt.Throw(flagrt.NewString(flagrt.Str("unsupported AST node ", kind)))
+																						return flagrt.NilValue
+																					}()
+																				} else {
+																					if_result_385 = flagrt.NilValue
+																				}
+																				if_result_386 = if_result_385
+																			}
+																			if_result_387 = if_result_386
+																		}
+																		if_result_388 = if_result_387
+																	}
+																	if_result_389 = if_result_388
+																}
+																if_result_390 = if_result_389
+															}
+															if_result_391 = if_result_390
+														}
+														if_result_392 = if_result_391
+													}
+													if_result_393 = if_result_392
+												}
+												if_result_394 = if_result_393
+											}
+											if_result_395 = if_result_394
+										}
+										if_result_396 = if_result_395
+									}
+									if_result_397 = if_result_396
+								}
+								if_result_398 = if_result_397
+							}
+							if_result_399 = if_result_398
+						}
+						if_result_400 = if_result_399
+					}
+					if_result_401 = if_result_400
+				}
+				if_result_402 = if_result_401
 			}
-			if_result_384 = if_result_383
+			let_result_403 = if_result_402
 		}
-		let_result_385 = if_result_384
+		return let_result_403
 	}
-	return let_result_385
 }
-
 func compiler__ast_node__gtcanonical_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__ast_node__gtcanonical expects exactly 1 arguments")
@@ -1660,43 +1680,48 @@ func compiler__ast_node__gtcanonical_variadic(args ...flagrt.Value) flagrt.Value
 }
 
 func compiler__asts__gtcanonical_arity_1(exprs flagrt.Value) flagrt.Value {
-	return func() flagrt.Value {
-		var remaining = exprs
-		var out = astflagStr_
-		var first_q = flagrt.NewBool(true)
-		for {
-			var if_result_388 flagrt.Value
-			if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsEmpty(remaining))) {
-				if_result_388 = out
-			} else {
-				var let_result_387 flagrt.Value
-				{
-					var piece = flagrt.Call(compiler__ast_node__gtcanonical, flagrt.First(remaining))
-					var if_result_386 flagrt.Value
-					if flagrt.IsTruthy(first_q) {
-						if_result_386 = flagrt.NewRecur(flagrt.Rest(remaining), piece, flagrt.NewBool(false))
-					} else {
-						if_result_386 = flagrt.NewRecur(flagrt.Rest(remaining), flagrt.NewString(flagrt.Str(out, "\n", piece)), flagrt.NewBool(false))
+	for {
+		return func() flagrt.Value {
+			var remaining = exprs
+			var out = flagrt.NewString("")
+			var first_q = flagrt.NewBool(true)
+			for {
+				var if_result_412 flagrt.Value
+				if flagrt.IsEmpty(remaining) {
+					if_result_412 = out
+				} else {
+					var let_result_411 flagrt.Value
+					{
+						var piece = compiler__ast_node__gtcanonical_arity_1(flagrt.First(remaining))
+						var if_result_410 flagrt.Value
+						if flagrt.IsTruthy(first_q) {
+							var recur_404 = flagrt.Rest(remaining)
+							var recur_405 = piece
+							var recur_406 = flagrt.NewBool(false)
+							remaining = recur_404
+							out = recur_405
+							first_q = recur_406
+							continue
+							if_result_410 = flagrt.NilValue
+						} else {
+							var recur_407 = flagrt.Rest(remaining)
+							var recur_408 = flagrt.NewString(flagrt.Str(out, "\n", piece))
+							var recur_409 = flagrt.NewBool(false)
+							remaining = recur_407
+							out = recur_408
+							first_q = recur_409
+							continue
+							if_result_410 = flagrt.NilValue
+						}
+						let_result_411 = if_result_410
 					}
-					let_result_387 = if_result_386
+					if_result_412 = let_result_411
 				}
-				if_result_388 = let_result_387
+				return if_result_412
 			}
-			__loopResult := if_result_388
-			if __recurValues, __isRecur := flagrt.UnwrapRecur(__loopResult); __isRecur {
-				if len(__recurValues) != 3 {
-					panic("internal error: recur arity mismatch")
-				}
-				remaining = __recurValues[0]
-				out = __recurValues[1]
-				first_q = __recurValues[2]
-				continue
-			}
-			return __loopResult
-		}
-	}()
+		}()
+	}
 }
-
 func compiler__asts__gtcanonical_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__asts__gtcanonical expects exactly 1 arguments")
@@ -1705,29 +1730,25 @@ func compiler__asts__gtcanonical_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__drain_remaining_arity_1(in flagrt.Value) flagrt.Value {
-	return func() flagrt.Value {
-		var _more = flagrt.NewBool(true)
-		_ = _more
-		for {
-			var if_result_389 flagrt.Value
-			if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsNil(flagrt.Call(async__channel_receive, in)))) {
-				if_result_389 = flagrt.NilValue
-			} else {
-				if_result_389 = flagrt.NewRecur(flagrt.NewBool(true))
-			}
-			__loopResult := if_result_389
-			if __recurValues, __isRecur := flagrt.UnwrapRecur(__loopResult); __isRecur {
-				if len(__recurValues) != 1 {
-					panic("internal error: recur arity mismatch")
+	for {
+		return func() flagrt.Value {
+			var _more = flagrt.NewBool(true)
+			_ = _more
+			for {
+				var if_result_414 flagrt.Value
+				if flagrt.IsNil(async__channel_receive.Fn(in)) {
+					if_result_414 = flagrt.NilValue
+				} else {
+					var recur_413 = flagrt.NewBool(true)
+					_more = recur_413
+					continue
+					if_result_414 = flagrt.NilValue
 				}
-				_more = __recurValues[0]
-				continue
+				return if_result_414
 			}
-			return __loopResult
-		}
-	}()
+		}()
+	}
 }
-
 func compiler__drain_remaining_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__drain_remaining expects exactly 1 arguments")
@@ -1736,84 +1757,85 @@ func compiler__drain_remaining_variadic(args ...flagrt.Value) flagrt.Value {
 }
 
 func compiler__build_ast_from_tokens_arity_1(in flagrt.Value) flagrt.Value {
-	var let_result_394 flagrt.Value
-	{
-		var out = flagrt.Call(async__make_channel, flagrt.NewLong(64))
-		var p = flagrt.Call(compiler__make_parser, in)
-		_ = flagrt.Call(async__go_run, flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value {
-			if len(args) != 0 {
-				panic("fn expects exactly 0 arguments")
-			}
-			return func() flagrt.Value {
-				var __flag_try_result flagrt.Value
-				defer func() {
-					_ = flagrt.Call(async__channel_close, out)
-					_ = flagrt.Call(compiler__drain_remaining, in)
-				}()
-				func() {
-					defer func() {
-						r := recover()
-						if r == nil {
-							return
-						}
-						__flag_thrown := flagrt.PanicValue(r)
-						if flagrt.CatchMatches("Exception", __flag_thrown) {
-							__flag_try_result = func() flagrt.Value {
-								var e = __flag_thrown
-								_ = e
-								return flagrt.Call(async__channel_send, out, flagrt.NewMap(astflagKw_kind, astflagKw_error, astflagKw_message, flagrt.ExMessage(e)))
+	for {
+		var let_result_421 flagrt.Value
+		{
+			var out = async__make_channel.Fn(astflagLong_64)
+			var p = compiler__make_parser_arity_1(in)
+			_ = async__go_run.Fn(flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value {
+				if len(args) != 0 {
+					panic("fn expects exactly 0 arguments")
+				}
+				for {
+					return func() flagrt.Value {
+						var __flag_try_result flagrt.Value
+						defer func() {
+							_ = async__channel_close.Fn(out)
+							_ = compiler__drain_remaining_arity_1(in)
+						}()
+						func() {
+							defer func() {
+								r := recover()
+								if r == nil {
+									return
+								}
+								__flag_thrown := flagrt.PanicValue(r)
+								if flagrt.CatchMatches("Exception", __flag_thrown) {
+									__flag_try_result = func() flagrt.Value {
+										var e = __flag_thrown
+										_ = e
+										return async__channel_send.Fn(out, flagrt.NewMap(astflagKw_kind, astflagKw_error, astflagKw_message, flagrt.ExMessage(e)))
+									}()
+									return
+								}
+								panic(r)
 							}()
-							return
-						}
-						panic(r)
-					}()
-					__flag_try_result = func() flagrt.Value {
-						var _more = flagrt.NewBool(true)
-						_ = _more
-						for {
-							var let_result_393 flagrt.Value
-							{
-								var tok = flagrt.Call(compiler__peek, p)
-								var if_result_392 flagrt.Value
-								if flagrt.IsTruthy(flagrt.NewBool(flagrt.Eq(astflagKw_eof, tok))) {
-									if_result_392 = flagrt.NilValue
-								} else {
-									var let_result_391 flagrt.Value
+							__flag_try_result = func() flagrt.Value {
+								var _more = flagrt.NewBool(true)
+								_ = _more
+								for {
+									var let_result_420 flagrt.Value
 									{
-										var form = flagrt.Call(compiler__read_expr, p)
-										var if_result_390 flagrt.Value
-										if flagrt.IsTruthy(flagrt.NewBool(flagrt.IsNil(form))) {
-											if_result_390 = flagrt.NewRecur(flagrt.NewBool(true))
+										var tok = compiler__peek_tok_arity_1(p)
+										var if_result_419 flagrt.Value
+										if flagrt.Eq(astflagKw_eof, tok) {
+											if_result_419 = flagrt.NilValue
 										} else {
-											_ = flagrt.Call(async__channel_send, out, form)
-											if_result_390 = flagrt.NewRecur(flagrt.NewBool(true))
+											var let_result_418 flagrt.Value
+											{
+												var form = compiler__read_expr_arity_1(p)
+												var if_result_417 flagrt.Value
+												if flagrt.IsNil(form) {
+													var recur_415 = flagrt.NewBool(true)
+													_more = recur_415
+													continue
+													if_result_417 = flagrt.NilValue
+												} else {
+													_ = async__channel_send.Fn(out, form)
+													var recur_416 = flagrt.NewBool(true)
+													_more = recur_416
+													continue
+													if_result_417 = flagrt.NilValue
+												}
+												let_result_418 = if_result_417
+											}
+											if_result_419 = let_result_418
 										}
-										let_result_391 = if_result_390
+										let_result_420 = if_result_419
 									}
-									if_result_392 = let_result_391
+									return let_result_420
 								}
-								let_result_393 = if_result_392
-							}
-							__loopResult := let_result_393
-							if __recurValues, __isRecur := flagrt.UnwrapRecur(__loopResult); __isRecur {
-								if len(__recurValues) != 1 {
-									panic("internal error: recur arity mismatch")
-								}
-								_more = __recurValues[0]
-								continue
-							}
-							return __loopResult
-						}
+							}()
+						}()
+						return __flag_try_result
 					}()
-				}()
-				return __flag_try_result
-			}()
-		}))
-		let_result_394 = out
+				}
+			}))
+			let_result_421 = out
+		}
+		return let_result_421
 	}
-	return let_result_394
 }
-
 func compiler__build_ast_from_tokens_variadic(args ...flagrt.Value) flagrt.Value {
 	if len(args) != 1 {
 		panic("compiler__build_ast_from_tokens expects exactly 1 arguments")
@@ -1821,53 +1843,85 @@ func compiler__build_ast_from_tokens_variadic(args ...flagrt.Value) flagrt.Value
 	return compiler__build_ast_from_tokens_arity_1(args[0])
 }
 
-var async__future_piped_run = flagrt.GoBind_async_FuturePipeRun
-
-var async__select_ = flagrt.GoBind_async_Select
-var async__channel_map = flagrt.GoBind_async_PipeMap
 var async__atom = flagrt.GoBind_async_Atom
-var async__reset_bang = flagrt.GoBind_async_Reset
-
-var async__swap_bang = flagrt.GoBind_async_Swap
-var async__future_run = flagrt.GoBind_async_FutureRun
-var async__sleep = flagrt.GoBind_async_Sleep
-
-var async__channel_lines = flagrt.GoBind_async_LinesPipe
-var async__deref = flagrt.GoBind_async_Deref
 
 var async__channel_filter = flagrt.GoBind_async_PipeFilter
+var async__channel_lines = flagrt.GoBind_async_LinesPipe
+var async__channel_map = flagrt.GoBind_async_PipeMap
+
 var async__channel_reduce = flagrt.GoBind_async_PipeReduce
 
-var compiler__parse_error = flagrt.NewFunction(compiler__parse_error_variadic)
-var compiler__token_line = flagrt.NewFunction(compiler__token_line_variadic)
-var compiler__token_col = flagrt.NewFunction(compiler__token_col_variadic)
-var compiler__make_parser = flagrt.NewFunction(compiler__make_parser_variadic)
-var compiler__peek = flagrt.NewFunction(compiler__peek_variadic)
-var compiler__next_tok = flagrt.NewFunction(compiler__next_tok_variadic)
-var compiler__eof_line_col = flagrt.NewFunction(compiler__eof_line_col_variadic)
-var compiler__starts_with_char_q = flagrt.NewFunction(compiler__starts_with_char_q_variadic)
-var compiler__ends_with_char_q = flagrt.NewFunction(compiler__ends_with_char_q_variadic)
-var compiler__contains_float_mark_q = flagrt.NewFunction(compiler__contains_float_mark_q_variadic)
-var compiler__slash_count = flagrt.NewFunction(compiler__slash_count_variadic)
-var compiler__split_once = flagrt.NewFunction(compiler__split_once_variadic)
-var compiler__unescape_char = flagrt.NewFunction(compiler__unescape_char_variadic)
-var compiler__unquote_go_string = flagrt.NewFunction(compiler__unquote_go_string_variadic)
-var compiler__string_token_q = flagrt.NewFunction(compiler__string_token_q_variadic)
-var compiler__strip_edges = flagrt.NewFunction(compiler__strip_edges_variadic)
-var compiler__triple_quoted_q = flagrt.NewFunction(compiler__triple_quoted_q_variadic)
-var compiler__triple_quoted_closed_q = flagrt.NewFunction(compiler__triple_quoted_closed_q_variadic)
-var compiler__parse_char_token = flagrt.NewFunction(compiler__parse_char_token_variadic)
-var compiler__signed_decimal_int_q = flagrt.NewFunction(compiler__signed_decimal_int_q_variadic)
-var compiler__parse_atom_token = flagrt.NewFunction(compiler__parse_atom_token_variadic)
-var compiler__comment_list_q = flagrt.NewFunction(compiler__comment_list_q_variadic)
-var compiler__collection_node = flagrt.NewFunction(compiler__collection_node_variadic)
-var compiler__dispatch_error = flagrt.NewFunction(compiler__dispatch_error_variadic)
-var compiler__read_string_token = flagrt.NewFunction(compiler__read_string_token_variadic)
-var compiler__read_expr = flagrt.NewFunction(compiler__read_expr_variadic)
-var compiler__ast_node__gtcanonical = flagrt.NewFunction(compiler__ast_node__gtcanonical_variadic)
-var compiler__asts__gtcanonical = flagrt.NewFunction(compiler__asts__gtcanonical_variadic)
-var compiler__drain_remaining = flagrt.NewFunction(compiler__drain_remaining_variadic)
-var compiler__build_ast_from_tokens = flagrt.NewFunction(compiler__build_ast_from_tokens_variadic)
+var async__deref = flagrt.GoBind_async_Deref
+var async__future_piped_run = flagrt.GoBind_async_FuturePipeRun
+var async__future_run = flagrt.GoBind_async_FutureRun
+
+var async__reset_bang = flagrt.GoBind_async_Reset
+var async__select_ = flagrt.GoBind_async_Select
+var async__sleep = flagrt.GoBind_async_Sleep
+var async__swap_bang = flagrt.GoBind_async_Swap
+
+var compiler__parse_error = flagrt.RegisterDoc(flagrt.NewFunction(compiler__parse_error_variadic), "parse-error", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 5, "(defn parse-error [line col msg] (throw (str \"parse error at \" line \":\" col \": \" msg)))")
+var compiler__token_line = flagrt.RegisterDoc(flagrt.NewFunction(compiler__token_line_variadic), "token-line", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 9, "(defn token-line [tok] (:line tok))")
+var compiler__token_col = flagrt.RegisterDoc(flagrt.NewFunction(compiler__token_col_variadic), "token-col", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 10, "(defn token-col [tok] (:offset tok))")
+var compiler__make_parser = flagrt.RegisterDoc(flagrt.NewFunction(compiler__make_parser_variadic), "make-parser", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 12, "(defn make-parser [in] {:in in :la (atom :none) :last (atom nil)})")
+var compiler__peek_tok = flagrt.RegisterDoc(flagrt.NewFunction(compiler__peek_tok_variadic), "peek-tok", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 16, "(defn peek-tok [p] (let [la (deref (:la p))] (if (= :none la) (let [t (channel-receive (:in p))] (if (nil? t) (do (reset! (:la p) :eof) :eof) (do (reset! (:last p) t) (reset! (:la p) t) t))) la)))")
+var compiler__next_tok = flagrt.RegisterDoc(flagrt.NewFunction(compiler__next_tok_variadic), "next-tok", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 31, "(defn next-tok [p] (let [t (peek-tok p)] (reset! (:la p) :none) t))")
+var compiler__eof_line_col = flagrt.RegisterDoc(flagrt.NewFunction(compiler__eof_line_col_variadic), "eof-line-col", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 37, "(defn eof-line-col [p] (let [last (deref (:last p))] (if (nil? last) [1 1] [(:line last) (+ (:offset last) (count (:token last)))])))")
+var compiler__starts_with_char_q = flagrt.RegisterDoc(flagrt.NewFunction(compiler__starts_with_char_q_variadic), "starts-with-char?", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 44, "(defn starts-with-char? [token ch] (let [and-tmp (if (empty? token) false true)] (if and-tmp (= ch (first (seq token))) and-tmp)))")
+var compiler__ends_with_char_q = flagrt.RegisterDoc(flagrt.NewFunction(compiler__ends_with_char_q_variadic), "ends-with-char?", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 49, "(defn ends-with-char? [token ch] (let [and-tmp (if (empty? token) false true)] (if and-tmp (= ch (last (seq token))) and-tmp)))")
+var compiler__contains_float_mark_q = flagrt.RegisterDoc(flagrt.NewFunction(compiler__contains_float_mark_q_variadic), "contains-float-mark?", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 54, "(defn contains-float-mark? [token] (loop [cs (seq token)] (if (empty? cs) false (let [ch (first cs)] (if (let [or-tmp (= ch \".\")] (if or-tmp or-tmp (let [or-tmp (= ch \"e\")] (if or-tmp or-tmp (= ch \"E\"))))) true (recur (rest cs)))))))")
+var compiler__slash_count = flagrt.RegisterDoc(flagrt.NewFunction(compiler__slash_count_variadic), "slash-count", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 64, "(defn slash-count [token] (loop [cs (seq token) n 0] (if (empty? cs) n (recur (rest cs) (if (= \"/\" (first cs)) (+ n 1) n)))))")
+var compiler__split_once = flagrt.RegisterDoc(flagrt.NewFunction(compiler__split_once_variadic), "split-once", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 71, "(defn split-once [token sep] (loop [cs (seq token) left \"\"] (if (empty? cs) nil (if (= sep (first cs)) (loop [r (rest cs) right \"\"] (if (empty? r) [left right] (recur (rest r) (str right (first r))))) (recur (rest cs) (str left (first cs)))))))")
+var compiler__unescape_char = flagrt.RegisterDoc(flagrt.NewFunction(compiler__unescape_char_variadic), "unescape-char", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 83, "(defn unescape-char [ch] (if (= ch \"n\") \"\\n\" (if (= ch \"t\") \"\\t\" (if (= ch \"r\") \"\\r\" (if true ch nil)))))")
+var compiler__unquote_go_string = flagrt.RegisterDoc(flagrt.NewFunction(compiler__unquote_go_string_variadic), "unquote-go-string", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 91, "(defn unquote-go-string [token] (let [chars (seq token) n (count chars)] (if (let [or-tmp (< n 2)] (if or-tmp or-tmp (let [or-tmp (if (= \"\\\"\" (first chars)) false true)] (if or-tmp or-tmp (if (= \"\\\"\" (last chars)) false true))))) :error (loop [remaining (take (- n 2) (drop 1 chars)) out \"\" escaped false] (if (empty? remaining) (if escaped :error out) (let [ch (first remaining)] (if escaped (recur (rest remaining) (str out (unescape-char ch)) false) (if (= ch \"\\\\\") (recur (rest remaining) out true) (if (= ch \"\\\"\") :error (recur (rest remaining) (str out ch) false))))))))))")
+var compiler__string_token_q = flagrt.RegisterDoc(flagrt.NewFunction(compiler__string_token_q_variadic), "string-token?", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 113, "(defn string-token? [tok] (starts-with-char? (:token tok) \"\\\"\"))")
+var compiler__strip_edges = flagrt.RegisterDoc(flagrt.NewFunction(compiler__strip_edges_variadic), "strip-edges", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 117, "(defn strip-edges [token left right] (let [chars (seq token) n (count chars)] (if (<= n (+ left right)) \"\" (loop [remaining (take (- n left right) (drop left chars)) out \"\"] (if (empty? remaining) out (recur (rest remaining) (str out (first remaining))))))))")
+var compiler__triple_quoted_q = flagrt.RegisterDoc(flagrt.NewFunction(compiler__triple_quoted_q_variadic), "triple-quoted?", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 129, "(defn triple-quoted? [token] (let [chars (seq token) n (count chars)] (let [and-tmp (>= n 6)] (if and-tmp (let [and-tmp (= \"\\\"\" (nth chars 0))] (if and-tmp (let [and-tmp (= \"\\\"\" (nth chars 1))] (if and-tmp (= \"\\\"\" (nth chars 2)) and-tmp)) and-tmp)) and-tmp))))")
+var compiler__triple_quoted_closed_q = flagrt.RegisterDoc(flagrt.NewFunction(compiler__triple_quoted_closed_q_variadic), "triple-quoted-closed?", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 138, "(defn triple-quoted-closed? [token] (let [chars (seq token) n (count chars)] (let [and-tmp (>= n 6)] (if and-tmp (let [and-tmp (= \"\\\"\" (nth chars (- n 1)))] (if and-tmp (let [and-tmp (= \"\\\"\" (nth chars (- n 2)))] (if and-tmp (= \"\\\"\" (nth chars (- n 3))) and-tmp)) and-tmp)) and-tmp))))")
+var compiler__parse_char_token = flagrt.RegisterDoc(flagrt.NewFunction(compiler__parse_char_token_variadic), "parse-char-token", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 147, "(defn parse-char-token [token line col] (let [text (subs token 1)] (if (= text \"space\") {:kind :char :value \" \" :line line :col col} (if (= text \"newline\") {:kind :char :value \"\\n\" :line line :col col} (if (= text \"tab\") {:kind :char :value \"\\t\" :line line :col col} (if (= 1 (count (seq text))) {:kind :char :value text :line line :col col} (if true (parse-error line col \"unsupported character literal\") nil)))))))")
+var compiler__signed_decimal_int_q = flagrt.RegisterDoc(flagrt.NewFunction(compiler__signed_decimal_int_q_variadic), "signed-decimal-int?", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 157, "(defn signed-decimal-int? [token] (let [and-tmp (if (empty? token) false true)] (if and-tmp (loop [cs (seq token) idx 0] (if (empty? cs) (> idx 0) (let [ch (first cs)] (if (let [and-tmp (= idx 0)] (if and-tmp (let [or-tmp (= ch \"+\")] (if or-tmp or-tmp (= ch \"-\"))) and-tmp)) (if (empty? (rest cs)) false (recur (rest cs) (+ idx 1))) (if (if (nil? (long/parse ch)) false true) (recur (rest cs) (+ idx 1)) false))))) and-tmp)))")
+var compiler__parse_atom_token = flagrt.RegisterDoc(flagrt.NewFunction(compiler__parse_atom_token_variadic), "parse-atom-token", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 172, "(defn parse-atom-token [tok] (let [token (:token tok) line (token-line tok) col (token-col tok)] (if (let [and-tmp (starts-with-char? token \":\")] (if and-tmp (> (count token) 1) and-tmp)) {:kind :keyword :name (subs token 1) :line line :col col} (if (let [and-tmp (starts-with-char? token \"\\\\\")] (if and-tmp (> (count token) 1) and-tmp)) (parse-char-token token line col) (if (let [and-tmp (= 1 (slash-count token))] (if and-tmp (let [and-tmp (if (starts-with-char? token \"/\") false true)] (if and-tmp (if (ends-with-char? token \"/\") false true) and-tmp)) and-tmp)) (let [parts (split-once token \"/\") numerator (long/parse (first parts)) denominator (long/parse (first (rest parts)))] (if (let [and-tmp (if (nil? numerator) false true)] (if and-tmp (if (nil? denominator) false true) and-tmp)) (if (= 0 denominator) (parse-error line col \"ratio denominator cannot be zero\") {:kind :ratio :numerator numerator :denominator denominator :line line :col col}) {:kind :symbol :name token :line line :col col})) (if (let [and-tmp (ends-with-char? token \"N\")] (if and-tmp (signed-decimal-int? (subs token 0 (- (count token) 1))) and-tmp)) {:kind :bigint :value (subs token 0 (- (count token) 1)) :line line :col col} (if true (let [as-int (long/parse token)] (if (let [and-tmp (if (nil? as-int) false true)] (if and-tmp (signed-decimal-int? token) and-tmp)) {:kind :int :value as-int :line line :col col} (if (contains-float-mark? token) (try {:kind :float :value (double (json/read-str token)) :raw token :line line :col col} (catch Exception e {:kind :symbol :name token :line line :col col})) {:kind :symbol :name token :line line :col col}))) nil)))))))")
+var compiler__comment_list_q = flagrt.RegisterDoc(flagrt.NewFunction(compiler__comment_list_q_variadic), "comment-list?", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 211, "(defn comment-list? [elements] (let [and-tmp (if (empty? elements) false true)] (if and-tmp (let [and-tmp (= :symbol (:kind (first elements)))] (if and-tmp (= \"comment\" (:name (first elements))) and-tmp)) and-tmp)))")
+var compiler__collection_node = flagrt.RegisterDoc(flagrt.NewFunction(compiler__collection_node_variadic), "collection-node", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 217, "(defn collection-node [kind elements tok] (if (= kind :map) {:kind :map :entries elements :line (token-line tok) :col (token-col tok)} {:kind kind :elements elements :line (token-line tok) :col (token-col tok)}))")
+var compiler__dispatch_error = flagrt.RegisterDoc(flagrt.NewFunction(compiler__dispatch_error_variadic), "dispatch-error", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 223, "(defn dispatch-error [tok] (if (= \"#\" (:token tok)) (parse-error (token-line tok) (token-col tok) \"unexpected end after #\") (parse-error (token-line tok) (token-col tok) \"unsupported reader dispatch\")))")
+var compiler__read_string_token = flagrt.RegisterDoc(flagrt.NewFunction(compiler__read_string_token_variadic), "read-string-token", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 229, "(defn read-string-token [p] (let [tok (next-tok p) token (:token tok) line (token-line tok) col (token-col tok)] (if (triple-quoted? token) (if (triple-quoted-closed? token) {:kind :string :value (strip-edges token 3 3) :line line :col col} (parse-error line col \"unterminated string literal\")) (let [unquoted (unquote-go-string token)] (if (= :error unquoted) (parse-error line col \"unterminated string literal\") {:kind :string :value unquoted :line line :col col})))))")
+var compiler__read_expr = flagrt.RegisterDoc(flagrt.NewFunction(compiler__read_expr_variadic), "read-expr", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 244, "(defn read-expr [p] (let [tok (peek-tok p)] (if (= :eof tok) (let [pos (eof-line-col p)] (parse-error (first pos) (first (rest pos)) \"unexpected end of input\")) (let [token (:token tok)] (if (let [or-tmp (= token \"(\")] (if or-tmp or-tmp (let [or-tmp (= token \"[\")] (if or-tmp or-tmp (let [or-tmp (= token \"|\")] (if or-tmp or-tmp (let [or-tmp (= token \"{\")] (if or-tmp or-tmp (= token \"#{\"))))))))) (let [kind (if (= token \"(\") :list (if (= token \"[\") :vector (if (= token \"|\") :pipe-vector (if (= token \"{\") :map (if true :set nil))))) closer (if (= token \"(\") \")\" (if (= token \"[\") \"]\" (if (= token \"|\") \"|\" (if true \"}\" nil)))) missing (if (= token \"(\") \"missing closing \\\")\\\"\" (if (= token \"[\") \"missing closing \\\"]\\\"\" (if (= token \"|\") \"missing closing \\\"|\\\"\" (if true \"missing closing \\\"}\\\"\" nil)))) open (next-tok p)] (loop [elements |[]] (let [cur (peek-tok p)] (if (= :eof cur) (parse-error (token-line open) (token-col open) missing) (if (= closer (:token cur)) (do (next-tok p) (if (let [and-tmp (= kind :list)] (if and-tmp (comment-list? elements) and-tmp)) nil (collection-node kind elements open))) (let [item (read-expr p)] (if (nil? item) (recur elements) (recur (conj elements item))))))))) (if (= token \"#(\") (let [open (next-tok p)] (loop [elements |[]] (let [cur (peek-tok p)] (if (= :eof cur) (parse-error (token-line open) (token-col open) \"missing closing \\\")\\\"\") (if (= \")\" (:token cur)) (do (next-tok p) {:kind :hash-fn :body {:kind :list :elements elements :line (token-line open) :col (token-col open)} :line (token-line open) :col (token-col open)}) (let [item (read-expr p)] (if (nil? item) (recur elements) (recur (conj elements item))))))))) (if (= token \"^\") (let [meta-tok (next-tok p) meta (read-expr p) target (read-expr p)] {:kind :meta :meta meta :target target :line (token-line meta-tok) :col (token-col meta-tok)}) (if (= token \"'\") (let [quote-tok (next-tok p) quoted (read-expr p)] (if (= :symbol (:kind quoted)) {:kind :quoted-symbol :name (:name quoted) :line (token-line quote-tok) :col (token-col quote-tok)} (if (= :list (:kind quoted)) {:kind :quoted-list :elements (:elements quoted) :line (token-line quote-tok) :col (token-col quote-tok)} (if true (parse-error (token-line quote-tok) (token-col quote-tok) \"quote currently supports symbols and lists\") nil)))) (if (string-token? tok) (read-string-token p) (if (let [or-tmp (= token \")\")] (if or-tmp or-tmp (let [or-tmp (= token \"]\")] (if or-tmp or-tmp (= token \"}\"))))) (parse-error (token-line tok) (token-col tok) \"expected expression\") (if (starts-with-char? token \"#\") (do (next-tok p) (dispatch-error tok)) (if true (do (next-tok p) (parse-atom-token tok)) nil))))))))))))")
+var compiler__ast_node__gtcanonical = flagrt.RegisterDoc(flagrt.NewFunction(compiler__ast_node__gtcanonical_variadic), "ast-node->canonical", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 329, "(defn ast-node->canonical [expr] (let [kind (:kind expr) line (:line expr) col (:col expr) join (fn [nodes] (loop [remaining nodes out \"\" first? true] (if (empty? remaining) out (let [piece (ast-node->canonical (first remaining))] (if first? (recur (rest remaining) piece false) (recur (rest remaining) (str out \" \" piece) false))))))] (if (= kind :list) (str \"(:list :line \" line \" :col \" col \" :elements [\" (join (:elements expr)) \"])\") (if (= kind :vector) (str \"(:vector :line \" line \" :col \" col \" :elements [\" (join (:elements expr)) \"])\") (if (= kind :pipe-vector) (str \"(:pipe-vector :line \" line \" :col \" col \" :elements [\" (join (:elements expr)) \"])\") (if (= kind :map) (str \"(:map :line \" line \" :col \" col \" :entries [\" (join (:entries expr)) \"])\") (if (= kind :set) (str \"(:set :line \" line \" :col \" col \" :elements [\" (join (:elements expr)) \"])\") (if (= kind :hash-fn) (str \"(:hash-fn :line \" line \" :col \" col \" :body \" (ast-node->canonical (:body expr)) \")\") (if (= kind :meta) (str \"(:meta :line \" line \" :col \" col \" :meta \" (ast-node->canonical (:meta expr)) \" :target \" (ast-node->canonical (:target expr)) \")\") (if (= kind :symbol) (str \"(:symbol :name \" (:name expr) \" :line \" line \" :col \" col \")\") (if (= kind :keyword) (str \"(:keyword :name \" (:name expr) \" :line \" line \" :col \" col \")\") (if (= kind :quoted-symbol) (str \"(:quoted-symbol :name \" (:name expr) \" :line \" line \" :col \" col \")\") (if (= kind :quoted-list) (str \"(:quoted-list :line \" line \" :col \" col \" :elements [\" (join (:elements expr)) \"])\") (if (= kind :string) (str \"(:string :value \" (format \"%q\" (:value expr)) \" :line \" line \" :col \" col \")\") (if (= kind :char) (str \"(:char :value \" (format \"%q\" (:value expr)) \" :line \" line \" :col \" col \")\") (if (= kind :int) (str \"(:int :value \" (:value expr) \" :line \" line \" :col \" col \")\") (if (= kind :bigint) (str \"(:bigint :value \" (:value expr) \" :line \" line \" :col \" col \")\") (if (= kind :float) (str \"(:float :value \" (:value expr) \" :raw \" (:raw expr) \" :line \" line \" :col \" col \")\") (if (= kind :ratio) (str \"(:ratio :numerator \" (:numerator expr) \" :denominator \" (:denominator expr) \" :line \" line \" :col \" col \")\") (if true (throw (str \"unsupported AST node \" kind)) nil))))))))))))))))))))")
+var compiler__asts__gtcanonical = flagrt.RegisterDoc(flagrt.NewFunction(compiler__asts__gtcanonical_variadic), "asts->canonical", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 380, "(defn asts->canonical [exprs] (loop [remaining exprs out \"\" first? true] (if (empty? remaining) out (let [piece (ast-node->canonical (first remaining))] (if first? (recur (rest remaining) piece false) (recur (rest remaining) (str out \"\\n\" piece) false))))))")
+var compiler__drain_remaining = flagrt.RegisterDoc(flagrt.NewFunction(compiler__drain_remaining_variadic), "drain-remaining", "", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 390, "(defn drain-remaining [in] (loop [_more true] (if (nil? (channel-receive in)) nil (recur true))))")
+
+var compiler__build_ast_from_tokens = flagrt.RegisterDoc(flagrt.NewFunction(compiler__build_ast_from_tokens_variadic), "build-ast-from-tokens", "Read SourceToken maps from in, parse top-level expressions, and send AST nodes to a new output channel.", "/Users/davidhanley/projects/FLAG/libraries/compiler/build-ast.lib", 397, "(defn build-ast-from-tokens \"Read SourceToken maps from in, parse top-level expressions, and send AST nodes to a new output channel.\" [in] (let [out (make-channel 64) p (make-parser in)] (async/go-run (fn [] (do (try (loop [_more true] (let [tok (peek-tok p)] (if (= :eof tok) nil (let [form (read-expr p)] (if (nil? form) (recur true) (do (channel-send out form) (recur true))))))) (catch Exception e (channel-send out {:kind :error :message (ex-message e)})) (finally (channel-close out) (drain-remaining in)))))) out))")
+var astflagLong_1 = flagrt.NewLong(1)
+var astflagKw_file = flagrt.NewKeyword("file")
+var astflagKw_channel = flagrt.NewKeyword("channel")
+var astflagLong_2 = flagrt.NewLong(2)
+var astflagLong_3 = flagrt.NewLong(3)
+var astflagLong_4 = flagrt.NewLong(4)
+var astflagLong_5 = flagrt.NewLong(5)
+var astflagLong_6 = flagrt.NewLong(6)
+var astflagLong_7 = flagrt.NewLong(7)
+var astflagLong_8 = flagrt.NewLong(8)
+var astflagLong_9 = flagrt.NewLong(9)
+var astflagKw_int = flagrt.NewKeyword("int")
+var astflagKw_float = flagrt.NewKeyword("float")
+var astflagKw_bigint = flagrt.NewKeyword("bigint")
+var astflagKw_ratio = flagrt.NewKeyword("ratio")
+var astflagKw_string = flagrt.NewKeyword("string")
+var astflagKw_symbol = flagrt.NewKeyword("symbol")
+var astflagKw_keyword = flagrt.NewKeyword("keyword")
+var astflagKw_map = flagrt.NewKeyword("map")
+var astflagKw_record = flagrt.NewKeyword("record")
+var astflagKw_vector = flagrt.NewKeyword("vector")
+var astflagKw_set = flagrt.NewKeyword("set")
+var astflagKw_list = flagrt.NewKeyword("list")
+var astflagKw_array = flagrt.NewKeyword("array")
+var astflagKw_lazy_list = flagrt.NewKeyword("lazy-list")
+var astflagKw_range = flagrt.NewKeyword("range")
+var astflagVec = flagrt.NewArray()
+var astflagPipeVec = flagrt.NewVector()
+var astflagMap = flagrt.NewMap()
+var astflagSet = flagrt.NewSet()
+var astflagLong_0 = flagrt.NewLong(0)
 var astflagKw_line = flagrt.NewKeyword("line")
 var astflagKw_offset = flagrt.NewKeyword("offset")
 var astflagKw_in = flagrt.NewKeyword("in")
@@ -1875,55 +1929,35 @@ var astflagKw_la = flagrt.NewKeyword("la")
 var astflagKw_none = flagrt.NewKeyword("none")
 var astflagKw_last = flagrt.NewKeyword("last")
 var astflagKw_eof = flagrt.NewKeyword("eof")
-var astflagVec = flagrt.NewArray(flagrt.NewLong(1), flagrt.NewLong(1))
+var astflagVec_1 = flagrt.NewArray(astflagLong_1, astflagLong_1)
 var astflagKw_token = flagrt.NewKeyword("token")
-var astflagStr_ = flagrt.NewString("")
-var astflagStr__ = flagrt.NewString("\r")
-var astflagStr___1 = flagrt.NewString("\t")
-var astflagStr___2 = flagrt.NewString("\n")
 var astflagKw_error = flagrt.NewKeyword("error")
-var astflagStr___3 = flagrt.NewString("\"")
+var astflagStr__ = flagrt.NewString("\"")
 var astflagKw_kind = flagrt.NewKeyword("kind")
 var astflagKw_char = flagrt.NewKeyword("char")
 var astflagKw_value = flagrt.NewKeyword("value")
+var astflagStr___1 = flagrt.NewString(" ")
 var astflagKw_col = flagrt.NewKeyword("col")
+var astflagStr___2 = flagrt.NewString("\n")
+var astflagStr___3 = flagrt.NewString("\t")
 var astflagStr_unsupported_character_li = flagrt.NewString("unsupported character literal")
 var astflagStr___4 = flagrt.NewString(":")
-var astflagKw_keyword = flagrt.NewKeyword("keyword")
 var astflagKw_name = flagrt.NewKeyword("name")
 var astflagStr___5 = flagrt.NewString("\\")
 var astflagStr___6 = flagrt.NewString("/")
 var astflagStr_ratio_denominator_cannot = flagrt.NewString("ratio denominator cannot be zero")
-var astflagKw_ratio = flagrt.NewKeyword("ratio")
 var astflagKw_numerator = flagrt.NewKeyword("numerator")
 var astflagKw_denominator = flagrt.NewKeyword("denominator")
-var astflagKw_symbol = flagrt.NewKeyword("symbol")
 var astflagStr_N = flagrt.NewString("N")
-var astflagKw_bigint = flagrt.NewKeyword("bigint")
-var astflagKw_int = flagrt.NewKeyword("int")
-var astflagKw_float = flagrt.NewKeyword("float")
 var astflagKw_raw = flagrt.NewKeyword("raw")
-var astflagKw_map = flagrt.NewKeyword("map")
 var astflagKw_entries = flagrt.NewKeyword("entries")
 var astflagKw_elements = flagrt.NewKeyword("elements")
 var astflagStr_unexpected_end_after__ = flagrt.NewString("unexpected end after #")
 var astflagStr_unsupported_reader_dispa = flagrt.NewString("unsupported reader dispatch")
-var astflagKw_string = flagrt.NewKeyword("string")
 var astflagStr_unterminated_string_lite = flagrt.NewString("unterminated string literal")
 var astflagStr_unexpected_end_of_input = flagrt.NewString("unexpected end of input")
-var astflagKw_list = flagrt.NewKeyword("list")
-var astflagKw_vector = flagrt.NewKeyword("vector")
 var astflagKw_pipe_vector = flagrt.NewKeyword("pipe-vector")
-var astflagKw_set = flagrt.NewKeyword("set")
-var astflagStr___7 = flagrt.NewString("}")
-var astflagStr___8 = flagrt.NewString("|")
-var astflagStr___9 = flagrt.NewString("]")
-var astflagStr___10 = flagrt.NewString(")")
-var astflagStr_missing_closing____ = flagrt.NewString("missing closing \"}\"")
-var astflagStr_missing_closing_____1 = flagrt.NewString("missing closing \"|\"")
-var astflagStr_missing_closing_____2 = flagrt.NewString("missing closing \"]\"")
-var astflagStr_missing_closing_____3 = flagrt.NewString("missing closing \")\"")
-var astflagVec_1 = flagrt.NewArray()
+var astflagStr_missing_closing____ = flagrt.NewString("missing closing \")\"")
 var astflagKw_hash_fn = flagrt.NewKeyword("hash-fn")
 var astflagKw_body = flagrt.NewKeyword("body")
 var astflagKw_meta = flagrt.NewKeyword("meta")
@@ -1932,5 +1966,6 @@ var astflagKw_quoted_symbol = flagrt.NewKeyword("quoted-symbol")
 var astflagKw_quoted_list = flagrt.NewKeyword("quoted-list")
 var astflagStr_quote_currently_supports = flagrt.NewString("quote currently supports symbols and lists")
 var astflagStr_expected_expression = flagrt.NewString("expected expression")
-var astflagStr___11 = flagrt.NewString("#")
+var astflagStr___7 = flagrt.NewString("#")
+var astflagLong_64 = flagrt.NewLong(64)
 var astflagKw_message = flagrt.NewKeyword("message")

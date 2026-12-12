@@ -8,7 +8,7 @@ FLAG = Clojure-like Lisp → Go. Write Clojure **except** below. Source of truth
 
 ## Intentional ≠ Clojure
 
-- `[1 2 3]` **array** (slice). Persistent vector is `| 1 2 3 |` / `(vector/vector 1 2 3)`. `vector?` only `| |`. Prefer `| |` for conj/pop/assoc-end; `[]` for small literals. `vec` → array.
+- `[1 2 3]` **array** (slice). Persistent vector is `| 1 2 3 |` / `(vector/vector 1 2 3)`. `vector?` only `| |`. Persistent array `conj` / grow-`assoc` panic; grow with `conj!`/`assoc!`/`into` or `| |`. `[]` for small literals. `vec` → array.
 - Modules: **first form** `{:namespace "foo" :exports [a b] :imports ["bar.flag" ["async.lib" :as "async" :refer [go]]]}`. Private default. Bare import → `ns/name`. `(ns x)` display-only, no require.
 - Concurrency **not core**: `{:imports [["async.lib" :refer [go future atom deref reset! swap! make-channel channel-send channel-receive]]]}`. `future` → 0-arg fn `(f)` (or chan if `[:piped? true …]`). Atoms: no watches, no `@`. No `core.async`.
 - `for` → eager **array**. `doseq` eager (`DoAll`). `dotimes` eager `0..n-1` → `nil`. No `while`; use `loop`/`recur`.

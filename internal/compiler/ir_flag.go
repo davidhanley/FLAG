@@ -367,7 +367,7 @@ func irExprsToFlagVector(exprs []IRExpr) flagrt.Value {
 	for _, expr := range exprs {
 		vals = append(vals, irExprToFlagValue(expr))
 	}
-	return flagrt.NewArray(vals...)
+	return flagrt.NewVector(vals...)
 }
 
 func irStmtsToFlagVector(stmts []IRStmt) flagrt.Value {
@@ -375,7 +375,7 @@ func irStmtsToFlagVector(stmts []IRStmt) flagrt.Value {
 	for _, stmt := range stmts {
 		vals = append(vals, irStmtToFlagValue(stmt))
 	}
-	return flagrt.NewArray(vals...)
+	return flagrt.NewVector(vals...)
 }
 
 func stringsToFlagVector(names []string) flagrt.Value {
@@ -383,7 +383,7 @@ func stringsToFlagVector(names []string) flagrt.Value {
 	for _, name := range names {
 		vals = append(vals, flagrt.NewString(name))
 	}
-	return flagrt.NewArray(vals...)
+	return flagrt.NewVector(vals...)
 }
 
 func flagRenderIRExpr(expr IRExpr) (out string, ok bool) {

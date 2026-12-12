@@ -39,7 +39,9 @@ package-mode emit. Interned constants are prefixed per file (`flag*`,
 package. Tokenizer keeps referenced helpers (`inc`, `stdlib__second` /
 `stdlib__third`), the `SourceToken` / `TokenState` / `ParseToken` records, and
 renames Go-predeclared prelude names (`close` → `prologue_close`) so they do
-not shadow builtins.
+not shadow builtins. `tokengen` drops decls already emitted in the other
+`*_flag_gen.go` files (same package), so `with-open` → `prologue__close` does
+not collide with `lowergen`.
 
 ## `expand-macros`
 

@@ -7,8 +7,8 @@ FRS is a lispy scoring pipeline (lazy `range`, ratios, keyword maps, `group-by`,
 kernels drop I/O so the runtime gap shows up. After lazy `range`, CPU totals
 are close; the pause after `races-considered.html` is `compute-sex-results`
 (3 categories × 4 sexes) plus constructs below. Huge **ratio** sums can
-favor FLAG. `(conj [] …)` is the worst FLAG/Clojure mismatch (arrays copy;
-Clojure `[]` is a vector). Bound-keyword **Call** `(sex race)` was ~6× before `Call1` (now `KeywordGet`).
+favor FLAG. Persistent `(conj [] …)` is now an error (use `conj!` on a
+transient array, or a vector). Bound-keyword **Call** `(sex race)` was ~6× before `Call1` (now `KeywordGet`).
 
 ## Run
 
@@ -58,7 +58,7 @@ No-arg; not a date. Prefer this over `t/now` for benchmarks.
 | `sort-by-desc` | `(sort-by :total >)` | Descending comparator after scoring. |
 | `athlete-row` | `create-athlete-row` | `select-keys` / `merge` / `reduce +` / `apply max`. |
 | `group-by-vals` | `(mapcat rest (group-by :name …))` | Groups as seq of seqs. |
-| `partition-ages`, `array-conj-grow` | `partition-when` | FRS now `conj`s **vectors**; `array-conj-grow` still shows FLAG `[]` copy-on-conj vs Clojure vectors. |
+| `partition-ages`, `array-conj-grow` | `partition-when` | FRS and `partition-ages` grow **transient arrays**; `array-conj-grow` is FLAG `conj!` vs Clojure persistent `[]` (vector). |
 | `str-nested-maps` | `(println races)` after load | Printing nested maps; FLAG `String` of HAMT/array-maps. |
 | `frs-sex-results` | `compute-sex-results` ×12 | Full CPU loop between races-considered and HTML. |
 | `string-pipeline` | CSV `trim` / `upper-case` | Usually closer to Clojure; not the FRS 4× by itself. |
@@ -67,5 +67,5 @@ Compiled `loop`/`recur` is a Go `for` with binding assigns and `continue`.
 `(inc x)` is `flagrt.Inc`. Int literals intern like keywords.
 
 `(range)` is a Go int64 cursor (`:range`), not a lazy list. Remaining leads are
-boxed maps / `assoc` / `group-by`. FRS `partition-when` uses vectors. FLAG
-array `conj` still copies (`array-conj-grow`).
+boxed maps / `assoc` / `group-by`. FRS `partition-when` uses transient arrays.
+FLAG persistent array `conj` panics; `array-conj-grow` uses `conj!`.

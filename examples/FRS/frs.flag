@@ -177,18 +177,22 @@
 
 (defn partition-when
   "Like partition-by but decides split based on consecutive pairs.
-  Groups are vectors so conj is cheap (FLAG [] copies on every conj)."
+  Builds arrays via transients (persistent array conj is an error)."
   [should-continue? coll]
   (if (not-empty? coll)
-    (reduce
-     (fn [acc x]
-       (if (or (empty? acc)
-               (should-continue? (last (last acc)) x))
-         (update acc (dec (count acc)) conj x)
-         (conj acc (into | | [x]))))
-     (into | | [(into | | [(first coll)])])
-     (next coll))
-    | |))
+    (loop [xs (next coll)
+           group (transient [(first coll)])
+           acc (transient [])]
+      (if (or (nil? xs) (empty? xs))
+        (persistent! (conj! acc (persistent! group)))
+        (let [x (first xs)
+              prev (nth group (dec (count group)))]
+          (if (should-continue? prev x)
+            (recur (next xs) (conj! group x) acc)
+            (recur (next xs)
+                   (transient [x])
+                   (conj! acc (persistent! group)))))))
+    []))
 
 (defn ages-compatible?
   "See if two athletes might be the same person based on age."

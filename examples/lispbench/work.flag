@@ -134,21 +134,27 @@
   (count (mapcat rest (group-by :name (athletes n)))))
 
 (defn partition-ages [n]
-  ;; partition-when: last of last, update+conj on FLAG vectors
+  ;; FRS partition-when: transient arrays (persistent array conj is an error)
   (let [xs (sort-by :age (athletes n))]
-    (count
-     (reduce
-      (fn [acc x]
-        (if (or (empty? acc)
-                (<= (- (:age x) (:age (last (last acc)))) 1))
-          (update acc (dec (count acc)) conj x)
-          (conj acc (into | | [x]))))
-      (into | | [(into | | [(first xs)])])
-      (next xs)))))
+    (if (empty? xs)
+      0
+      (count
+       (loop [more (next xs)
+              group (transient [(first xs)])
+              acc (transient [])]
+         (if (or (nil? more) (empty? more))
+           (persistent! (conj! acc (persistent! group)))
+           (let [x (first more)
+                 prev (nth group (dec (count group)))]
+             (if (<= (- (:age x) (:age prev)) 1)
+               (recur (next more) (conj! group x) acc)
+               (recur (next more)
+                      (transient [x])
+                      (conj! acc (persistent! group)))))))))))
 
 (defn array-conj-grow [n]
-  ;; FRS [x] / conj on [] — FLAG arrays copy; Clojure [] is a vector
-  (count (reduce conj [] (range n))))
+  ;; Grow an array via transients (persistent array conj panics)
+  (count (persistent! (reduce conj! (transient []) (range n)))))
 
 (defn str-nested-maps [n]
   ;; (println races) after load-recent-races — stringify nested maps

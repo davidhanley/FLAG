@@ -428,7 +428,7 @@
          (ir/render-ir (lower/call-ast-to-ir
                          {:kind :list
                           :elements [{:kind :keyword :name "a"}]}))))
-  (is (= "flagrt.Call(f, flagrt.NewLong(1))"
+  (is (= "flagrt.Call1(f, flagrt.NewLong(1))"
          (ir/render-ir (lower/call-to-ir
                          (ir/ir-ident "f")
                          [(ir/ir-call (ir/ir-selector "flagrt" "NewLong") [(ir/ir-int 1)])]))))
@@ -607,7 +607,7 @@
     (is (= "foo_arity_1(flagrt.NewLong(1))" (ir/render-ir (:expr fn-out))))
     (is (= "flagrt.GoBind_packages_StringReplace.Fn(flagrt.NewString(\"a\"), flagrt.NewString(\"a\"), flagrt.NewString(\"b\"))"
            (ir/render-ir (:expr bind-out))))
-    (is (= "flagrt.Call(f, flagrt.NewLong(1))" (ir/render-ir (:expr local-out))))
+    (is (= "flagrt.Call1(f, flagrt.NewLong(1))" (ir/render-ir (:expr local-out))))
     (is (= "async__select_.Fn(ch)" (ir/render-ir (:expr select-out))))))
 
 (deftest lower-module-calls-use-arity

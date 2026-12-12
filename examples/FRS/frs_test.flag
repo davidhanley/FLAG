@@ -263,21 +263,19 @@
   (testing "see if same-named athletes get separated"
     (let [partitioned-hanleys (partition-athlete hanleys)]
       (is (= (count partitioned-hanleys) 2))
-      (is (= partitioned-hanleys
-             (into | |
-                   [(into | | [{:age  nil
-                                :name "DAVID HANLEY"}
-                               {:age  30
-                                :name "DAVID HANLEY"}])
-                    (into | | [{:age  50
-                                :name "DAVID HANLEY"}
-                               {:age  51
-                                :name "DAVID HANLEY"}])]))))))
+      (is (= partitioned-hanleys [[{:age  nil
+                                    :name "DAVID HANLEY"}
+                                   {:age  30
+                                    :name "DAVID HANLEY"}]
+                                  [{:age  50
+                                    :name "DAVID HANLEY"}
+                                   {:age  51
+                                    :name "DAVID HANLEY"}]])))))
 
 (deftest test-partition-when-edges
   (testing "empty and singleton"
-    (is (= | | (partition-when ages-compatible? [])))
-    (is (= (into | | [(into | | [{:name "A" :age 30}])])
+    (is (= [] (partition-when ages-compatible? [])))
+    (is (= [[{:name "A" :age 30}]]
            (partition-when ages-compatible? [{:name "A" :age 30}])))))
 
 

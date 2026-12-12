@@ -270,27 +270,27 @@
     (is (= [] (and [] [])))
     (is (= 1 (and 1 1))))
   (testing "short-circuit and single evaluation"
-    (let [^{:volatile true} acc []]
+    (let [^{:volatile true} acc | |]
       (let [result (or (do (update! acc (conj acc 1)) false)
                        (do (update! acc (conj acc 2)) 2)
                        (do (update! acc (conj acc 3)) 3))]
         (is (= 2 result))
-        (is (= [1 2] acc))))
-    (let [^{:volatile true} acc []]
+        (is (= | 1 2 | acc))))
+    (let [^{:volatile true} acc | |]
       (let [result (or (do (update! acc (conj acc 1)) 7) 9)]
         (is (= 7 result))
-        (is (= [1] acc))))
-    (let [^{:volatile true} acc []]
+        (is (= | 1 | acc))))
+    (let [^{:volatile true} acc | |]
       (let [result (and (do (update! acc (conj acc 1)) 1)
                         (do (update! acc (conj acc 2)) false)
                         (do (update! acc (conj acc 3)) 3))]
         (is (= false result))
-        (is (= [1 2] acc))))
-    (let [^{:volatile true} acc []]
+        (is (= | 1 2 | acc))))
+    (let [^{:volatile true} acc | |]
       (let [result (and (do (update! acc (conj acc 1)) 1)
                         (do (update! acc (conj acc 2)) 2))]
         (is (= 2 result))
-        (is (= [1 2] acc))))))
+        (is (= | 1 2 | acc))))))
 
 (deftest unused-bindings
   (testing "_ and _-prefixed names are intentionally unused"
@@ -342,21 +342,21 @@
 
 (deftest defer-form
   (testing "runs thunk after enclosing do returns"
-    (let [^{:volatile true} acc []]
+    (let [^{:volatile true} acc | |]
       (let [during (do
                      (defer (fn [] (update! acc (conj acc 2))))
                      (update! acc (conj acc 1))
                      acc)]
-        (is (= [1] during))
-        (is (= [1 2] acc)))))
+        (is (= | 1 | during))
+        (is (= | 1 2 | acc)))))
   (testing "multiple defers run LIFO"
-    (let [^{:volatile true} acc []]
+    (let [^{:volatile true} acc | |]
       ((fn []
          (do
            (defer (fn [] (update! acc (conj acc 3))))
            (defer (fn [] (update! acc (conj acc 2))))
            (update! acc (conj acc 1)))))
-      (is (= [1 2 3] acc))))
+      (is (= | 1 2 3 | acc))))
   (testing "last body form yields nil"
     (is (= nil (do (defer (fn [] 1)))))))
 
@@ -445,8 +445,10 @@
     (is (false? (boolean nil)))
     (is (false? (boolean false)))
     (is (= #{1 2} (set [1 1 2])))
-    (is (= [1 2 3] (conj [1 2] 3)))
-    (is (= [1 2 3 4] (conj [1 2] 3 4)))
+    (expect-exception (conj [1 2] 3) "transient")
+    (expect-exception (conj [1 2] 3 4) "transient")
+    (is (= [1 2 3] (persistent! (conj! (transient [1 2]) 3))))
+    (is (= [1 2 3 4] (persistent! (conj! (transient [1 2]) 3 4))))
     (is (= '(3 2 1) (conj '(1) 2 3)))
     (is (= | 1 2 3 | (conj | 1 2 | 3)))
     (is (= #{1 2 3} (conj #{1 2} 3)))
@@ -568,7 +570,8 @@
           b (pop a)]
       (is (= [1 2 3] a))
       (is (= [1 2] b))
-      (is (= [1 2 99] (conj b 99)))
+      (expect-exception (conj b 99) "transient")
+      (is (= [1 2 99] (persistent! (conj! (transient b) 99))))
       (is (= [1 2 3] a)))
     (expect-exception (pop nil) "empty list")
     (expect-exception (pop (list)) "empty list")
@@ -777,7 +780,8 @@
     (is (= [10] (reductions + 10 nil)))
     (is (= [0 1 3 6] (vec (take 4 (reductions + (range))))))
     (is (= [0 0 1 3 6] (vec (take 5 (reductions + 0 (range))))))
-    (is (= [[] [1] [1 2]] (vec (reductions conj [] [1 2]))))
+    (is (= [| | | 1 | | 1 2 |] (vec (reductions conj | | [1 2]))))
+    (expect-exception (vec (reductions conj [] [1 2])) "transient")
     (is (= [1 3 6] (vec (apply reductions [+ [1 2 3]]))))
     (is (= [0 1 3 6] (vec (apply reductions [+ 0 [1 2 3]]))))
     (is (= {:a 2 :b 1} (frequencies [:a :b :a])))
@@ -977,7 +981,7 @@
   (testing "assoc dissoc assoc-in dissoc-in update update-in keys vals find lookup"
     (is (= {:a 1 :b 2} (assoc {:a 1} :b 2)))
     (is (= [1 9 3] (assoc [1 2 3] 1 9)))
-    (is (= [1 2 3] (assoc [1 2] 2 3)))
+    (expect-exception (assoc [1 2] 2 3) "transient")
     (is (= [:a :b] (assoc [1 2] 0 :a 1 :b)))
     (is (= | 1 9 3 | (assoc | 1 2 3 | 1 9)))
     (is (= | 1 2 3 | (assoc | 1 2 | 2 3)))
@@ -996,9 +1000,9 @@
     (is (= {:a 1 :b 2 :c 3 :d 4 :e 5 :f 6 :g 7 :h 8 :i 9}
            (assoc {:a 1 :b 2 :c 3 :d 4 :e 5 :f 6 :g 7 :h 8} :i 9)))
     (is (= {} (let [m {}] (assoc m :a 1) m)))
-    (is (= [7] (assoc [] 0 7)))
+    (expect-exception (assoc [] 0 7) "transient")
     (is (= | 7 | (assoc | | 0 7)))
-    (is (= [1 2] (assoc [1] 1N 2)))
+    (expect-exception (assoc [1] 1N 2) "transient")
     (expect-exception (assoc [1] -1 0) "non-negative")
     (expect-exception (assoc | 1 | 0.0 0) "integer")
     (expect-exception (assoc [1] (identity "0") 0) "integer")
@@ -1065,7 +1069,8 @@
     (expect-exception (contains? (identity "ab") 0) "map or set")
     (is (= {:a 3} (update {:a 1} :a + 2)))
     (is (= [1 2 9] (update [1 2 3] 2 (fn [_] 9))))
-    (is (= [[1 2]] (update [[1]] 0 conj 2)))
+    (expect-exception (update [[1]] 0 conj 2) "transient")
+    (is (= [| 1 2 |] (update [| 1 |] 0 conj 2)))
     (is (= {:a {:b 3}} (update-in {:a {:b 1}} [:a :b] + 2)))
     (is (= {:a {:b 4 :c 2}} (update-in {:a {:b 1 :c 2}} [:a :b] + 3)))
     (is (= {:a {:b 5}} (update-in nil [:a :b] (fn [x] (if (nil? x) 5 x)))))
@@ -1254,7 +1259,7 @@
     (is (not (= (hash {:a 1}) (hash {:a 2}))))
     (is (not (= (hash #{1}) (hash #{1 2})))))
   (testing "collections mix contents"
-    (is (= (hash [1 2 3]) (hash (conj [1 2] 3))))
+    (is (= (hash [1 2 3]) (hash (persistent! (conj! (transient [1 2]) 3)))))
     (is (= (hash {:a 1 :b 2}) (hash (assoc {:a 1} :b 2))))
     (is (= (hash #{1 2}) (hash (conj #{1} 2))))
     (is (= (hash {:m {:n 1}}) (hash {:m {:n 1}})))
@@ -1640,7 +1645,8 @@
   (testing "update update-in get-in assoc-in dissoc-in select-keys merge merge-with zipmap group-by max-key"
     (is (= {:a 3} (update {:a 1} :a + 2)))
     (is (= [1 2 9] (update [1 2 3] 2 (fn [_] 9))))
-    (is (= [[1 2]] (update [[1]] 0 conj 2)))
+    (expect-exception (update [[1]] 0 conj 2) "transient")
+    (is (= [| 1 2 |] (update [| 1 |] 0 conj 2)))
     (is (= {:b 1} (update {} :b (fn [x] (if (nil? x) 1 x)))))
     (is (= {:a {:b {:c 3}}} (update-in {:a {:b {:c 1}}} [:a :b :c] + 2)))
     (is (= {:a {:b 7}} (update-in {} [:a :b] (fn [x n] (if (nil? x) n (+ x n))) 7)))

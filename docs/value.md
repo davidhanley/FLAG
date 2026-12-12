@@ -107,7 +107,8 @@ same types including nil (`nil`, cheaper than allocating `()`). `Next` is
 `v.impl.next(v)` (nil is `nil`; empty rest is `nil`). `Last` is `v.impl.last(v)`
 on nil, list, array, vector, lazy-list, and range (`last` of nil/`[]` is `nil`).
 `Conj` is `v.impl.conj(v, entries...)` after
-the arity check; nil (as empty list), list, array, vector, set, map, and record override it.
+the arity check; nil (as empty list), list, vector, set, map, and record override it.
+Persistent array `conj` panics (use a transient or vector).
 `Count` /
 `IsEmpty` / `NotEmpty` / `Seq` dispatch the same way. Nil counts as 0 and is
 empty; string `seq` is `vec` of runes. `Nth` / `SlowNth` / `Drop` / `Cons` /
