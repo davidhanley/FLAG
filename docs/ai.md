@@ -55,7 +55,7 @@ Special: `if` `do` `let` `loop` `recur` `fn` `#(% %1 %2)` `for` `doseq` `doto` `
 
 Prologue macros: `when` `when-not` `when-let` `if-let` `if-not` `if-some` `when-some` `cond` `case` `condp` `->` `->>` `some->` `some->>` `cond->` `cond->>` `as->` `dotimes` `with-open` `with-channel` `not=` `not`? `not` is fn. `or` `and`.
 
-`defrecord Name [fields]` → `->Name` `map->Name`. Keyword lookup on records works (slow). `^int`/`^string`/… on let, fn args, loop/recur, `update!`, and record fields/assoc are runtime checks (`docs/types.md`); mismatch panics.
+`defrecord Name [fields]` → `->Name` `map->Name`. Keyword lookup on records works (slow). Print is `{Name:"dave", Age:3}` (no Go type/`flag:` tags); `(doc rec)` is the declaration. `^int`/`^string`/… on let, fn args, loop/recur, `update!`, and record fields/assoc are runtime checks (`docs/types.md`); mismatch panics.
 
 Destructure `let`/`fn`/`defn`: seq `[a b & r :as all]`; map `{:keys [a] :syms [x] :strs ["k"] :or {a 1} :as m}` + nested. Rest kwargs: `[a & {:keys [target] :or {target :array}}]` → Go `args[n:]` k/v pairs, no map. `recur` positionals only; kwargs persist. Core `map` colls then `& :target` (`:array` `:vector` `:list` `:channel` `:lazy-list`) and optional `:buffer-size`.
 

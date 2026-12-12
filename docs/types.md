@@ -37,4 +37,17 @@ Checked at:
 `(assoc record :unknown v)` panics (`unknown record field`); extra keys do not
 promote to a map. Original records are not mutated.
 
+Records print as `{Field:value, ...}` using the exported Go field names, with
+quoted strings and no Go type or `flag:` tags:
+
+```clojure
+(defrecord person [^string name ^int age])
+(str (->person "dave" 3))   ; {Name:"dave", Age:3}
+(doc (->person "dave" 3))   ; (defrecord person [^string name ^int age])
+```
+
+`(doc)` / `(source)` of a record instance reconstruct that declaration from the
+struct (FLAG field names from tags, `^int`/`^string`/`^float`/`^bool` from Go
+types). Constructors still keep the original `defrecord` form in the doc tables.
+
 Checks are `flagrt.CheckHint` inserted only where a hint is present.

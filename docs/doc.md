@@ -35,6 +35,7 @@ functions:
 | `(defn name "doc" [args] body)` | name + docstring + source + function pointer |
 | `(fn "doc" [args] body)` | docstring + source on **that** function pointer (anonymous name is not in `apropos`) |
 | builtins / special forms | registered at runtime init |
+| record instance | reconstructed `(defrecord Name [^hint field …])`; not in `apropos` |
 
 Undocumented `(fn [x] x)` and `#()` have no table entry (`(doc …)` is `nil`).
 `defn` / `def` always record source so `(source name)` works without a docstring.
@@ -75,6 +76,7 @@ the same tables as compiled programs.
 ## Tests
 
 `runtime/doc_test.go` covers the tables, builtins, and arity panics.
+`runtime/record_test.go` covers record print and reconstructed `(doc)`.
 
 `tests/language_test.flag` `doc-source-apropos` covers named defs, lambdas,
 shadowing, `apply doc`, `apropos`, and `inc` / `identity` / `if`.

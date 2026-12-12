@@ -55,6 +55,58 @@ func TestRecordAssocRejectsWrongFieldType(t *testing.T) {
 	Assoc(rec, NewKeyword("line"), NewString("nope"))
 }
 
+func TestRecordStringOmitsGoTypeAndFlagTags(t *testing.T) {
+	rec := NewRecord(testSourceToken{Token: "foo", Line: 3, Offset: 7})
+	got := rec.String()
+	if got != `{Token:"foo", Line:3, Offset:7}` {
+		t.Fatalf("String: %q", got)
+	}
+	if strings.Contains(got, "struct") || strings.Contains(got, "flag:") {
+		t.Fatalf("printed Go type or flag tags: %q", got)
+	}
+}
+
+type printPerson struct {
+	Name string `flag:"name"`
+	Age  int64  `flag:"age"`
+}
+
+func TestRecordStringMatchesUserExample(t *testing.T) {
+	got := NewRecord(printPerson{Name: "dave", Age: 3}).String()
+	if got != `{Name:"dave", Age:3}` {
+		t.Fatalf("String: %q", got)
+	}
+}
+
+func TestRecordStringQuotesAndEscapes(t *testing.T) {
+	got := NewRecord(printPerson{Name: `da"ve`, Age: 0}).String()
+	if got != `{Name:"da\"ve", Age:0}` {
+		t.Fatalf("String: %q", got)
+	}
+}
+
+func TestRecordStringEmptyStruct(t *testing.T) {
+	got := NewRecord(struct{}{}).String()
+	if got != `{}` {
+		t.Fatalf("String: %q", got)
+	}
+}
+
+func TestRecordDocIsDeclaration(t *testing.T) {
+	rec := NewRecord(printPerson{Name: "dave", Age: 3})
+	want := `(defrecord printPerson [^string name ^int age])`
+	if got := DocOf(rec, ""); got.StringValue() != want {
+		t.Fatalf("doc: %q", got.StringValue())
+	}
+	if got := SourceOf(rec, ""); got.StringValue() != want {
+		t.Fatalf("source: %q", got.StringValue())
+	}
+	info := DocInfoOf(rec, "")
+	if Get(info, NewKeyword("name")).StringValue() != "printPerson" {
+		t.Fatalf("name: %s", info)
+	}
+}
+
 func TestRecordAssocRejectsUnknownField(t *testing.T) {
 	rec := NewRecord(testSourceToken{Token: "foo", Line: 3, Offset: 7})
 	defer func() {

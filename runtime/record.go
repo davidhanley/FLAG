@@ -3,6 +3,8 @@ package runtime
 import (
 	"fmt"
 	"reflect"
+	"strconv"
+	"strings"
 	"unsafe"
 )
 
@@ -83,6 +85,136 @@ func recordFieldFlagName(field reflect.StructField) string {
 		return tag
 	}
 	return field.Name
+}
+
+func derefRecordStruct(rv reflect.Value) reflect.Value {
+	if rv.Kind() == reflect.Pointer {
+		if rv.IsNil() {
+			return reflect.Value{}
+		}
+		rv = rv.Elem()
+	}
+	return rv
+}
+
+func formatRecordStruct(rv reflect.Value) string {
+	rv = derefRecordStruct(rv)
+	if !rv.IsValid() || rv.Kind() != reflect.Struct {
+		return "{}"
+	}
+	rt := rv.Type()
+	var b strings.Builder
+	b.WriteByte('{')
+	written := 0
+	for i := 0; i < rt.NumField(); i++ {
+		fv := rv.Field(i)
+		if !fv.CanInterface() {
+			continue
+		}
+		if written > 0 {
+			b.WriteString(", ")
+		}
+		b.WriteString(rt.Field(i).Name)
+		b.WriteByte(':')
+		b.WriteString(formatRecordField(fv))
+		written++
+	}
+	b.WriteByte('}')
+	return b.String()
+}
+
+func formatRecordField(fv reflect.Value) string {
+	if fv.IsValid() && fv.Type() == valueType {
+		return fv.Interface().(Value).String()
+	}
+	switch fv.Kind() {
+	case reflect.String:
+		return strconv.Quote(fv.String())
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return strconv.FormatInt(fv.Int(), 10)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return strconv.FormatUint(fv.Uint(), 10)
+	case reflect.Float32, reflect.Float64:
+		return strconv.FormatFloat(fv.Float(), 'g', -1, 64)
+	case reflect.Bool:
+		return strconv.FormatBool(fv.Bool())
+	case reflect.Struct:
+		return formatRecordStruct(fv)
+	case reflect.Pointer:
+		if fv.IsNil() {
+			return "nil"
+		}
+		if fv.Elem().Kind() == reflect.Struct {
+			return formatRecordStruct(fv)
+		}
+	}
+	if fv.IsValid() && fv.Type() == valueType {
+		return fv.Interface().(Value).String()
+	}
+	if fv.CanInterface() {
+		return fmt.Sprint(fv.Interface())
+	}
+	return ""
+}
+
+func recordFieldHint(t reflect.Type) string {
+	switch t.Kind() {
+	case reflect.String:
+		return "string"
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return "int"
+	case reflect.Float32, reflect.Float64:
+		return "float"
+	case reflect.Bool:
+		return "bool"
+	default:
+		return ""
+	}
+}
+
+func recordDeclaration(v any) string {
+	rv := derefRecordStruct(reflect.ValueOf(v))
+	if !rv.IsValid() || rv.Kind() != reflect.Struct {
+		return "(defrecord)"
+	}
+	rt := rv.Type()
+	name := rt.Name()
+	if name == "" {
+		name = "record"
+	}
+	var b strings.Builder
+	b.WriteString("(defrecord ")
+	b.WriteString(name)
+	b.WriteString(" [")
+	written := 0
+	for i := 0; i < rt.NumField(); i++ {
+		field := rt.Field(i)
+		if !rv.Field(i).CanInterface() {
+			continue
+		}
+		if written > 0 {
+			b.WriteByte(' ')
+		}
+		if hint := recordFieldHint(field.Type); hint != "" {
+			b.WriteByte('^')
+			b.WriteString(hint)
+			b.WriteByte(' ')
+		}
+		b.WriteString(recordFieldFlagName(field))
+		written++
+	}
+	b.WriteString("])")
+	return b.String()
+}
+
+func recordDocInfo(v Value) DocInfo {
+	box := v.recordBox()
+	decl := recordDeclaration(box.value)
+	name := ""
+	if rv := derefRecordStruct(reflect.ValueOf(box.value)); rv.IsValid() {
+		name = rv.Type().Name()
+	}
+	return DocInfo{Name: name, Doc: decl, Source: decl}
 }
 
 func recordFieldByName(rv reflect.Value, name string) (reflect.Value, bool) {
@@ -187,7 +319,7 @@ func (recordImpl) hashImpl(v Value) uint64 {
 }
 func (recordImpl) typ(Value) Value { return typeRecord }
 func (recordImpl) String(v Value) string {
-	return fmt.Sprintf("%#v", v.recordBox().value)
+	return formatRecordStruct(reflect.ValueOf(v.recordBox().value))
 }
 func (recordImpl) assoc(v Value, entries ...Value) Value {
 	if len(entries)%2 != 0 {

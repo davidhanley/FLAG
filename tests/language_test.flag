@@ -1801,7 +1801,16 @@
       (is (= 3 (:f m))))
     (is (= 1 (:c (->nutrients 1 2 3))))
     (expect-exception (assoc (->nutrients 1 2 3) :c (first ["x"])) "expected integer")
-    (expect-exception (assoc (->nutrients 1 2 3) :missing 1) "unknown record field")))
+    (expect-exception (assoc (->nutrients 1 2 3) :missing 1) "unknown record field"))
+  (testing "print omits Go type and flag tags"
+    (is (= "{Weight:10, Calories:200}" (str (->food 10 200))))
+    (is (= "{C:1, P:2, F:3}" (str (->nutrients 1 2 3))))
+    (is (not (str/includes? (str (->food 10 200)) "flag:")))
+    (is (not (str/includes? (str (->food 10 200)) "struct"))))
+  (testing "doc of a record is the declaration"
+    (is (= "(defrecord food [weight calories])" (doc (->food 10 200))))
+    (is (= "(defrecord nutrients [^int c ^int p ^int f])" (doc (->nutrients 1 2 3))))
+    (is (str/includes? (source (->nutrients 1 2 3)) "^int c"))))
 
 (deftest threading-hygiene
   (testing "rest stays the function when ->> threads mapcat then map"

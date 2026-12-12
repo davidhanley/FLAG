@@ -100,6 +100,9 @@ func docInfoOf(v Value, lookupName string) (DocInfo, bool) {
 			return info, true
 		}
 	}
+	if _, ok := v.impl.(*recordImpl); ok {
+		return recordDocInfo(v), true
+	}
 	return DocInfo{}, false
 }
 
