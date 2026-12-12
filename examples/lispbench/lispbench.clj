@@ -125,8 +125,8 @@
         (if (or (empty? acc)
                 (<= (- (:age x) (:age (last (last acc)))) 1))
           (update acc (dec (count acc)) conj x)
-          (conj acc [x])))
-      [[(first xs)]]
+          (conj acc (vector x))))
+      (vector (vector (first xs)))
       (next xs)))))
 
 (defn array-conj-grow [n]

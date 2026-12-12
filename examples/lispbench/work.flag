@@ -134,7 +134,7 @@
   (count (mapcat rest (group-by :name (athletes n)))))
 
 (defn partition-ages [n]
-  ;; partition-when: last of last, update+conj on FLAG arrays (copy-on-conj)
+  ;; partition-when: last of last, update+conj on FLAG vectors
   (let [xs (sort-by :age (athletes n))]
     (count
      (reduce
@@ -142,8 +142,8 @@
         (if (or (empty? acc)
                 (<= (- (:age x) (:age (last (last acc)))) 1))
           (update acc (dec (count acc)) conj x)
-          (conj acc [x])))
-      [[(first xs)]]
+          (conj acc (into | | [x]))))
+      (into | | [(into | | [(first xs)])])
       (next xs)))))
 
 (defn array-conj-grow [n]

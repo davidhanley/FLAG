@@ -210,10 +210,19 @@
     "fn"})
 
 (defn call-to-ir [callee args]
-  (loop [remaining args out [callee]]
-    (if (or (nil? remaining) (empty? remaining))
-      (literal-rt-call "Call" out)
-      (recur (rest remaining) (conj out (first remaining))))))
+  (let [call-name (if (or (nil? args) (empty? args))
+                    "Call"
+                    (if (empty? (rest args))
+                      "Call1"
+                      (if (empty? (rest (rest args)))
+                        "Call2"
+                        (if (empty? (rest (rest (rest args))))
+                          "Call3"
+                          "Call"))))]
+    (loop [remaining args out [callee]]
+      (if (or (nil? remaining) (empty? remaining))
+        (literal-rt-call call-name out)
+        (recur (rest remaining) (conj out (first remaining)))))))
 
 (defn keyword-invoke-to-ir [kw args]
   (if (or (nil? args) (empty? args))

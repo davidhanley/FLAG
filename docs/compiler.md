@@ -169,8 +169,10 @@ Form errors without ` at ` get `form-at-suffix` (`str-contains?` / `annotate-for
 `quotedLiteralToIR` calls this; quoted lists are interned as `List` and are
 ordinary seqs at runtime. Odd-length maps error.
 
-`call-to-ir` builds `flagrt.Call(callee, args...)` from IR maps. That is
-only for unknown callees (locals, maps, sets, `apply`). Keyword literals
+`call-to-ir` builds `flagrt.Call1` / `Call2` / `Call3` (or variadic `Call`
+for other arities) from IR maps. That is only for unknown callees (locals,
+maps, sets, `apply`). Fixed-arity `CallN` avoids a variadic slice; a bound
+keyword `(sex race)` uses `KeywordGet` inside `Call1`. Keyword literals
 `(:name m)` / `(:name m default)` lower through `keyword-invoke-to-ir` to
 `flagrt.KeywordGet` / `KeywordGetDefault`.
 `known-call-fun` picks a direct Go call when the head is a known function:

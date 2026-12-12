@@ -176,7 +176,8 @@
   (read-csv-file-into filename #(get-race-from-csv-strings % keep-race? filename)))
 
 (defn partition-when
-  "Like partition-by but decides split based on consecutive pairs."
+  "Like partition-by but decides split based on consecutive pairs.
+  Groups are vectors so conj is cheap (FLAG [] copies on every conj)."
   [should-continue? coll]
   (if (not-empty? coll)
     (reduce
@@ -184,10 +185,10 @@
        (if (or (empty? acc)
                (should-continue? (last (last acc)) x))
          (update acc (dec (count acc)) conj x)
-         (conj acc [x])))
-     [[(first coll)]]
+         (conj acc (into | | [x]))))
+     (into | | [(into | | [(first coll)])])
      (next coll))
-    []))
+    | |))
 
 (defn ages-compatible?
   "See if two athletes might be the same person based on age."

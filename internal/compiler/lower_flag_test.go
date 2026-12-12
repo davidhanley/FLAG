@@ -232,7 +232,7 @@ func TestFLAGCallToIR(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := renderIRExpr(ir)
-	want := "flagrt.Call(f, flagrt.NewLong(1))"
+	want := "flagrt.Call1(f, flagrt.NewLong(1))"
 	if got != want {
 		t.Fatalf("got %q want %q", got, want)
 	}
@@ -327,7 +327,7 @@ func TestExprToGoUsesFLAGCalls(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `flagrt.Call(f, flagrt.NewLong(1), flagrt.NewKeyword("a"))`
+	want := `flagrt.Call2(f, flagrt.NewLong(1), flagrt.NewKeyword("a"))`
 	if got.code != want {
 		t.Fatalf("code %q want %q", got.code, want)
 	}
@@ -1512,7 +1512,7 @@ func TestFLAGCompileFormDirectCalls(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if renderIRExpr(irFromGoExpr(got)) != "flagrt.Call(f, flagrt.NewLong(1))" {
+	if renderIRExpr(irFromGoExpr(got)) != "flagrt.Call1(f, flagrt.NewLong(1))" {
 		t.Fatalf("local still Call %q", renderIRExpr(irFromGoExpr(got)))
 	}
 }
