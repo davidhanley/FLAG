@@ -1561,7 +1561,8 @@
         v0 (first (:vars out))]
     (is (= "answer" (:flag-name v0)))
     (is (= "compiler__answer" (:go-name v0)))
-    (is (= "flagrt.NewLong(42)" (ir/render-ir (:expr v0))))
+    (is (= "flagrt.RegisterDoc(flagrt.NewLong(42), \"answer\", \"\", \"\", 0, \"(def answer 42)\")"
+           (ir/render-ir (:expr v0))))
     (is (= "compiler__answer" (get (:defined out) "answer"))))
   (let [ctx {:locals {} :globals {} :functions {} :module {} :go-fns {}
              :self-function-name "" :self-variadic-name "" :self-arity-name ""
