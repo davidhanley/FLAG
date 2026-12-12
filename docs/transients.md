@@ -71,7 +71,10 @@ transients match persistent lists: `nth` panics (`use slow-nth`);
 - Distinct transients are never `=`; a transient equals itself.
 - `into` on an array, list, vector, map, set, or string target uses transients internally.
 
-Persistent **array** `conj` always copies; spare capacity is transient-only.
+Persistent **array** `conj` and grow-`assoc` panic (`conj on array requires a
+transient`; `assoc cannot grow an array`). Grow arrays with
+`(conj! (transient []) …)` / `(assoc! t (count t) x)` / `into`, or use a
+vector. Spare capacity is transient-only.
 Persistent **vector** `conj` / `assoc` / `pop` copy O(log₃₂ n) trie nodes (or
 just the tail).
 

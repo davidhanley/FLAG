@@ -100,7 +100,7 @@ Implemented top-level forms:
 - `(defmacro name ([args] body) ([args2] body) ...)` multiple arities, same `()` style as `defn`
 - `(declare name ...)` — forward-declare symbols (no body). Compiled module interfaces (`.flagi`) use this for exported fns/vars
 - `(deftest name body...)` runs during build/repl compilation
-- `(defrecord Name [fields])` — Go struct + `->Name` / `map->Name` constructors
+- `(defrecord Name [fields])` — Go struct + `->Name` / `map->Name` constructors; `^int` (etc.) fields reject incompatible values on construct and `assoc`. Print is `{Name:"dave", Age:3}`; `(doc rec)` is the declaration.
 - expression forms at top level (evaluated in `main`; entry module only when using imports)
 
 Every compiled program gets **`internal/compiler/prologue.flag`** (macros and FLAG functions). Unqualified **runtime builtins** live in `runtime/builtins.go`. Namespaced hosts (`str/…`, `io/…`, `vector/…`, …) are compile-time Go adapters (`goFnBindings`).
@@ -116,18 +116,19 @@ Implemented special forms:
 
 - `(if test then [else])`
 - `(do expr1 expr2 ... exprN)`
-- `(let [bindings...] body...)`
+- `(let [bindings...] body...)` — `^int`/`^long`/`^float`/`^double`/`^string`/`^bool`/`^boolean` on bindings are checked (see [docs/types.md](docs/types.md))
 - `(loop [bindings...] body...)` with `(recur args...)` in **tail position** of `loop` or `fn`/`defn`/`#()` (nested `if` / `let` / `do` allowed when they are in tail position; not across `try`). See **[docs/recur.md](docs/recur.md)**.
 - `(for [bindings...] body)` list comprehension (eager array)
 - `(doseq [bindings...] body)` sequential side effects (currently lazy `mapcat`; do not rely on it to launch `go` — use `loop`)
 - `(doto obj form…)` thread `obj` as first argument
 - `(update! name expr)` mutate a `^{:volatile true}` let binding
 - `(defer f)` — Go `defer`: evaluate `f` now, call it with no args when the enclosing compiled function returns (LIFO). Use in `do` / `let` / `defn` bodies, e.g. `(defer (fn [] (close chan)))`. Yields `nil` if it is the last body form.
-- `(fn [args] body)`
+- `(fn [args] body)` / `(fn "doc" [args] body)` optional docstring (looked up with `(doc f)`, not on the call path)
 - `#(...)` shorthand function literals (`%`, `%1`, `%2`, ...)
 - `(throw x)` / `(ex-info msg map)` / `(ex-info msg map cause)`
 - `(try expr* catch-clause* finally-clause?)` with `(catch Type name expr*)` and `(finally expr*)`
-- `(ex-message e)` / `(ex-data e)` / `(ex-cause e)` / `(ex-stacktrace e)` / `(stacktrace-to-strings st)` / `(print-stack-trace e dest)`
+- `(ex-message e)` / `(ex-data e)` / `(ex-cause e)` / `(ex-stacktrace e)` / `(stacktrace-to-strings st)` / `(print-stack-trace e dest)` / `(stacktrace-frames st)`
+- `(doc x)` / `(source x)` / `(doc-info x)` / `(apropos substr)` — docstrings on functions and named values (see [docs/doc.md](docs/doc.md))
 - `(symbol x)` / `(name x)` / `(keyword x)` / `(str …)` / `(print …)` / `(println …)` / `(format fmt args…)`
 - `_` and names starting with `_` are intentionally unused bindings (`fn`/`defn`/`let`/`loop`/`for`/`doseq`/destructuring). Multiple `_` are allowed. Prefixed names such as `_k` can still be referenced.
 - `(comment ...)` form comments, which the parser discards entirely
@@ -258,7 +259,7 @@ Catch types (first match wins):
 
 `(ex-message e)` / `(ex-data e)` / `(ex-cause e)` follow Clojure (`nil` when absent). Thrown strings yield themselves from `ex-message`.
 
-`(ex-stacktrace e)` is a `:stacktrace` (or `nil`). `(stacktrace-to-strings st)` is the seq of printable frame lines. `(print-stack-trace e dest)` writes those lines to a file or channel. See [docs/errors.md](docs/errors.md).
+`(ex-stacktrace e)` is a `:stacktrace` (or `nil`). `(stacktrace-to-strings st)` is the seq of printable frame lines. `(print-stack-trace e dest)` writes those lines to a file or channel. `(stacktrace-frames st)` is FLAG frames as maps including `:doc` when registered. See [docs/errors.md](docs/errors.md) and [docs/doc.md](docs/doc.md).
 
 ```clojure
 (try
@@ -314,6 +315,10 @@ Multiple arities use Clojure-style lists after the name:
   ([coll] (sort-by identity coll))
   ([comp coll] (sort-by identity comp coll)))
 ```
+
+Direct calls to a known `defn` produce compile-time warnings (to stderr) for
+wrong positional arity and unknown literal keyword names. Compilation continues
+and unknown or dynamic call targets still use runtime dispatch.
 
 Self-recursive same-arity calls are compiled to direct arity calls for speed. Compiler flags
 for direct non-self calls are not exposed yet.

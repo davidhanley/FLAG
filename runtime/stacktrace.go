@@ -312,6 +312,34 @@ func ExStacktrace(ex Value) Value {
 	return NewStacktrace(raw)
 }
 
+func frameDocInfo(name string) DocInfo {
+	if info, ok := lookupNamed(name); ok {
+		return info
+	}
+	return DocInfo{}
+}
+
+// StacktraceFrames returns FLAG frames as maps {:name :file :line :doc :source}.
+func StacktraceFrames(st Value) Value {
+	raw := stacktraceRaw(st)
+	var out []Value
+	for _, fr := range parseGoStack(raw) {
+		if !isFLAGSource(fr.file) {
+			continue
+		}
+		name := flagFuncName(fr.goFunc)
+		info := frameDocInfo(name)
+		out = append(out, NewMap(
+			NewKeyword("name"), NewString(name),
+			NewKeyword("file"), NewString(RelFLAGPath(fr.file)),
+			NewKeyword("line"), NewLong(int64(fr.line)),
+			NewKeyword("doc"), nilOrString(info.Doc),
+			NewKeyword("source"), nilOrString(info.Source),
+		))
+	}
+	return NewArray(out...)
+}
+
 // StacktraceToStrings returns a seq of stack frame line strings.
 func StacktraceToStrings(st Value) Value {
 	if !IsNil(st) {

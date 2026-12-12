@@ -34,6 +34,16 @@ var benchWhy = map[string]string{
 	"string-pipeline": "trim + upper-case (CSV cleaning)",
 	"apply-max":       "(apply max (range n)): boxed Values vs Clojure primitive LongRange",
 	"frs-score-shape": "lazy scores + assoc + group-by — FRS inner loop without I/O",
+	"keyword-call":    "(sex race) keyword Call — compute-sex-results gender field",
+	"group-by-nested": "group-by (:race-name (:header r)) — distinct-by-race-max-points",
+	"sort-by-desc":    "sort-by :points-scored > / :total > after scoring",
+	"max-key-groups":  "apply max-key :points-scored per race-name group",
+	"athlete-row":     "select-keys/merge/reduce+/apply max — create-athlete-row",
+	"group-by-vals":   "mapcat rest after group-by :name",
+	"partition-ages":  "partition-when last/last + array update/conj (copy-on-write [])",
+	"array-conj-grow": "reduce conj [] — FLAG arrays copy; Clojure [] is a vector",
+	"str-nested-maps": "(println races) / str of nested athlete maps after load",
+	"frs-sex-results": "compute-sex-results CPU: add-scores, group-by, max-key, sort-by",
 }
 
 func main() {
@@ -171,6 +181,9 @@ func orderIndex(name string) int {
 		"keyword-gets", "nested-keyword", "assoc-scores", "group-by-name",
 		"mapcat-filter", "sort-by-points", "juxt-keys", "string-pipeline",
 		"apply-max", "frs-score-shape",
+		"keyword-call", "group-by-nested", "sort-by-desc", "max-key-groups",
+		"athlete-row", "group-by-vals", "partition-ages", "array-conj-grow",
+		"str-nested-maps", "frs-sex-results",
 	}
 	for i, n := range order {
 		if n == name {

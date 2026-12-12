@@ -44,10 +44,10 @@
      (let [and-tmp x]
        (if and-tmp (and y rest) and-tmp)))))
 
-(defn inc [x]
+(defn inc "Add 1 to x." [x]
   (+ x 1))
 
-(defn dec [x]
+(defn dec "Subtract 1 from x." [x]
   (- x 1))
 
 (defmacro not= [a b]
@@ -234,7 +234,7 @@
 (defmacro not [x]
   (if x false true))
 
-(defn identity [x] x)
+(defn identity "Return x unchanged." [x] x)
 
 (defn constantly [x]
   (fn [& rest] (do rest x)))
@@ -515,21 +515,21 @@
     []
     (if (not (pos? n))
       (repeat (first coll))
-      (loop [xs coll acc []]
+      (loop [xs coll acc (transient [])]
         (if (or (nil? xs) (empty? xs))
-          acc
-          (recur (drop n xs) (conj acc (first xs))))))))
+          (persistent! acc)
+          (recur (drop n xs) (conj! acc (first xs))))))))
 
 (defn split-at [n coll]
   [(take n coll) (drop n coll)])
 
 (defn split-with [pred coll]
-  (loop [xs coll acc []]
+  (loop [xs coll acc (transient [])]
     (if (or (nil? xs) (empty? xs))
-      [acc xs]
+      [(persistent! acc) xs]
       (if (pred (first xs))
-        (recur (rest xs) (conj acc (first xs)))
-        [acc xs]))))
+        (recur (rest xs) (conj! acc (first xs)))
+        [(persistent! acc) xs]))))
 
 (defn cycle [coll]
   (if (or (nil? coll) (empty? coll))

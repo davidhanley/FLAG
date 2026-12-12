@@ -4,6 +4,17 @@
 
 (defn declared-answer [] 42)
 
+(def documented-answer "the answer" 42)
+
+(defn documented-add "adds two numbers" [a b]
+  (+ a b))
+
+(defn documented-boom "blows up" []
+  (throw "doc-boom"))
+
+(defn describe-fn [f]
+  (doc f))
+
 (deftest arithmetic
   (testing "add sub div mod"
     (is (= 5 (+ 1 2 2)))
@@ -259,27 +270,27 @@
     (is (= [] (and [] [])))
     (is (= 1 (and 1 1))))
   (testing "short-circuit and single evaluation"
-    (let [^{:volatile true} acc []]
+    (let [^{:volatile true} acc | |]
       (let [result (or (do (update! acc (conj acc 1)) false)
                        (do (update! acc (conj acc 2)) 2)
                        (do (update! acc (conj acc 3)) 3))]
         (is (= 2 result))
-        (is (= [1 2] acc))))
-    (let [^{:volatile true} acc []]
+        (is (= | 1 2 | acc))))
+    (let [^{:volatile true} acc | |]
       (let [result (or (do (update! acc (conj acc 1)) 7) 9)]
         (is (= 7 result))
-        (is (= [1] acc))))
-    (let [^{:volatile true} acc []]
+        (is (= | 1 | acc))))
+    (let [^{:volatile true} acc | |]
       (let [result (and (do (update! acc (conj acc 1)) 1)
                         (do (update! acc (conj acc 2)) false)
                         (do (update! acc (conj acc 3)) 3))]
         (is (= false result))
-        (is (= [1 2] acc))))
-    (let [^{:volatile true} acc []]
+        (is (= | 1 2 | acc))))
+    (let [^{:volatile true} acc | |]
       (let [result (and (do (update! acc (conj acc 1)) 1)
                         (do (update! acc (conj acc 2)) 2))]
         (is (= 2 result))
-        (is (= [1 2] acc))))))
+        (is (= | 1 2 | acc))))))
 
 (deftest unused-bindings
   (testing "_ and _-prefixed names are intentionally unused"
@@ -293,30 +304,59 @@
     (is (= nil (doseq [_x [1 2]] 1)))))
 
 (deftest type-hints-and-volatile
-  (testing "hints are no-ops; update! mutates"
-    (let [^int a 1 ^float b 2]
-      (is (= 3 (+ a b))))
+  (testing "compatible hints bind; update! mutates"
+    (let [^int a 1 ^float b 2.0]
+      (is (= 3.0 (+ a b))))
+    (let [^string s "ok"]
+      (is (= "ok" s)))
+    (let [^bool t true]
+      (is (= true t)))
     (let [^{:volatile true} seen {:a 1}]
       (update! seen (assoc seen :b 2))
-      (is (= {:a 1 :b 2} seen)))))
+      (is (= {:a 1 :b 2} seen))))
+  (testing "incompatible let hints throw"
+    (expect-exception (let [^int a "x"] a) "expected integer")
+    (expect-exception (let [^float b 1] b) "expected double")
+    (expect-exception (let [^string s 1] s) "expected string")
+    (expect-exception (let [^bool t 1] t) "expected boolean"))
+  (testing "fn and defn args are checked"
+    (is (= 2 (typed-inc 1)))
+    (expect-exception (typed-inc "x") "expected integer")
+    (is (= 3 ((fn [^int n] (+ n 1)) 2)))
+    (expect-exception ((fn [^int n] n) "x") "expected integer")
+    (is (= "hi Ada" (typed-greet "Ada")))
+    (expect-exception (typed-greet 1) "expected string"))
+  (testing "loop recur and typed update! check"
+    (is (= 3 (loop [^int n 0]
+               (if (= n 3) n (recur (+ n 1))))))
+    (expect-exception (loop [^int n 0]
+                        (if (= n 1) n (recur "x")))
+                      "expected integer")
+    (let [^int ^{:volatile true} n 0]
+      (update! n 4)
+      (is (= 4 n)))
+    (expect-exception (let [^int ^{:volatile true} n 0]
+                        (update! n "x")
+                        n)
+                      "expected integer")))
 
 (deftest defer-form
   (testing "runs thunk after enclosing do returns"
-    (let [^{:volatile true} acc []]
+    (let [^{:volatile true} acc | |]
       (let [during (do
                      (defer (fn [] (update! acc (conj acc 2))))
                      (update! acc (conj acc 1))
                      acc)]
-        (is (= [1] during))
-        (is (= [1 2] acc)))))
+        (is (= | 1 | during))
+        (is (= | 1 2 | acc)))))
   (testing "multiple defers run LIFO"
-    (let [^{:volatile true} acc []]
+    (let [^{:volatile true} acc | |]
       ((fn []
          (do
            (defer (fn [] (update! acc (conj acc 3))))
            (defer (fn [] (update! acc (conj acc 2))))
            (update! acc (conj acc 1)))))
-      (is (= [1 2 3] acc))))
+      (is (= | 1 2 3 | acc))))
   (testing "last body form yields nil"
     (is (= nil (do (defer (fn [] 1)))))))
 
@@ -353,7 +393,7 @@
   (testing "rest keys scan extra args"
     (is (= 3 (kw-add 1 2)))
     (is (= 7 (kw-add 1 2 :c 4)))
-    (is (= 7 (kw-add 1 2 :c 4 :unused 1)))
+    (is (= 7 (kw-add 1 2 :c 4 :unused 1))) ; unknown literal keys warn and are ignored
     (is (= 12 (kw-add 1 2 :c 1 :c 9)))
     (is (= "DrAda!" (kw-greet "Ada" :title "Dr")))
     (is (= "Ada?" (kw-greet "Ada" :punct "?")))
@@ -361,7 +401,7 @@
     (is (= [1 2 2 nil] (kw-as 1 :b 2)))
     (is (= 9 ((fn [x & {:keys [y] :or {y 1}}] (+ x y)) 8)))
     (is (= 11 ((fn [x & {:keys [y]}] (+ x y)) 8 :y 3)))
-    (expect-exception (kw-add 1 2 :c) "even")
+    (expect-exception (apply kw-add [1 2 :c]) "even") ; dynamic calls remain runtime-checked
     (is (= 7 (kw-add 1 2 & :c 4)))
     (is (= "&" (name &)))
     (is (= [1 [] 0] (rest-kw 1)))
@@ -405,8 +445,10 @@
     (is (false? (boolean nil)))
     (is (false? (boolean false)))
     (is (= #{1 2} (set [1 1 2])))
-    (is (= [1 2 3] (conj [1 2] 3)))
-    (is (= [1 2 3 4] (conj [1 2] 3 4)))
+    (expect-exception (conj [1 2] 3) "transient")
+    (expect-exception (conj [1 2] 3 4) "transient")
+    (is (= [1 2 3] (persistent! (conj! (transient [1 2]) 3))))
+    (is (= [1 2 3 4] (persistent! (conj! (transient [1 2]) 3 4))))
     (is (= '(3 2 1) (conj '(1) 2 3)))
     (is (= | 1 2 3 | (conj | 1 2 | 3)))
     (is (= #{1 2 3} (conj #{1 2} 3)))
@@ -528,7 +570,8 @@
           b (pop a)]
       (is (= [1 2 3] a))
       (is (= [1 2] b))
-      (is (= [1 2 99] (conj b 99)))
+      (expect-exception (conj b 99) "transient")
+      (is (= [1 2 99] (persistent! (conj! (transient b) 99))))
       (is (= [1 2 3] a)))
     (expect-exception (pop nil) "empty list")
     (expect-exception (pop (list)) "empty list")
@@ -737,7 +780,8 @@
     (is (= [10] (reductions + 10 nil)))
     (is (= [0 1 3 6] (vec (take 4 (reductions + (range))))))
     (is (= [0 0 1 3 6] (vec (take 5 (reductions + 0 (range))))))
-    (is (= [[] [1] [1 2]] (vec (reductions conj [] [1 2]))))
+    (is (= [| | | 1 | | 1 2 |] (vec (reductions conj | | [1 2]))))
+    (expect-exception (vec (reductions conj [] [1 2])) "transient")
     (is (= [1 3 6] (vec (apply reductions [+ [1 2 3]]))))
     (is (= [0 1 3 6] (vec (apply reductions [+ 0 [1 2 3]]))))
     (is (= {:a 2 :b 1} (frequencies [:a :b :a])))
@@ -937,7 +981,7 @@
   (testing "assoc dissoc assoc-in dissoc-in update update-in keys vals find lookup"
     (is (= {:a 1 :b 2} (assoc {:a 1} :b 2)))
     (is (= [1 9 3] (assoc [1 2 3] 1 9)))
-    (is (= [1 2 3] (assoc [1 2] 2 3)))
+    (expect-exception (assoc [1 2] 2 3) "transient")
     (is (= [:a :b] (assoc [1 2] 0 :a 1 :b)))
     (is (= | 1 9 3 | (assoc | 1 2 3 | 1 9)))
     (is (= | 1 2 3 | (assoc | 1 2 | 2 3)))
@@ -956,9 +1000,9 @@
     (is (= {:a 1 :b 2 :c 3 :d 4 :e 5 :f 6 :g 7 :h 8 :i 9}
            (assoc {:a 1 :b 2 :c 3 :d 4 :e 5 :f 6 :g 7 :h 8} :i 9)))
     (is (= {} (let [m {}] (assoc m :a 1) m)))
-    (is (= [7] (assoc [] 0 7)))
+    (expect-exception (assoc [] 0 7) "transient")
     (is (= | 7 | (assoc | | 0 7)))
-    (is (= [1 2] (assoc [1] 1N 2)))
+    (expect-exception (assoc [1] 1N 2) "transient")
     (expect-exception (assoc [1] -1 0) "non-negative")
     (expect-exception (assoc | 1 | 0.0 0) "integer")
     (expect-exception (assoc [1] (identity "0") 0) "integer")
@@ -1025,7 +1069,8 @@
     (expect-exception (contains? (identity "ab") 0) "map or set")
     (is (= {:a 3} (update {:a 1} :a + 2)))
     (is (= [1 2 9] (update [1 2 3] 2 (fn [_] 9))))
-    (is (= [[1 2]] (update [[1]] 0 conj 2)))
+    (expect-exception (update [[1]] 0 conj 2) "transient")
+    (is (= [| 1 2 |] (update [| 1 |] 0 conj 2)))
     (is (= {:a {:b 3}} (update-in {:a {:b 1}} [:a :b] + 2)))
     (is (= {:a {:b 4 :c 2}} (update-in {:a {:b 1 :c 2}} [:a :b] + 3)))
     (is (= {:a {:b 5}} (update-in nil [:a :b] (fn [x] (if (nil? x) 5 x)))))
@@ -1214,7 +1259,7 @@
     (is (not (= (hash {:a 1}) (hash {:a 2}))))
     (is (not (= (hash #{1}) (hash #{1 2})))))
   (testing "collections mix contents"
-    (is (= (hash [1 2 3]) (hash (conj [1 2] 3))))
+    (is (= (hash [1 2 3]) (hash (persistent! (conj! (transient [1 2]) 3)))))
     (is (= (hash {:a 1 :b 2}) (hash (assoc {:a 1} :b 2))))
     (is (= (hash #{1 2}) (hash (conj #{1} 2))))
     (is (= (hash {:m {:n 1}}) (hash {:m {:n 1}})))
@@ -1600,7 +1645,8 @@
   (testing "update update-in get-in assoc-in dissoc-in select-keys merge merge-with zipmap group-by max-key"
     (is (= {:a 3} (update {:a 1} :a + 2)))
     (is (= [1 2 9] (update [1 2 3] 2 (fn [_] 9))))
-    (is (= [[1 2]] (update [[1]] 0 conj 2)))
+    (expect-exception (update [[1]] 0 conj 2) "transient")
+    (is (= [| 1 2 |] (update [| 1 |] 0 conj 2)))
     (is (= {:b 1} (update {} :b (fn [x] (if (nil? x) 1 x)))))
     (is (= {:a {:b {:c 3}}} (update-in {:a {:b {:c 1}}} [:a :b :c] + 2)))
     (is (= {:a {:b 7}} (update-in {} [:a :b] (fn [x n] (if (nil? x) n (+ x n))) 7)))
@@ -1703,6 +1749,44 @@
     (let [e (try (throw "stack-probe") (catch Exception e e))]
       (expect-exception (print-stack-trace e "not-a-file") "file or channel"))))
 
+(deftest doc-source-apropos
+  (testing "doc on functions values and names"
+    (is (= "adds two numbers" (doc documented-add)))
+    (is (= "adds two numbers" (:doc (doc-info documented-add))))
+    (is (= "adds two numbers" (describe-fn documented-add)))
+    (is (= "the answer" (doc documented-answer)))
+    (is (= "Add 1 to x." (doc inc)))
+    (is (= "Return x unchanged." (doc identity)))
+    (is (string? (doc +)))
+    (is (string? (doc if)))
+    (is (= nil (doc 42)))
+    (let [f (fn "adds one" [x] (+ x 1))]
+      (is (= "adds one" (doc f)))
+      (is (str/includes? (source f) "adds one"))
+      (is (= "adds one" (describe-fn f))))
+    (is (= nil (doc (fn [x] x))))
+    (let [documented-add 1]
+      (is (= nil (doc documented-add)))))
+  (testing "source and doc-info"
+    (is (str/includes? (source documented-add) "documented-add"))
+    (is (str/includes? (source documented-answer) "the answer"))
+    (let [info (doc-info documented-add)]
+      (is (= "documented-add" (:name info)))
+      (is (= "adds two numbers" (:doc info)))
+      (is (string? (:file info)))
+      (is (> (:line info) 0))))
+  (testing "apropos"
+    (is (some (fn [s] (= s 'documented-add)) (apropos "documented-add")))
+    (is (some (fn [s] (= s 'documented-add)) (apropos "adds two")))
+    (is (some (fn [s] (= s '+)) (apropos "+")))
+    (is (some (fn [s] (= s 'if)) (apropos "if"))))
+  (testing "stacktrace-frames"
+    (let [e (try (documented-boom) (catch Exception e e))
+          frames (stacktrace-frames (ex-stacktrace e))]
+      (is (sequential? frames))))
+  (testing "first-class doc"
+    (is (= "adds two numbers" (apply doc [documented-add])))))
+
 (deftest records
   (testing "defrecord constructor and keyword lookup"
     (let [f (->food 10 200)]
@@ -1715,7 +1799,46 @@
       (is (= 3 (:f m)))))
   (testing "typed constructor rejects a string for ^int"
     (expect-exception (->nutrients 1 2 "") "expected integer")
-    (expect-exception (map->nutrients {:c 1 :p 2 :f ""}) "expected integer")))
+    (expect-exception (map->nutrients {:c 1 :p 2 :f ""}) "expected integer"))
+  (testing "assoc copies records and checks field types"
+    (let [m (assoc (->nutrients 1 2 3) :c 9)]
+      (is (= 9 (:c m)))
+      (is (= 2 (:p m)))
+      (is (= 3 (:f m)))
+      (is (= :record (type-of m))))
+    (is (= 1 (:c (->nutrients 1 2 3))))
+    (expect-exception (assoc (->nutrients 1 2 3) :c (first ["x"])) "expected integer"))
+  (testing "assoc extra key promotes to a map"
+    (let [m (assoc (->food 10 200) :extra 1)]
+      (is (= :map (type-of m)))
+      (is (= 10 (:weight m)))
+      (is (= 200 (:calories m)))
+      (is (= 1 (:extra m)))))
+  (testing "dissoc of a basis field promotes; unknown keys keep the record"
+    (let [m (dissoc (->food 10 200) :weight)]
+      (is (= :map (type-of m)))
+      (is (= 200 (:calories m)))
+      (is (= nil (:weight m))))
+    (is (= :record (type-of (dissoc (->food 10 200) :nope)))))
+  (testing "conj extra key promotes; existing field stays a record"
+    (is (= :record (type-of (conj (->food 10 200) [:weight 11]))))
+    (is (= 11 (:weight (conj (->food 10 200) [:weight 11]))))
+    (let [m (conj (->food 10 200) [:extra 1])]
+      (is (= :map (type-of m)))
+      (is (= 1 (:extra m)))))
+  (testing "keys vals count"
+    (is (= 2 (count (->food 10 200))))
+    (is (= [:weight :calories] (keys (->food 10 200))))
+    (is (= [10 200] (vals (->food 10 200)))))
+  (testing "print omits Go type and flag tags"
+    (is (= "{Weight:10, Calories:200}" (str (->food 10 200))))
+    (is (= "{C:1, P:2, F:3}" (str (->nutrients 1 2 3))))
+    (is (not (str/includes? (str (->food 10 200)) "flag:")))
+    (is (not (str/includes? (str (->food 10 200)) "struct"))))
+  (testing "doc of a record is the declaration"
+    (is (= "(defrecord food [weight calories])" (doc (->food 10 200))))
+    (is (= "(defrecord nutrients [^int c ^int p ^int f])" (doc (->nutrients 1 2 3))))
+    (is (str/includes? (source (->nutrients 1 2 3)) "^int c"))))
 
 (deftest threading-hygiene
   (testing "rest stays the function when ->> threads mapcat then map"

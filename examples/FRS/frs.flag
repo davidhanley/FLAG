@@ -176,17 +176,22 @@
   (read-csv-file-into filename #(get-race-from-csv-strings % keep-race? filename)))
 
 (defn partition-when
-  "Like partition-by but decides split based on consecutive pairs."
+  "Like partition-by but decides split based on consecutive pairs.
+  Builds arrays via transients (persistent array conj is an error)."
   [should-continue? coll]
   (if (not-empty? coll)
-    (reduce
-     (fn [acc x]
-       (if (or (empty? acc)
-               (should-continue? (last (last acc)) x))
-         (update acc (dec (count acc)) conj x)
-         (conj acc [x])))
-     [[(first coll)]]
-     (next coll))
+    (loop [xs (next coll)
+           group (transient [(first coll)])
+           acc (transient [])]
+      (if (or (nil? xs) (empty? xs))
+        (persistent! (conj! acc (persistent! group)))
+        (let [x (first xs)
+              prev (nth group (dec (count group)))]
+          (if (should-continue? prev x)
+            (recur (next xs) (conj! group x) acc)
+            (recur (next xs)
+                   (transient [x])
+                   (conj! acc (persistent! group)))))))
     []))
 
 (defn ages-compatible?
@@ -580,11 +585,14 @@
   "Generate all output sheets; intended for REPL use."
   []
   (let [races (load-recent-races)
+        t0 (time/nano-time)
         results-by-category
         (into {} (map (fn [cat-key]
                         [cat-key (compute-overall-result-sheet-from-races races cat-key)])
-                      (keys categories)))]
-    (println races)
+                      (keys categories)))
+        t1 (time/nano-time)]
+    (println "computed sheets for" (count races) "races in"
+             (quot (- t1 t0) 1000000) "ms")
     (doseq [sex gender-fields
             cat-key category-fields]
       (println "Writing sheets for" (name sex) (name cat-key))

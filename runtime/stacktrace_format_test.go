@@ -40,6 +40,29 @@ main.main()
 	/Users/davidhanley/projects/FLAG/testex.flag:21 +0x44
 `
 
+func TestStacktraceFramesIncludeNamedDocs(t *testing.T) {
+	RegisterDoc(NilValue, "foo", "does foo", "testex.flag", 1, "(defn foo [x] (/ x 0))")
+	frames := StacktraceFrames(NewStacktrace(sampleDivByZeroStack))
+	n := Count(frames)
+	found := false
+	for i := 0; i < n; i++ {
+		fr := Nth(frames, NewLong(int64(i)))
+		if Get(fr, NewKeyword("name")).StringValue() != "foo" {
+			continue
+		}
+		found = true
+		if Get(fr, NewKeyword("doc")).StringValue() != "does foo" {
+			t.Fatalf("foo doc: %s", fr)
+		}
+		if Get(fr, NewKeyword("line")).Long() != 1 {
+			t.Fatalf("foo line: %s", fr)
+		}
+	}
+	if !found {
+		t.Fatalf("expected foo frame, got %s", frames)
+	}
+}
+
 func TestFormatFLAGStackDivByZeroDump(t *testing.T) {
 	withSourceRoot(t, "/unrelated", "")
 	got := FormatFLAGStack(sampleDivByZeroStack)

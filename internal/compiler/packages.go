@@ -12,11 +12,12 @@ import (
 
 // CompiledPackage is one Go file produced by CompileProgramPackages.
 type CompiledPackage struct {
-	Dir    string // subdirectory under the generated module; empty for package main
-	Name   string // Go package clause
-	Source []byte
-	FlagI  []byte // macros + (declare …) interface; nil for package main
-	IsMain bool
+	Dir      string // subdirectory under the generated module; empty for package main
+	Name     string // Go package clause
+	Source   []byte
+	FlagI    []byte // macros + (declare …) interface; nil for package main
+	IsMain   bool
+	Warnings []string
 }
 
 // ProjectExport identifies a public FLAG value emitted into a project
@@ -37,17 +38,29 @@ const ProloguePackageName = "prologue"
 // flagbuild/<pkg>. The language prelude is one more library package
 // (flagbuild/prologue); it is not copied into importers.
 func CompileProgramPackages(entryPath string) ([]CompiledPackage, error) {
-	return flagCompileProgramPackages(entryPath, nil)
+	pkgs, err := flagCompileProgramPackages(entryPath, nil)
+	printPackageWarnings(pkgs)
+	return pkgs, err
 }
 
 // CompileProgramPackagesWithTests is CompileProgramPackages after appending
 // test file bodies to the entry module (same as CompileProgramWithTests).
 func CompileProgramPackagesWithTests(entryPath string, testPaths []string) ([]CompiledPackage, error) {
-	return flagCompileProgramPackages(entryPath, testPaths)
+	pkgs, err := flagCompileProgramPackages(entryPath, testPaths)
+	printPackageWarnings(pkgs)
+	return pkgs, err
 }
 
-// ProjectExports returns the public runtime values in a package-compiled
-// program, excluding prologue and source-only macro exports.
+func printPackageWarnings(pkgs []CompiledPackage) {
+	for _, pkg := range pkgs {
+		printCompileWarnings(pkg.Warnings)
+	}
+}
+
+// ProjectExports returns runtime values to bind in a project REPL.
+// Imported modules contribute :exports only (unexported Go names are not
+// visible from package main). The entry module also contributes every
+// top-level def/defn so an app without :exports is still explorable.
 func ProjectExports(entryPath string) ([]ProjectExport, error) {
 	prog, err := LoadProgram(entryPath)
 	if err != nil {
@@ -72,11 +85,27 @@ func ProjectExports(entryPath string) ([]ProjectExport, error) {
 				return nil, err
 			}
 		}
-		for _, name := range mod.Header.Exports {
-			if macros[name] {
+		exported := moduleExportSet(mod)
+		names := append([]string{}, mod.Header.Exports...)
+		if isMain {
+			for _, form := range mod.Forms {
+				if name := topLevelDefName(form); name != "" {
+					names = append(names, name)
+				}
+			}
+		}
+		seen := map[string]bool{}
+		for _, name := range names {
+			if name == "" || seen[name] || macros[name] {
 				continue
 			}
-			ident, err := exportedGoIdent(name)
+			seen[name] = true
+			var ident string
+			if exported[name] {
+				ident, err = exportedGoIdent(name)
+			} else {
+				ident, err = toGoIdentifier(name)
+			}
 			if err != nil {
 				return nil, fmt.Errorf("%s: export %q: %w", mod.Path, name, err)
 			}

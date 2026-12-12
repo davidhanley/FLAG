@@ -27,6 +27,24 @@ func TestImmediateConstructorsNoAlloc(t *testing.T) {
 	}
 }
 
+func TestCall1KeywordNoAlloc(t *testing.T) {
+	m := NewMap(NewKeyword("name"), NewString("ADA"), NewKeyword("age"), NewLong(40))
+	kw := NewKeyword("name")
+	if n := testing.AllocsPerRun(1000, func() { _ = Call1(kw, m) }); n != 0 {
+		t.Fatalf("Call1 keyword allocated %.2f times", n)
+	}
+	if got := Call1(kw, m).StringValue(); got != "ADA" {
+		t.Fatalf("Call1 :name => %q", got)
+	}
+	missing := NewKeyword("missing")
+	if got := Call2(kw, m, missing).StringValue(); got != "ADA" {
+		t.Fatalf("Call2 hit => %q", got)
+	}
+	if got := Call2(NewKeyword("nope"), m, missing); got != missing {
+		t.Fatalf("Call2 miss => %v", got)
+	}
+}
+
 func TestKeywordGetArrayMapNoAlloc(t *testing.T) {
 	m := NewMap(NewKeyword("name"), NewString("ADA"), NewKeyword("age"), NewLong(40))
 	kw := NewKeyword("name")

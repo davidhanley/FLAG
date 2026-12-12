@@ -232,7 +232,7 @@ func TestFLAGCallToIR(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := renderIRExpr(ir)
-	want := "flagrt.Call(f, flagrt.NewLong(1))"
+	want := "flagrt.Call1(f, flagrt.NewLong(1))"
 	if got != want {
 		t.Fatalf("got %q want %q", got, want)
 	}
@@ -327,7 +327,7 @@ func TestExprToGoUsesFLAGCalls(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `flagrt.Call(f, flagrt.NewLong(1), flagrt.NewKeyword("a"))`
+	want := `flagrt.Call2(f, flagrt.NewLong(1), flagrt.NewKeyword("a"))`
 	if got.code != want {
 		t.Fatalf("code %q want %q", got.code, want)
 	}
@@ -1512,7 +1512,7 @@ func TestFLAGCompileFormDirectCalls(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if renderIRExpr(irFromGoExpr(got)) != "flagrt.Call(f, flagrt.NewLong(1))" {
+	if renderIRExpr(irFromGoExpr(got)) != "flagrt.Call1(f, flagrt.NewLong(1))" {
 		t.Fatalf("local still Call %q", renderIRExpr(irFromGoExpr(got)))
 	}
 }
@@ -3294,7 +3294,7 @@ func TestFLAGCompileModuleBody(t *testing.T) {
 	if len(result.vars) != 2 {
 		t.Fatalf("vars %d", len(result.vars))
 	}
-	if result.vars[1].goName != "compiler__answer" || result.vars[1].expr != "flagrt.NewLong(42)" {
+	if result.vars[1].goName != "compiler__answer" || result.vars[1].expr != `flagrt.RegisterDoc(flagrt.NewLong(42), "answer", "", "", 2, "(def answer 42)")` {
 		t.Fatalf("def %+v", result.vars[1])
 	}
 	if len(result.tests) != 1 || result.tests[0].label != "ok" || result.functions[1].arityName != "compiler__ok" {
@@ -3356,6 +3356,12 @@ func TestFLAGCompileModuleBodyDefrecord(t *testing.T) {
 	}
 	if !strings.Contains(result.typeDecls[0], "`flag:\"x\"`") {
 		t.Fatalf("missing field tag:\n%s", result.typeDecls[0])
+	}
+	if !strings.Contains(result.typeDecls[0], "func (rec Point) RecordGet(name string)") {
+		t.Fatalf("missing RecordGet:\n%s", result.typeDecls[0])
+	}
+	if !strings.Contains(result.typeDecls[0], `case "x":`) {
+		t.Fatalf("missing get switch:\n%s", result.typeDecls[0])
 	}
 	if len(result.functions) != 2 {
 		t.Fatalf("functions %d", len(result.functions))

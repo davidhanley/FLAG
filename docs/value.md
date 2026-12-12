@@ -86,8 +86,9 @@ because they share a value impl.
 Equal numbers share a hash (`1`, `1.0`, `1N`, `2/2`). Ordered collections mix
 element hashes; maps/sets mix keys and values commutatively. Printing is
 `v.String()` → `v.impl.String(v)` (`fmt.Stringer`). There
-is no `ValueToString`. `Assoc` is `v.impl.assoc(v, entries...)`. Map, array, and
-vector override `assoc`. Array-maps store up to 8 pairs in `arrayMapImpl.kvs [16]Value` (one heap object,
+is no `ValueToString`. Records print `{Name:"dave", Age:3}` (no Go type, no
+`flag:` tags); `(doc rec)` reconstructs the `defrecord` form. `Assoc` is `v.impl.assoc(v, entries...)`. Map, array, vector, and
+record override `assoc` (record copies the struct and `Require*`s typed fields). Array-maps store up to 8 pairs in `arrayMapImpl.kvs [16]Value` (one heap object,
 no backing slice). `assoc` of any number of pairs copies that array once
 (last-wins if a key repeats), then promotes to HAMT if the result has more than
 8 unique keys. A no-op (same keys and `=` values) returns the original map.
@@ -99,14 +100,15 @@ checks; map, set, array, vector, string, date, record, and nil override `get`.
 `Contains` is `v.impl.contains(v, key)`; map, set, date, record, and nil override
 `contains` (`nil` is `false`). `Find` is `v.impl.find(v, key)`; map, date, record,
 and nil override `find` (`nil` is `nil`). `Keys` / `Vals` are `v.impl.keys(v)` and
-`v.impl.vals(v)`; map, date, and nil override them (`nil` is `nil`). Other types
+`v.impl.vals(v)`; map, date, record, and nil override them (`nil` is `nil`). Other types
 inherit `defaultImpl`, which panics. `First` is `v.impl.first(v)`; nil, list, array,
 vector, lazy-list, range, set, and string override it. `Rest` is `v.impl.rest(v)` on the
 same types including nil (`nil`, cheaper than allocating `()`). `Next` is
 `v.impl.next(v)` (nil is `nil`; empty rest is `nil`). `Last` is `v.impl.last(v)`
 on nil, list, array, vector, lazy-list, and range (`last` of nil/`[]` is `nil`).
 `Conj` is `v.impl.conj(v, entries...)` after
-the arity check; nil (as empty list), list, array, vector, set, and map override it.
+the arity check; nil (as empty list), list, vector, set, map, and record override it.
+Persistent array `conj` panics (use a transient or vector).
 `Count` /
 `IsEmpty` / `NotEmpty` / `Seq` dispatch the same way. Nil counts as 0 and is
 empty; string `seq` is `vec` of runes. `Nth` / `SlowNth` / `Drop` / `Cons` /

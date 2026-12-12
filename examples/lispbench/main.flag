@@ -3,7 +3,11 @@
                                 ratio-scores keyword-gets nested-keyword
                                 assoc-scores group-by-name mapcat-filter
                                 sort-by-points juxt-keys string-pipeline
-                                apply-max frs-score-shape]]]}
+                                apply-max frs-score-shape
+                                keyword-call group-by-nested sort-by-desc
+                                max-key-groups athlete-row group-by-vals
+                                partition-ages array-conj-grow
+                                str-nested-maps frs-sex-results]]]}
 
 (defn run-bench [name f]
   (f)
@@ -26,3 +30,13 @@
 (run-bench "string-pipeline" (fn [] (string-pipeline 20000)))
 (run-bench "apply-max" (fn [] (apply-max 20000)))
 (run-bench "frs-score-shape" (fn [] (frs-score-shape 1500)))
+(run-bench "keyword-call" (fn [] (keyword-call 200000)))
+(run-bench "group-by-nested" (fn [] (group-by-nested 4000)))
+(run-bench "sort-by-desc" (fn [] (sort-by-desc 4000)))
+(run-bench "max-key-groups" (fn [] (max-key-groups 4000)))
+(run-bench "athlete-row" (fn [] (athlete-row 4000)))
+(run-bench "group-by-vals" (fn [] (group-by-vals 4000)))
+(run-bench "partition-ages" (fn [] (partition-ages 4000)))
+(run-bench "array-conj-grow" (fn [] (array-conj-grow 8000)))
+(run-bench "str-nested-maps" (fn [] (str-nested-maps 400)))
+(run-bench "frs-sex-results" (fn [] (frs-sex-results 1500)))

@@ -8,7 +8,7 @@ FLAG = Clojure-like Lisp → Go. Write Clojure **except** below. Source of truth
 
 ## Intentional ≠ Clojure
 
-- `[1 2 3]` **array** (slice). Persistent vector is `| 1 2 3 |` / `(vector/vector 1 2 3)`. `vector?` only `| |`. Prefer `| |` for conj/pop/assoc-end; `[]` for small literals. `vec` → array.
+- `[1 2 3]` **array** (slice). Persistent vector is `| 1 2 3 |` / `(vector/vector 1 2 3)`. `vector?` only `| |`. Persistent array `conj` / grow-`assoc` panic; grow with `conj!`/`assoc!`/`into` or `| |`. `[]` for small literals. `vec` → array.
 - Modules: **first form** `{:namespace "foo" :exports [a b] :imports ["bar.flag" ["async.lib" :as "async" :refer [go]]]}`. Private default. Bare import → `ns/name`. `(ns x)` display-only, no require.
 - Concurrency **not core**: `{:imports [["async.lib" :refer [go future atom deref reset! swap! make-channel channel-send channel-receive]]]}`. `future` → 0-arg fn `(f)` (or chan if `[:piped? true …]`). Atoms: no watches, no `@`. No `core.async`.
 - `for` → eager **array**. `doseq` eager (`DoAll`). `dotimes` eager `0..n-1` → `nil`. No `while`; use `loop`/`recur`.
@@ -44,16 +44,18 @@ FLAG macros are **templates**, not eval-to-form. Do **not** write `` `(if ~x …
 ```
 
 `macro-case` clauses: `([pat] body)` (vectors ok). Nested macro calls in template re-expand. `defmacro` multi-arity same as `defn`.
+Known direct `defn` calls warn for bad arity and unknown literal kwargs;
+`apply` and dynamic callees are not statically checked.
 
 ## Forms you may use
 
 Top: `def` `defn` `defmacro` `declare` `defrecord` `deftest` `do` exprs. `def`/`defn`/`defmacro` optional docstring after name.
 
-Special: `if` `do` `let` `loop` `recur` `fn` `#(% %1 %2)` `for` `doseq` `doto` `throw` `try`/`catch`/`finally` `defer` `update!` `quote`.
+Special: `if` `do` `let` `loop` `recur` `fn` `#(% %1 %2)` `for` `doseq` `doto` `throw` `try`/`catch`/`finally` `defer` `update!` `quote`. `(fn "doc" [args] body)` optional docstring. `(doc x)` `(source x)` `(doc-info x)` look up side tables (no call-path cost); non-local symbols are not evaluated (`(doc if)`).
 
 Prologue macros: `when` `when-not` `when-let` `if-let` `if-not` `if-some` `when-some` `cond` `case` `condp` `->` `->>` `some->` `some->>` `cond->` `cond->>` `as->` `dotimes` `with-open` `with-channel` `not=` `not`? `not` is fn. `or` `and`.
 
-`defrecord Name [fields]` → `->Name` `map->Name`. Keyword lookup on records works (slow).
+`defrecord Name [fields]` → `->Name` `map->Name`. Generated structs implement `RecordAccess` with a field-name `switch` (no reflection on FLAG records). `(assoc rec :extra v)` / `(dissoc rec :basis)` promote to maps like Clojure. Print is `{Name:"dave", Age:3}` (no Go type/`flag:` tags); `(doc rec)` is the declaration. `^int`/`^string`/… on let, fn args, loop/recur, `update!`, and record fields/assoc are runtime checks (`docs/types.md`); mismatch panics.
 
 Destructure `let`/`fn`/`defn`: seq `[a b & r :as all]`; map `{:keys [a] :syms [x] :strs ["k"] :or {a 1} :as m}` + nested. Rest kwargs: `[a & {:keys [target] :or {target :array}}]` → Go `args[n:]` k/v pairs, no map. `recur` positionals only; kwargs persist. Core `map` colls then `& :target` (`:array` `:vector` `:list` `:channel` `:lazy-list`) and optional `:buffer-size`.
 
@@ -75,7 +77,7 @@ IO: `open-file close-file close-channel close file-to-strings line-seq io/{reade
 
 JSON: `to-json from-json json/read json/read-str`.
 
-Other: `type-of hash ex-info ex-message ex-data ex-cause ex-stacktrace stacktrace-to-strings print-stack-trace`.
+Other: `type-of hash ex-info ex-message ex-data ex-cause ex-stacktrace stacktrace-to-strings print-stack-trace stacktrace-frames doc source doc-info apropos`.
 
 `map` lazy iff **all** inputs lazy. Else eager array. `(map f xs & :target :vector)` / `:array` / `:list` / `:lazy-list` / `:channel` (`:buffer-size n`).
 

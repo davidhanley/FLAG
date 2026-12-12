@@ -1,8 +1,12 @@
 {:namespace "lispbench.work"
- :exports [athlete athletes eager-range-sum lazy-range-sum lazy-map-inc
+ :exports [athlete athletes scored-athlete scored-athletes
+           eager-range-sum lazy-range-sum lazy-map-inc
            ratio-scores keyword-gets nested-keyword assoc-scores
            group-by-name mapcat-filter sort-by-points juxt-keys
-           string-pipeline apply-max frs-score-shape]}
+           string-pipeline apply-max frs-score-shape
+           keyword-call group-by-nested sort-by-desc max-key-groups
+           athlete-row group-by-vals partition-ages array-conj-grow
+           str-nested-maps frs-sex-results]}
 
 ;; FRS-shaped workloads: range seq, ratios, keyword maps, group-by, assoc.
 
@@ -84,3 +88,106 @@
                     scores
                     (range))]
     (count (group-by :name scored))))
+
+;; --- FRS compute-sex-results / make-sheets (post races-considered) ---
+
+(defn scored-athlete [i]
+  (assoc (athlete i)
+         :header {:race-name (str "R" (mod i 20)) :race-points 100}
+         :points-scored (mod i 17)
+         :overall-rank (inc (mod i 30))))
+
+(defn scored-athletes [n]
+  (map scored-athlete (range n)))
+
+(defn keyword-call [n]
+  ;; (sex race) in compute-sex-results — keyword Value Call, not KeywordGet
+  (let [m {:male 1 :female 2}
+        ks [:male :female]]
+    (loop [i 0 acc 0]
+      (if (>= i n)
+        acc
+        (recur (inc i) (+ acc ((nth ks (mod i 2)) m)))))))
+
+(defn group-by-nested [n]
+  ;; distinct-by-race-max-points: (group-by (fn [r] (:race-name (:header r))))
+  (count (group-by (fn [a] (:race-name (:header a))) (scored-athletes n))))
+
+(defn sort-by-desc [n]
+  ;; (sort-by :points-scored >) / (sort-by :total >)
+  (count (sort-by :points-scored > (scored-athletes n))))
+
+(defn max-key-groups [n]
+  ;; (map (comp (partial apply max-key :points-scored) val) grouped)
+  (count (map (fn [g] (apply max-key :points-scored (val g)))
+              (group-by (fn [a] (:race-name (:header a))) (scored-athletes n)))))
+
+(defn athlete-row [n]
+  ;; create-athlete-row: select-keys, merge, reduce +, take, apply max
+  (let [xs (vec (scored-athletes n))]
+    (:total (merge (select-keys (first xs) [:name :sex])
+                   {:total (reduce + (map :points-scored (take 5 xs)))
+                    :age (apply max (keep :age xs))}))))
+
+(defn group-by-vals [n]
+  ;; (mapcat rest (group-by :name …)) yields the groups
+  (count (mapcat rest (group-by :name (athletes n)))))
+
+(defn partition-ages [n]
+  ;; FRS partition-when: transient arrays (persistent array conj is an error)
+  (let [xs (sort-by :age (athletes n))]
+    (if (empty? xs)
+      0
+      (count
+       (loop [more (next xs)
+              group (transient [(first xs)])
+              acc (transient [])]
+         (if (or (nil? more) (empty? more))
+           (persistent! (conj! acc (persistent! group)))
+           (let [x (first more)
+                 prev (nth group (dec (count group)))]
+             (if (<= (- (:age x) (:age prev)) 1)
+               (recur (next more) (conj! group x) acc)
+               (recur (next more)
+                      (transient [x])
+                      (conj! acc (persistent! group)))))))))))
+
+(defn array-conj-grow [n]
+  ;; Grow an array via transients (persistent array conj panics)
+  (count (persistent! (reduce conj! (transient []) (range n)))))
+
+(defn str-nested-maps [n]
+  ;; (println races) after load-recent-races — stringify nested maps
+  (let [s (str (vec (scored-athletes n)))]
+    (if (pos? (count s)) n 0)))
+
+(defn add-scores [athletes header]
+  (map (fn [a s r]
+         (assoc a :header header :points-scored s :overall-rank (inc r)))
+       athletes
+       (map (fn [x] (* 100 (/ 5 (+ 5 x)))) (range))
+       (range)))
+
+(defn frs-sex-results [n]
+  ;; compute-sex-results without I/O: mapcat add-scores, group-by name,
+  ;; mapcat rest, per-group nested group-by + max-key + sort-by >
+  (let [n-races 20
+        per-race (max 1 (quot n n-races))
+        races (map (fn [r]
+                     (let [xs (map (fn [i] (athlete (+ i (* r per-race))))
+                                   (range per-race))]
+                       {:header {:race-name (str "R" r) :race-points 100}
+                        :all xs}))
+                   (range n-races))]
+    (reduce +
+            (map (fn [results]
+                   (reduce + (map :points-scored (take 5 results))))
+                 (->> races
+                      (mapcat (fn [race] (add-scores (:all race) (:header race))))
+                      (group-by :name)
+                      (mapcat rest)
+                      (map (fn [ath-list]
+                             (->> ath-list
+                                  (group-by (fn [a] (:race-name (:header a))))
+                                  (map (fn [g] (apply max-key :points-scored (val g))))
+                                  (sort-by :points-scored >)))))))))

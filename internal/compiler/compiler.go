@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"fmt"
 	"go/token"
+	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -193,7 +194,13 @@ type functionDef struct {
 	variadicName string
 	arityName    string
 	hasRest      bool
+	kwargs       bool
+	kwKeys       map[string]bool
+	posN         int
+	mixedKwargs  bool
 	doc          string
+	line         int
+	source       string
 	params       []string
 	localInits   []string
 	body         string
@@ -576,14 +583,11 @@ func loadStandardPrologue(ctx *compileContext) error {
 				}
 			}
 			ctx.prologueFns = append(ctx.prologueFns, def)
-			bindExpr, err := defnBindingExpr(def.goName, def.variadicName)
-			if err != nil {
-				return fmt.Errorf("compile compiler prologue: %w", err)
-			}
 			ctx.prologueVars = append(ctx.prologueVars, varDef{
 				flagName: def.flagName,
 				goName:   def.goName,
-				expr:     bindExpr,
+				doc:      def.doc,
+				expr:     documentedDefnBinding(def),
 			})
 		case "def":
 			binding, kind, err := compileDef(list, *ctx)
@@ -632,11 +636,18 @@ func withPrologue(result compileResult, ctx compileContext) compileResult {
 // Compile translates a FLAG source string into a Go program.
 // Module headers are supported; :imports require CompileProgram with a file path.
 func Compile(source string) ([]byte, error) {
+	out, warnings, err := CompileWithWarnings(source)
+	printCompileWarnings(warnings)
+	return out, err
+}
+
+func CompileWithWarnings(source string) ([]byte, []string, error) {
 	result, err := compileSource(source, "")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return emitGoProgram(result)
+	out, err := emitGoProgram(result)
+	return out, formatCompileWarnings(result.warnings), err
 }
 
 // CompileTokens translates a FLAG source-token stream into a Go program.
@@ -645,6 +656,7 @@ func CompileTokens(tokens <-chan SourceToken) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	printCompileWarnings(formatCompileWarnings(result.warnings))
 	return emitGoProgram(result)
 }
 
@@ -657,6 +669,7 @@ func CompileProgram(entryPath string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	printCompileWarnings(formatCompileWarnings(result.warnings))
 	return emitGoProgram(result)
 }
 
@@ -668,6 +681,7 @@ func CompileProgramWithTests(entryPath string, testPaths []string) ([]byte, erro
 	if err != nil {
 		return nil, err
 	}
+	printCompileWarnings(formatCompileWarnings(result.warnings))
 	return emitGoProgram(result)
 }
 
@@ -680,6 +694,48 @@ type compileResult struct {
 	tests        []testCase
 	needsFmt     bool
 	extraImports []goImport
+	warnings     []CompileWarning
+}
+
+type CompileWarning struct {
+	File    string
+	Line    int
+	Col     int
+	Message string
+}
+
+func formatCompileWarning(w CompileWarning) string {
+	pos := ""
+	if w.File != "" {
+		pos = w.File
+	}
+	if w.Line > 0 {
+		if pos != "" {
+			pos += ":"
+		}
+		pos += strconv.Itoa(w.Line)
+		if w.Col > 0 {
+			pos += ":" + strconv.Itoa(w.Col)
+		}
+	}
+	if pos != "" {
+		pos += ": "
+	}
+	return "flag-lang: warning: " + pos + w.Message
+}
+
+func formatCompileWarnings(warnings []CompileWarning) []string {
+	out := make([]string, 0, len(warnings))
+	for _, warning := range warnings {
+		out = append(out, formatCompileWarning(warning))
+	}
+	return out
+}
+
+func printCompileWarnings(warnings []string) {
+	for _, warning := range warnings {
+		fmt.Fprintln(os.Stderr, warning)
+	}
 }
 
 func emitGoProgram(result compileResult) ([]byte, error) {
@@ -737,6 +793,7 @@ type ReplCompiler struct {
 type ReplCompiled struct {
 	Setup      string
 	ResultExpr string
+	Warnings   []string
 }
 
 func NewReplCompiler() *ReplCompiler {
@@ -775,10 +832,7 @@ func (r *ReplCompiler) PrologueSetup() ReplCompiled {
 	for _, def := range r.ctx.prologueFns {
 		// Emit full function declarations (arity + variadic wrappers) so
 		// self-recursive prologue fns can resolve their direct arity symbol.
-		bindExpr, bindErr := defnBindingExpr(def.goName, def.variadicName)
-		if bindErr != nil {
-			bindExpr = fmt.Sprintf("%s.NewFunction(%s)", runtimeAlias, def.variadicName)
-		}
+		bindExpr := documentedDefnBinding(def)
 		parts = append(parts,
 			strings.TrimSpace(renderFunctionDef(def)),
 			fmt.Sprintf("var %s flagrt.Value", def.goName),
@@ -862,6 +916,7 @@ func (r *ReplCompiler) LoadFile(path string) ([]ReplCompiled, error) {
 	if err != nil {
 		return nil, err
 	}
+	printCompileWarnings(formatCompileWarnings(result.warnings))
 	compiled = append(compiled, r.replCompileResultSetups(result, knownFns, knownVars)...)
 	if len(result.stmts) > 0 || len(result.tests) > 0 {
 		compiled = append(compiled, replCompiledFromBody(result, definedMacros))
@@ -889,6 +944,8 @@ func (r *ReplCompiler) compileReplForm(form Expr) (ReplCompiled, error) {
 		out.Setup = ""
 	}
 	out.Setup = strings.Join(setupParts, ";;")
+	out.Warnings = formatCompileWarnings(result.warnings)
+	printCompileWarnings(out.Warnings)
 	return out, nil
 }
 
@@ -1540,6 +1597,8 @@ func compileDefn(form ListExpr, ctx compileContext) (functionDef, error) {
 		arityName:    fnCtx.selfArityName,
 		hasRest:      hasRest,
 		doc:          doc,
+		line:         form.Line,
+		source:       exprToSourceString(form),
 		params:       params,
 		localInits:   irStmtsToLines(initStmts),
 		body:         body.code,
@@ -1655,6 +1714,8 @@ func compileMultiArityDefn(form ListExpr, nameExpr SymbolExpr, goName, doc strin
 		goName:       goName,
 		variadicName: variadicName,
 		doc:          doc,
+		line:         form.Line,
+		source:       exprToSourceString(form),
 		arities:      arities,
 		irDecls:      decls,
 	}, nil
@@ -1714,6 +1775,8 @@ func compileDefForRepl(form ListExpr, ctx compileContext) (varDef, exprKind, boo
 		return varDef{}, 0, false, err
 	}
 
+	line, _, _ := exprPos(form)
+	exprCode = registerDocExpr(exprCode, nameExpr.Name, doc, "", line, exprToSourceString(form))
 	_, exists := ctx.globals[goName]
 	return varDef{flagName: nameExpr.Name, goName: goName, doc: doc, expr: exprCode}, valueExpr.kind, !exists, nil
 }
@@ -1732,6 +1795,16 @@ func defnBindingExpr(goName, variadicName string) (string, error) {
 		return "", err
 	}
 	return irVarRHS(stmt)
+}
+
+func registerDocExpr(inner, flagName, doc, file string, line int, source string) string {
+	return fmt.Sprintf("%s.RegisterDoc(%s, %q, %q, %q, %d, %q)",
+		runtimeAlias, inner, flagName, doc, file, line, source)
+}
+
+func documentedDefnBinding(def functionDef) string {
+	inner := fmt.Sprintf("%s.NewFunction(%s)", runtimeAlias, def.variadicName)
+	return registerDocExpr(inner, def.flagName, def.doc, "", def.line, def.source)
 }
 
 func exprToGo(expr Expr, ctx compileContext, locals map[string]exprKind) (goExpr, error) {
@@ -1763,7 +1836,8 @@ func unwrapMetaExpr(expr Expr) Expr {
 	return expr
 }
 
-// Non-map metadata (e.g. ^int, ^long, ^float) is accepted as a no-op hint.
+// Non-map metadata (e.g. ^int, ^long, ^float) is a type hint. FLAG lowering
+// emits flagrt.CheckHint so incompatible values panic.
 
 // Nested #() has its own placeholder scope.
 
