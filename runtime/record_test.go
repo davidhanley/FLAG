@@ -107,17 +107,119 @@ func TestRecordDocIsDeclaration(t *testing.T) {
 	}
 }
 
-func TestRecordAssocRejectsUnknownField(t *testing.T) {
+func TestRecordAssocPromotesUnknownField(t *testing.T) {
 	rec := NewRecord(testSourceToken{Token: "foo", Line: 3, Offset: 7})
-	defer func() {
-		r := recover()
-		if r == nil {
-			t.Fatal("expected panic")
-		}
-		msg, ok := r.(string)
-		if !ok || !strings.Contains(msg, "unknown record field") {
-			t.Fatalf("got %v", r)
-		}
-	}()
-	Assoc(rec, NewKeyword("missing"), NewLong(1))
+	got := Assoc(rec, NewKeyword("missing"), NewLong(1))
+	if !Eq(TypeOf(got), typeMap) {
+		t.Fatalf("type-of promoted: %s", TypeOf(got))
+	}
+	if Get(got, NewKeyword("token")).StringValue() != "foo" {
+		t.Fatalf("token: %s", Get(got, NewKeyword("token")))
+	}
+	if Get(got, NewKeyword("missing")).Long() != 1 {
+		t.Fatalf("missing: %s", Get(got, NewKeyword("missing")))
+	}
+	if !Eq(TypeOf(rec), typeRecord) {
+		t.Fatalf("original type: %s", TypeOf(rec))
+	}
+}
+
+func TestRecordDissocBasisFieldPromotes(t *testing.T) {
+	rec := NewRecord(testSourceToken{Token: "foo", Line: 3, Offset: 7})
+	got := Dissoc(rec, NewKeyword("token"))
+	if !Eq(TypeOf(got), typeMap) {
+		t.Fatalf("type-of dissoc: %s", TypeOf(got))
+	}
+	if Get(got, NewKeyword("line")).Long() != 3 {
+		t.Fatalf("line: %s", Get(got, NewKeyword("line")))
+	}
+	if !IsNil(Get(got, NewKeyword("token"))) {
+		t.Fatalf("token still present: %s", Get(got, NewKeyword("token")))
+	}
+}
+
+func TestRecordDissocUnknownKeepsRecord(t *testing.T) {
+	rec := NewRecord(testSourceToken{Token: "foo", Line: 3, Offset: 7})
+	got := Dissoc(rec, NewKeyword("nope"))
+	if !Eq(TypeOf(got), typeRecord) {
+		t.Fatalf("type-of: %s", TypeOf(got))
+	}
+	if Get(got, NewKeyword("token")).StringValue() != "foo" {
+		t.Fatalf("token: %s", Get(got, NewKeyword("token")))
+	}
+}
+
+type switchPerson struct {
+	Name string `flag:"name"`
+	Age  int64  `flag:"age"`
+}
+
+func (p switchPerson) RecordTypeName() string { return "person" }
+func (p switchPerson) RecordFieldNames() []string {
+	return []string{"name", "age"}
+}
+func (p switchPerson) RecordGoFieldNames() []string {
+	return []string{"Name", "Age"}
+}
+func (p switchPerson) RecordDoc() string {
+	return `(defrecord person [^string name ^int age])`
+}
+func (p switchPerson) RecordGet(name string) (Value, bool) {
+	switch name {
+	case "name":
+		return NewString(p.Name), true
+	case "age":
+		return NewLong(p.Age), true
+	default:
+		return NilValue, false
+	}
+}
+func (p switchPerson) RecordWith(name string, v Value) (any, bool) {
+	switch name {
+	case "name":
+		p.Name = RequireString(v)
+		return p, true
+	case "age":
+		p.Age = RequireLong(v)
+		return p, true
+	default:
+		return p, false
+	}
+}
+
+func TestGeneratedRecordAccessSwitch(t *testing.T) {
+	rec := NewRecord(switchPerson{Name: "dave", Age: 3})
+	if Get(rec, NewKeyword("name")).StringValue() != "dave" {
+		t.Fatalf("get: %s", Get(rec, NewKeyword("name")))
+	}
+	native := GoStruct[switchPerson](rec)
+	if native.Name != "dave" || native.Age != 3 {
+		t.Fatalf("GoStruct: %+v", native)
+	}
+	updated := Assoc(rec, NewKeyword("age"), NewLong(9))
+	if !Eq(TypeOf(updated), typeRecord) {
+		t.Fatalf("assoc existing: %s", TypeOf(updated))
+	}
+	if Get(updated, NewKeyword("age")).Long() != 9 {
+		t.Fatalf("age: %s", Get(updated, NewKeyword("age")))
+	}
+	if GoStruct[switchPerson](updated).Age != 9 {
+		t.Fatalf("GoStruct after assoc: %+v", GoStruct[switchPerson](updated))
+	}
+	promoted := Assoc(rec, NewKeyword("extra"), NewLong(1))
+	if !Eq(TypeOf(promoted), typeMap) {
+		t.Fatalf("assoc extra: %s", TypeOf(promoted))
+	}
+	if Get(promoted, NewKeyword("name")).StringValue() != "dave" {
+		t.Fatalf("promoted name: %s", Get(promoted, NewKeyword("name")))
+	}
+	if rec.String() != `{Name:"dave", Age:3}` {
+		t.Fatalf("String: %q", rec.String())
+	}
+	if DocOf(rec, "").StringValue() != `(defrecord person [^string name ^int age])` {
+		t.Fatalf("doc: %q", DocOf(rec, "").StringValue())
+	}
+	if Count(rec) != 2 {
+		t.Fatalf("count: %d", Count(rec))
+	}
 }

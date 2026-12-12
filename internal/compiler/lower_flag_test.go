@@ -3357,6 +3357,12 @@ func TestFLAGCompileModuleBodyDefrecord(t *testing.T) {
 	if !strings.Contains(result.typeDecls[0], "`flag:\"x\"`") {
 		t.Fatalf("missing field tag:\n%s", result.typeDecls[0])
 	}
+	if !strings.Contains(result.typeDecls[0], "func (rec Point) RecordGet(name string)") {
+		t.Fatalf("missing RecordGet:\n%s", result.typeDecls[0])
+	}
+	if !strings.Contains(result.typeDecls[0], `case "x":`) {
+		t.Fatalf("missing get switch:\n%s", result.typeDecls[0])
+	}
 	if len(result.functions) != 2 {
 		t.Fatalf("functions %d", len(result.functions))
 	}

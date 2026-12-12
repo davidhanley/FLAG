@@ -5686,9 +5686,10 @@
         {:flag-name name
          :go-name (exported-record-field-name name)
          :go-type go-type
+         :hint hint
          :param (record-param-name name)}))))
 
-(defn record-type-decl [type-name fields]
+(defn record-struct-decl [type-name fields]
   (str "type " type-name " struct {\n"
        (loop [remaining (stmt-list fields) out ""]
          (if (or (nil? remaining) (empty? remaining))
@@ -5697,6 +5698,71 @@
              (recur (rest remaining)
                     (str out "\t" (:go-name f) " " (:go-type f) " `flag:" (format "%q" (:flag-name f)) "`\n")))))
        "}\n"))
+
+(defn record-field-doc [f]
+  (if (= (:hint f) "")
+    (:flag-name f)
+    (str "^" (:hint f) " " (:flag-name f))))
+
+(defn record-doc-literal [flag-name fields]
+  (str "(defrecord " flag-name " ["
+       (loop [remaining (stmt-list fields) out ""]
+         (if (or (nil? remaining) (empty? remaining))
+           out
+           (let [piece (record-field-doc (first remaining))]
+             (recur (rest remaining)
+                    (if (= out "") piece (str out " " piece))))))
+       "])"))
+
+(defn record-quoted-names [fields key]
+  (loop [remaining (stmt-list fields) parts []]
+    (if (or (nil? remaining) (empty? remaining))
+      (str "[]string{" (join-strings parts ", ") "}")
+      (recur (rest remaining)
+             (conj parts (format "%q" (get (first remaining) key)))))))
+
+(defn box-record-field [var-name go-type]
+  (cond
+    (= go-type "float64") (str "flagrt.NewDouble(" var-name ")")
+    (= go-type "int64") (str "flagrt.NewLong(" var-name ")")
+    (= go-type "string") (str "flagrt.NewString(" var-name ")")
+    (= go-type "bool") (str "flagrt.NewBool(" var-name ")")
+    :else var-name))
+
+(defn record-get-cases [fields]
+  (loop [remaining (stmt-list fields) out ""]
+    (if (or (nil? remaining) (empty? remaining))
+      out
+      (let [f (first remaining)]
+        (recur (rest remaining)
+               (str out "\tcase " (format "%q" (:flag-name f)) ":\n\t\treturn " (box-record-field (str "rec." (:go-name f)) (:go-type f)) ", true\n"))))))
+
+(defn record-with-cases [fields]
+  (loop [remaining (stmt-list fields) out ""]
+    (if (or (nil? remaining) (empty? remaining))
+      out
+      (let [f (first remaining)]
+        (recur (rest remaining)
+               (str out "\tcase " (format "%q" (:flag-name f)) ":\n\t\trec." (:go-name f) " = " (unbox-record-field "v" (:go-type f)) "\n\t\treturn rec, true\n"))))))
+
+(defn record-access-methods [flag-name type-name fields]
+  (str "func (rec " type-name ") RecordTypeName() string { return " (format "%q" flag-name) " }\n"
+       "func (rec " type-name ") RecordFieldNames() []string { return " (record-quoted-names fields :flag-name) " }\n"
+       "func (rec " type-name ") RecordGoFieldNames() []string { return " (record-quoted-names fields :go-name) " }\n"
+       "func (rec " type-name ") RecordDoc() string { return " (format "%q" (record-doc-literal flag-name fields)) " }\n"
+       "func (rec " type-name ") RecordGet(name string) (flagrt.Value, bool) {\n"
+       "\tswitch name {\n"
+       (record-get-cases fields)
+       "\tdefault:\n\t\treturn flagrt.NilValue, false\n"
+       "\t}\n}\n"
+       "func (rec " type-name ") RecordWith(name string, v flagrt.Value) (any, bool) {\n"
+       "\tswitch name {\n"
+       (record-with-cases fields)
+       "\tdefault:\n\t\treturn rec, false\n"
+       "\t}\n}\n"))
+
+(defn record-type-decl [flag-name type-name fields]
+  (str (record-struct-decl type-name fields) "\n" (record-access-methods flag-name type-name fields)))
 
 (defn record-ctor-body [type-name fields]
   (str "flagrt.NewRecord(" type-name "{"
@@ -5838,7 +5904,7 @@
                                    (bind-module-name ctor-flag ctor-go)
                                    (bind-module-name map-flag map-go))]
                   {:op :defrecord
-                   :type-decl (record-type-decl type-name (:fields parsed))
+                   :type-decl (record-type-decl name type-name (:fields parsed))
                    :functions [ctor map-ctor]
                    :vars [(defn-var-binding ctor-flag ctor-go (:variadic-name ctor)
                                             "" (source-pos-file form ctx)

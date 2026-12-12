@@ -100,14 +100,14 @@ checks; map, set, array, vector, string, date, record, and nil override `get`.
 `Contains` is `v.impl.contains(v, key)`; map, set, date, record, and nil override
 `contains` (`nil` is `false`). `Find` is `v.impl.find(v, key)`; map, date, record,
 and nil override `find` (`nil` is `nil`). `Keys` / `Vals` are `v.impl.keys(v)` and
-`v.impl.vals(v)`; map, date, and nil override them (`nil` is `nil`). Other types
+`v.impl.vals(v)`; map, date, record, and nil override them (`nil` is `nil`). Other types
 inherit `defaultImpl`, which panics. `First` is `v.impl.first(v)`; nil, list, array,
 vector, lazy-list, range, set, and string override it. `Rest` is `v.impl.rest(v)` on the
 same types including nil (`nil`, cheaper than allocating `()`). `Next` is
 `v.impl.next(v)` (nil is `nil`; empty rest is `nil`). `Last` is `v.impl.last(v)`
 on nil, list, array, vector, lazy-list, and range (`last` of nil/`[]` is `nil`).
 `Conj` is `v.impl.conj(v, entries...)` after
-the arity check; nil (as empty list), list, array, vector, set, and map override it.
+the arity check; nil (as empty list), list, array, vector, set, map, and record override it.
 `Count` /
 `IsEmpty` / `NotEmpty` / `Seq` dispatch the same way. Nil counts as 0 and is
 empty; string `seq` is `vec` of runes. `Nth` / `SlowNth` / `Drop` / `Cons` /

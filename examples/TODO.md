@@ -145,10 +145,12 @@ a free port — it fights the macro model (see **Intentionally different**).
 
 ### Records / types
 
-- [ ] Fast keyword lookup on records (no per-get reflection / `flag` tag walk).
+- [x] Fast keyword lookup on records (`RecordAccess` switch, no per-get reflection).
 - [ ] Typed `defrecord` constructors reject wrong field types on both
       `->Rec` and `map->Rec`.
-- [ ] Record `assoc` / `dissoc` / equality / hash contracts vs maps.
+- [x] records print as nice structs, and use doc to show their defrecord
+- [x] Record `assoc` extra keys / `dissoc` of a basis field promote to maps (Clojure).
+- [ ] Record equality / hash contracts vs maps.
 
 ### Sequences still missing or underspecified
 

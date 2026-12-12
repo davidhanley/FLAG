@@ -403,7 +403,8 @@ single and multi-arity, `& rest` on single-arity, recursive self-names),
 like Go. `go-interface` looks up the target in `:module` and emits `name_go` with
 `:go-signature` / `:body-source`. `defrecord` / `defrecord*` emit a Go
 struct (`exported-record-field-name`, `eof` → `EOF`, reserved param `_`
-suffix), `->Name` / `map->Name` ctors, and interned field keywords.
+suffix) plus `RecordAccess` methods (`RecordGet` / `RecordWith` switch on
+FLAG names), `->Name` / `map->Name` ctors, and interned field keywords.
 Top-level `println` is `fmt.Println(flagrt.Str(...))` with `needs-fmt`;
 `print` is variadic `flagrt.Print(...)` (no `fmt` import). Other
 top-level exprs compile via `compile-form-to-ir` and require

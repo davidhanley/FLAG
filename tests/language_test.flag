@@ -1798,10 +1798,32 @@
     (let [m (assoc (->nutrients 1 2 3) :c 9)]
       (is (= 9 (:c m)))
       (is (= 2 (:p m)))
-      (is (= 3 (:f m))))
+      (is (= 3 (:f m)))
+      (is (= :record (type-of m))))
     (is (= 1 (:c (->nutrients 1 2 3))))
-    (expect-exception (assoc (->nutrients 1 2 3) :c (first ["x"])) "expected integer")
-    (expect-exception (assoc (->nutrients 1 2 3) :missing 1) "unknown record field"))
+    (expect-exception (assoc (->nutrients 1 2 3) :c (first ["x"])) "expected integer"))
+  (testing "assoc extra key promotes to a map"
+    (let [m (assoc (->food 10 200) :extra 1)]
+      (is (= :map (type-of m)))
+      (is (= 10 (:weight m)))
+      (is (= 200 (:calories m)))
+      (is (= 1 (:extra m)))))
+  (testing "dissoc of a basis field promotes; unknown keys keep the record"
+    (let [m (dissoc (->food 10 200) :weight)]
+      (is (= :map (type-of m)))
+      (is (= 200 (:calories m)))
+      (is (= nil (:weight m))))
+    (is (= :record (type-of (dissoc (->food 10 200) :nope)))))
+  (testing "conj extra key promotes; existing field stays a record"
+    (is (= :record (type-of (conj (->food 10 200) [:weight 11]))))
+    (is (= 11 (:weight (conj (->food 10 200) [:weight 11]))))
+    (let [m (conj (->food 10 200) [:extra 1])]
+      (is (= :map (type-of m)))
+      (is (= 1 (:extra m)))))
+  (testing "keys vals count"
+    (is (= 2 (count (->food 10 200))))
+    (is (= [:weight :calories] (keys (->food 10 200))))
+    (is (= [10 200] (vals (->food 10 200)))))
   (testing "print omits Go type and flag tags"
     (is (= "{Weight:10, Calories:200}" (str (->food 10 200))))
     (is (= "{C:1, P:2, F:3}" (str (->nutrients 1 2 3))))

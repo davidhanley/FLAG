@@ -34,8 +34,15 @@ Checked at:
 (assoc rec :c "x")                 ; panic: expected integer
 ```
 
-`(assoc record :unknown v)` panics (`unknown record field`); extra keys do not
-promote to a map. Original records are not mutated.
+`(assoc record :field v)` of a basis field stays a record (and still
+`Require*`s typed fields). `(assoc record :unknown v)` promotes to a map
+with the record fields plus the extra key, like Clojure. `(dissoc record
+:field)` of a basis field also becomes a map; `dissoc` of a missing key
+keeps the record. Original records are not mutated.
+
+Each `defrecord` struct implements `flagrt.RecordAccess` with a `switch` on
+FLAG field names for `get` / `assoc` (no reflection). `NewRecord` of a
+plain Go struct still uses a reflection adapter.
 
 Records print as `{Field:value, ...}` using the exported Go field names, with
 quoted strings and no Go type or `flag:` tags:

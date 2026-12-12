@@ -35,7 +35,7 @@ functions:
 | `(defn name "doc" [args] body)` | name + docstring + source + function pointer |
 | `(fn "doc" [args] body)` | docstring + source on **that** function pointer (anonymous name is not in `apropos`) |
 | builtins / special forms | registered at runtime init |
-| record instance | reconstructed `(defrecord Name [^hint field …])`; not in `apropos` |
+| record instance | generated `RecordDoc` / reconstructed `(defrecord Name [^hint field …])`; not in `apropos` |
 
 Undocumented `(fn [x] x)` and `#()` have no table entry (`(doc …)` is `nil`).
 `defn` / `def` always record source so `(source name)` works without a docstring.
