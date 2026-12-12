@@ -580,11 +580,14 @@
   "Generate all output sheets; intended for REPL use."
   []
   (let [races (load-recent-races)
+        t0 (time/nano-time)
         results-by-category
         (into {} (map (fn [cat-key]
                         [cat-key (compute-overall-result-sheet-from-races races cat-key)])
-                      (keys categories)))]
-    (println races)
+                      (keys categories)))
+        t1 (time/nano-time)]
+    (println "computed sheets for" (count races) "races in"
+             (quot (- t1 t0) 1000000) "ms")
     (doseq [sex gender-fields
             cat-key category-fields]
       (println "Writing sheets for" (name sex) (name cat-key))

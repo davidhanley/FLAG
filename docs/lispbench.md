@@ -5,8 +5,10 @@ Part of **[The FLAG Book](flag-book.md)**.
 FRS is a lispy scoring pipeline (lazy `range`, ratios, keyword maps, `group-by`,
 `assoc`). The full FRS program is often ~4× Clojure (I/O dilutes CPU). These
 kernels drop I/O so the runtime gap shows up. After lazy `range`, CPU totals
-are ~2× Clojure; maps/`assoc`/`group-by` still lead. Huge **ratio** sums can
-favor FLAG.
+are close; the pause after `races-considered.html` is `compute-sex-results`
+(3 categories × 4 sexes) plus constructs below. Huge **ratio** sums can
+favor FLAG. `(conj [] …)` is the worst FLAG/Clojure mismatch (arrays copy;
+Clojure `[]` is a vector). Bound-keyword **Call** `(sex race)` is ~6×.
 
 ## Run
 
@@ -51,10 +53,19 @@ No-arg; not a date. Prefer this over `t/now` for benchmarks.
 | `assoc-scores` | `add-scores-and-rank` | `assoc` of several keys per athlete. |
 | `group-by-name`, `juxt-keys` | `group-by :name`, `(juxt :name :age)` | `group-by` is Go `GroupBy`; keyword `juxt` is two `KeywordGet`s into an array. |
 | `mapcat-filter`, `sort-by-points` | `compute-sex-results` | Extra seq copies; no chunking. |
+| `keyword-call` | `(sex race)` | Keyword **Call** (bound kw), not compiled `KeywordGet`. |
+| `group-by-nested`, `max-key-groups` | `distinct-by-race-max-points` | Nested `(:race-name (:header r))`, `apply max-key`. |
+| `sort-by-desc` | `(sort-by :total >)` | Descending comparator after scoring. |
+| `athlete-row` | `create-athlete-row` | `select-keys` / `merge` / `reduce +` / `apply max`. |
+| `group-by-vals` | `(mapcat rest (group-by :name …))` | Groups as seq of seqs. |
+| `partition-ages`, `array-conj-grow` | `partition-when` | `last` of last + `update`/`conj` on FLAG **arrays** (copy-on-conj); Clojure `[]` is a vector. |
+| `str-nested-maps` | `(println races)` after load | Printing nested maps; FLAG `String` of HAMT/array-maps. |
+| `frs-sex-results` | `compute-sex-results` ×12 | Full CPU loop between races-considered and HTML. |
 | `string-pipeline` | CSV `trim` / `upper-case` | Usually closer to Clojure; not the FRS 4× by itself. |
 
 Compiled `loop`/`recur` is a Go `for` with binding assigns and `continue`.
 `(inc x)` is `flagrt.Inc`. Int literals intern like keywords.
 
 `(range)` is a Go int64 cursor (`:range`), not a lazy list. Remaining leads are
-boxed maps / `assoc` / `group-by` and boxing each yielded long.
+boxed maps / `assoc` / `group-by`, keyword **Call**, and FLAG array `conj`
+(copy-on-write). FRS `partition-when` builds `[]` the same way.

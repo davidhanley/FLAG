@@ -31,4 +31,15 @@
   (testing "athlete shape"
     (is (= "A3" (:name (athlete 3))))
     (is (= :female (:sex (athlete 3))))
-    (is (= :male (:sex (athlete 2))))))
+    (is (= :male (:sex (athlete 2)))))
+  (testing "post races-considered kernels"
+    (is (= 6 (keyword-call 4)))
+    (is (= 8 (group-by-nested 8)))
+    (is (= 8 (sort-by-desc 8)))
+    (is (= 8 (max-key-groups 8)))
+    (is (= 10 (athlete-row 8)))
+    (is (= 8 (group-by-vals 8)))
+    (is (pos? (partition-ages 8)))
+    (is (= 8 (array-conj-grow 8)))
+    (is (= 3 (str-nested-maps 3)))
+    (is (number? (frs-sex-results 20)))))
