@@ -11,6 +11,12 @@
 (defn athletes [n]
   (map athlete (range n)))
 
+(defn loop-sum [n]
+  (loop [i 0 acc 0]
+    (if (>= i n)
+      acc
+      (recur (inc i) (+ acc i)))))
+
 (defn eager-range-sum [n]
   (reduce + 0 (range n)))
 
@@ -328,6 +334,7 @@
     (println (str "BENCH " name " " (- t1 t0) " " checksum))))
 
 (defn -main [& _]
+  (run-bench "loop-sum" (fn [] (loop-sum 200000)))
   (run-bench "eager-range-sum" (fn [] (eager-range-sum 20000)))
   (run-bench "lazy-range-sum" (fn [] (lazy-range-sum 4000)))
   (run-bench "lazy-map-inc" (fn [] (lazy-map-inc 4000)))

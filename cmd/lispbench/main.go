@@ -20,6 +20,7 @@ type benchRow struct {
 }
 
 var benchWhy = map[string]string{
+	"loop-sum":              "tight loop/recur: (inc i) and (+ acc i) only",
 	"eager-range-sum":       "int64 range cursor; each yielded long is still a boxed Value",
 	"lazy-range-sum":        "infinite :range cursor; Clojure still chunks 32",
 	"lazy-map-inc":          "lazy map over (range) — FRS fractions/scores path",

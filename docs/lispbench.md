@@ -47,6 +47,7 @@ No-arg; not a date. Prefer this over `t/now` for benchmarks.
 
 | Bench | FRS analog | Likely FLAG cost |
 |-------|------------|------------------|
+| `loop-sum` | baseline `loop`/`recur` | `(inc i)` / `(+ acc i)` only — no seqs, nth, or keyword lookup. |
 | `lazy-range-sum`, `lazy-map-inc` | `(def fractions (map #(/ 5 …) (range)))` | `(range)` is an int64 cursor seq. Clojure still **chunks 32**. |
 | `ratio-scores`, `frs-score-shape` | `get-scores-list` | Boxed `Value` + ratio objects vs Clojure ratios after JIT. |
 | `eager-range-sum`, `apply-max` | `reduce +`, `(apply max …)` | Every yielded long is still a boxed `Value`; `+` is polymorphic. Clojure `LongRange` + primitive combine. |

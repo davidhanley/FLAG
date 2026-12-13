@@ -1,5 +1,5 @@
 {:namespace "lispbench"
- :imports [["work.flag" :refer [eager-range-sum lazy-range-sum lazy-map-inc
+ :imports [["work.flag" :refer [loop-sum eager-range-sum lazy-range-sum lazy-map-inc
                                 ratio-scores keyword-gets nested-keyword
                                 assoc-scores group-by-name mapcat-filter
                                 sort-by-points juxt-keys string-pipeline
@@ -19,6 +19,7 @@
         t1 (time/nano-time)]
     (println (str "BENCH " name " " (- t1 t0) " " checksum))))
 
+(run-bench "loop-sum" (fn [] (loop-sum 200000)))
 (run-bench "eager-range-sum" (fn [] (eager-range-sum 20000)))
 (run-bench "lazy-range-sum" (fn [] (lazy-range-sum 4000)))
 (run-bench "lazy-map-inc" (fn [] (lazy-map-inc 4000)))

@@ -1,6 +1,6 @@
 {:namespace "lispbench.work"
  :exports [athlete athletes scored-athlete scored-athletes
-           eager-range-sum lazy-range-sum lazy-map-inc
+           loop-sum eager-range-sum lazy-range-sum lazy-map-inc
            ratio-scores keyword-gets nested-keyword assoc-scores
            group-by-name mapcat-filter sort-by-points juxt-keys
            string-pipeline apply-max frs-score-shape
@@ -20,6 +20,12 @@
 
 (defn athletes [n]
   (map athlete (range n)))
+
+(defn loop-sum [n]
+  (loop [i 0 acc 0]
+    (if (>= i n)
+      acc
+      (recur (inc i) (+ acc i)))))
 
 (defn eager-range-sum [n]
   (reduce + 0 (range n)))
