@@ -98,11 +98,24 @@
 
 (defn keyword-call [n]
   (let [m {:male 1 :female 2}
-        ks [:male :female]]
+        sex :male]
     (loop [i 0 acc 0]
       (if (>= i n)
         acc
-        (recur (inc i) (+ acc ((nth ks (mod i 2)) m)))))))
+        (recur (inc i) (+ acc (sex m)))))))
+
+(defn nth-loop [n]
+  (let [xs [10 20 30]]
+    (loop [i 0 acc 0]
+      (if (>= i n)
+        acc
+        (recur (inc i) (+ acc (nth xs 1)))))))
+
+(defn mod-loop [n]
+  (loop [i 0 acc 0]
+    (if (>= i n)
+      acc
+      (recur (inc i) (+ acc (mod i 2))))))
 
 (defn group-by-nested [n]
   (count (group-by (fn [a] (:race-name (:header a))) (scored-athletes n))))
@@ -350,6 +363,8 @@
   (run-bench "apply-max" (fn [] (apply-max 20000)))
   (run-bench "frs-score-shape" (fn [] (frs-score-shape 1500)))
   (run-bench "keyword-call" (fn [] (keyword-call 200000)))
+  (run-bench "nth-loop" (fn [] (nth-loop 200000)))
+  (run-bench "mod-loop" (fn [] (mod-loop 200000)))
   (run-bench "group-by-nested" (fn [] (group-by-nested 4000)))
   (run-bench "sort-by-desc" (fn [] (sort-by-desc 4000)))
   (run-bench "max-key-groups" (fn [] (max-key-groups 4000)))

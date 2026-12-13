@@ -55,7 +55,9 @@ No-arg; not a date. Prefer this over `t/now` for benchmarks.
 | `assoc-scores` | `add-scores-and-rank` | `assoc` of several keys per athlete. |
 | `group-by-name`, `juxt-keys` | `group-by :name`, `(juxt :name :age)` | `group-by` is Go `GroupBy`; keyword `juxt` is two `KeywordGet`s into an array. |
 | `mapcat-filter`, `sort-by-points` | `compute-sex-results` | Extra seq copies; no chunking. |
-| `keyword-call` | `(sex race)` | Bound kw via `Call1` → `KeywordGet` (no variadic slice). |
+| `keyword-call` | `(sex race)` | Bound kw via `Call1` only (`(sex m)`). |
+| `nth-loop` | `nth` | Isolated `(nth xs 1)` vs Clojure. |
+| `mod-loop` | `mod` | Isolated `(mod i 2)` vs Clojure. |
 | `group-by-nested`, `max-key-groups` | `distinct-by-race-max-points` | Nested `(:race-name (:header r))`, `apply max-key`. |
 | `sort-by-desc` | `(sort-by :total >)` | Descending comparator after scoring. |
 | `athlete-row` | `create-athlete-row` | `select-keys` / `merge` / `reduce +` / `apply max`. |
@@ -76,6 +78,6 @@ Compiled `loop`/`recur` is a Go `for` with binding assigns and `continue`.
 
 `(range)` is a Go int64 cursor (`:range`), not a lazy list. After adding
 faithful FRS kernels, the FLAG/Clojure gaps to chase are **`frs-create-row`
-(~6×)**, **`keyword-call` / `group-by-vals` (~4.5×)**, nested `group-by` /
+(~6×)**, **`group-by-vals` (~4.5×)**, nested `group-by` /
 `max-key` (~3×), and **`frs-overall-12` (~2×)** (the make-sheets pause).
 Partition/transients are no longer the story.

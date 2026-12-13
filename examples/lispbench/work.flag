@@ -4,7 +4,7 @@
            ratio-scores keyword-gets nested-keyword assoc-scores
            group-by-name mapcat-filter sort-by-points juxt-keys
            string-pipeline apply-max frs-score-shape
-           keyword-call group-by-nested sort-by-desc max-key-groups
+           keyword-call nth-loop mod-loop group-by-nested sort-by-desc max-key-groups
            athlete-row group-by-vals partition-ages array-conj-grow
            str-nested-maps frs-sex-results
            frs-partition-athlete frs-distinct-race frs-create-row
@@ -109,13 +109,26 @@
   (map scored-athlete (range n)))
 
 (defn keyword-call [n]
-  ;; (sex race) in compute-sex-results — keyword Value Call, not KeywordGet
+  ;; (sex race) — bound keyword invoke, not (:male m)
   (let [m {:male 1 :female 2}
-        ks [:male :female]]
+        sex :male]
     (loop [i 0 acc 0]
       (if (>= i n)
         acc
-        (recur (inc i) (+ acc ((nth ks (mod i 2)) m)))))))
+        (recur (inc i) (+ acc (sex m)))))))
+
+(defn nth-loop [n]
+  (let [xs [10 20 30]]
+    (loop [i 0 acc 0]
+      (if (>= i n)
+        acc
+        (recur (inc i) (+ acc (nth xs 1)))))))
+
+(defn mod-loop [n]
+  (loop [i 0 acc 0]
+    (if (>= i n)
+      acc
+      (recur (inc i) (+ acc (mod i 2))))))
 
 (defn group-by-nested [n]
   ;; distinct-by-race-max-points: (group-by (fn [r] (:race-name (:header r))))
