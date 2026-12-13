@@ -60,12 +60,20 @@ No-arg; not a date. Prefer this over `t/now` for benchmarks.
 | `group-by-vals` | `(mapcat rest (group-by :name …))` | Groups as seq of seqs. |
 | `partition-ages`, `array-conj-grow` | `partition-when` | FRS and `partition-ages` grow **transient arrays**; `array-conj-grow` is FLAG `conj!` vs Clojure persistent `[]` (vector). |
 | `str-nested-maps` | `(println races)` after load | Printing nested maps; FLAG `String` of HAMT/array-maps. |
-| `frs-sex-results` | `compute-sex-results` ×12 | Full CPU loop between races-considered and HTML. |
+| `frs-sex-results` | simplified `compute-sex-results` | add-scores / group-by / max-key / sort-by, no partition or rows. |
+| `frs-partition-athlete` | `partition-athlete` | `sort-by :age` then `partition-when` with `ages-compatible?` (nil ages). |
+| `frs-distinct-race` | `distinct-by-race-max-points` | Nested `(:race-name (:header r))`, `max-key`, `sort-by >`. |
+| `frs-create-row` | `create-athlete-row` | `select-keys` / `merge` / `take` / `reduce +` / `keep` / `apply max`. |
+| `frs-add-row-ranks` | `add-row-ranks` | Index via `(rest (range))`, `cons`/`reverse`, tie `assoc`. |
+| `frs-compute-sex` | `compute-sex-results` | Exact pipeline: `(sex race)`, scores, `mapcat rest`, partition, rows, `vec`. |
+| `frs-overall-12` | `make-sheets` compute | 3 categories × 4 sexes (the pause after `races-considered.html`). |
 | `string-pipeline` | CSV `trim` / `upper-case` | Usually closer to Clojure; not the FRS 4× by itself. |
 
 Compiled `loop`/`recur` is a Go `for` with binding assigns and `continue`.
 `(inc x)` is `flagrt.Inc`. Int literals intern like keywords.
 
-`(range)` is a Go int64 cursor (`:range`), not a lazy list. Remaining leads are
-boxed maps / `assoc` / `group-by`. FRS `partition-when` uses transient arrays.
-FLAG persistent array `conj` panics; `array-conj-grow` uses `conj!`.
+`(range)` is a Go int64 cursor (`:range`), not a lazy list. After adding
+faithful FRS kernels, the FLAG/Clojure gaps to chase are **`frs-create-row`
+(~6×)**, **`keyword-call` / `group-by-vals` (~4.5×)**, nested `group-by` /
+`max-key` (~3×), and **`frs-overall-12` (~2×)** (the make-sheets pause).
+Partition/transients are no longer the story.

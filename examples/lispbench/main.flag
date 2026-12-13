@@ -7,7 +7,10 @@
                                 keyword-call group-by-nested sort-by-desc
                                 max-key-groups athlete-row group-by-vals
                                 partition-ages array-conj-grow
-                                str-nested-maps frs-sex-results]]]}
+                                str-nested-maps frs-sex-results
+                                frs-partition-athlete frs-distinct-race
+                                frs-create-row frs-add-row-ranks
+                                frs-compute-sex frs-overall-12]]]}
 
 (defn run-bench [name f]
   (f)
@@ -40,3 +43,9 @@
 (run-bench "array-conj-grow" (fn [] (array-conj-grow 8000)))
 (run-bench "str-nested-maps" (fn [] (str-nested-maps 400)))
 (run-bench "frs-sex-results" (fn [] (frs-sex-results 1500)))
+(run-bench "frs-partition-athlete" (fn [] (frs-partition-athlete 4000)))
+(run-bench "frs-distinct-race" (fn [] (frs-distinct-race 4000)))
+(run-bench "frs-create-row" (fn [] (frs-create-row 4000)))
+(run-bench "frs-add-row-ranks" (fn [] (frs-add-row-ranks 4000)))
+(run-bench "frs-compute-sex" (fn [] (frs-compute-sex 1500)))
+(run-bench "frs-overall-12" (fn [] (frs-overall-12 800)))

@@ -40,10 +40,16 @@ var benchWhy = map[string]string{
 	"max-key-groups":  "apply max-key :points-scored per race-name group",
 	"athlete-row":     "select-keys/merge/reduce+/apply max — create-athlete-row",
 	"group-by-vals":   "mapcat rest after group-by :name",
-	"partition-ages":  "partition-when last/last + array update/conj (copy-on-write [])",
-	"array-conj-grow": "reduce conj [] — FLAG arrays copy; Clojure [] is a vector",
-	"str-nested-maps": "(println races) / str of nested athlete maps after load",
-	"frs-sex-results": "compute-sex-results CPU: add-scores, group-by, max-key, sort-by",
+	"partition-ages":          "partition-when on sorted :age (transient arrays vs Clojure vectors)",
+	"array-conj-grow":         "FLAG conj! on transient []; Clojure persistent conj on [] (vector)",
+	"str-nested-maps":         "(println races) / str of nested athlete maps after load",
+	"frs-sex-results":         "simplified compute-sex-results (no partition-athlete / create-row)",
+	"frs-partition-athlete":   "FRS partition-athlete: sort-by :age + partition-when ages-compatible?",
+	"frs-distinct-race":       "FRS distinct-by-race-max-points: nested group-by + max-key + sort-by >",
+	"frs-create-row":          "FRS create-athlete-row: select-keys/merge/take/reduce+/keep/max",
+	"frs-add-row-ranks":       "FRS add-row-ranks: loop/assoc index+color on sorted :total",
+	"frs-compute-sex":         "FRS compute-sex-results: (sex race), scores, partition, rows, vec",
+	"frs-overall-12":          "make-sheets CPU: 3 categories × 4 sexes of compute-sex-results",
 }
 
 func main() {
@@ -139,22 +145,22 @@ func printTable(flagRows, cljRows map[string]benchRow) {
 		return orderIndex(names[i]) < orderIndex(names[j])
 	})
 
-	fmt.Printf("%-18s %10s %10s %9s  %s\n", "bench", "flag_ms", "clj_ms", "flag/clj", "why (FRS-related)")
+	fmt.Printf("%-22s %10s %10s %9s  %s\n", "bench", "flag_ms", "clj_ms", "flag/clj", "why (FRS-related)")
 	fmt.Println(strings.Repeat("-", 110))
 	var flagSum, cljSum float64
 	for _, name := range names {
 		fr, ok := flagRows[name]
 		if !ok {
-			fmt.Printf("%-18s missing FLAG row\n", name)
+			fmt.Printf("%-22s missing FLAG row\n", name)
 			continue
 		}
 		cr, ok := cljRows[name]
 		if !ok {
-			fmt.Printf("%-18s missing Clojure row\n", name)
+			fmt.Printf("%-22s missing Clojure row\n", name)
 			continue
 		}
 		if fr.checksum != cr.checksum {
-			fmt.Printf("%-18s checksum mismatch flag=%s clj=%s\n", name, fr.checksum, cr.checksum)
+			fmt.Printf("%-22s checksum mismatch flag=%s clj=%s\n", name, fr.checksum, cr.checksum)
 		}
 		flagMs := float64(fr.ns) / 1e6
 		cljMs := float64(cr.ns) / 1e6
@@ -164,14 +170,14 @@ func printTable(flagRows, cljRows map[string]benchRow) {
 		if cljMs > 0 {
 			ratio = flagMs / cljMs
 		}
-		fmt.Printf("%-18s %10.1f %10.1f %8.1fx  %s\n", name, flagMs, cljMs, ratio, fr.why)
+		fmt.Printf("%-22s %10.1f %10.1f %8.1fx  %s\n", name, flagMs, cljMs, ratio, fr.why)
 	}
 	ratio := 0.0
 	if cljSum > 0 {
 		ratio = flagSum / cljSum
 	}
 	fmt.Println(strings.Repeat("-", 110))
-	fmt.Printf("%-18s %10.1f %10.1f %8.1fx  total (same work, in-process; JVM startup excluded)\n",
+	fmt.Printf("%-22s %10.1f %10.1f %8.1fx  total (same work, in-process; JVM startup excluded)\n",
 		"TOTAL", flagSum, cljSum, ratio)
 }
 
@@ -184,6 +190,8 @@ func orderIndex(name string) int {
 		"keyword-call", "group-by-nested", "sort-by-desc", "max-key-groups",
 		"athlete-row", "group-by-vals", "partition-ages", "array-conj-grow",
 		"str-nested-maps", "frs-sex-results",
+		"frs-partition-athlete", "frs-distinct-race", "frs-create-row",
+		"frs-add-row-ranks", "frs-compute-sex", "frs-overall-12",
 	}
 	for i, n := range order {
 		if n == name {
