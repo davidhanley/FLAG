@@ -6,8 +6,8 @@ Large FLAG maps and sets are a 32-way **bitmap HAMT** in `runtime/hamt`.
 This is FLAG-owned. It does not use `github.com/benbjohnson/immutable`.
 
 Maps of at most 8 unique keys stay array-maps (`docs/value.md`). The 9th unique
-key promotes to this HAMT. `type-of` is still `:map`. Sets are always HAMTs
-(`type-of` `:set`).
+key promotes to this HAMT. `type-of` is still `:map`. Unsorted sets are HAMTs
+(`type-of` `:set`). Ordered maps/sets are AVL trees (`docs/sorted.md`).
 
 ## Shape
 

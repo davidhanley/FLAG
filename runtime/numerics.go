@@ -306,7 +306,15 @@ func compareOrdered(lhs, rhs Value) int {
 	if TypeOf(lhs) == typeString && TypeOf(rhs) == typeString {
 		return strings.Compare(lhs.StringValue(), rhs.StringValue())
 	}
-	panic("comparison expects numeric or string Value arguments")
+	if ka, ok := lhs.impl.(*symbolImpl); ok {
+		if kb, ok := rhs.impl.(*symbolImpl); ok {
+			if ka.obj.IsKeyword != kb.obj.IsKeyword {
+				panic("comparison expects matching keyword or symbol types")
+			}
+			return strings.Compare(ka.obj.Name, kb.obj.Name)
+		}
+	}
+	panic("comparison expects numeric, string, keyword, or symbol Value arguments")
 }
 
 func IsTruthy(v Value) bool {

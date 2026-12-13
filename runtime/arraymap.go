@@ -23,8 +23,12 @@ func (m *arrayMapImpl) pairs() []Value {
 	return m.kvs[:m.n]
 }
 
-func isMap(v Value) bool {
+func isHashMap(v Value) bool {
 	return isType[*arrayMapImpl](v) || isType[*mapImpl](v)
+}
+
+func isMap(v Value) bool {
+	return isHashMap(v) || isType[*sortedMapImpl](v)
 }
 
 func arrayMapLookup(kvs []Value, key Value) (Value, bool) {

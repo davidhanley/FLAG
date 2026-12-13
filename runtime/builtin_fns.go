@@ -822,6 +822,40 @@ func FnHashMap(args ...Value) Value {
 	return NewMap(args...)
 }
 
+// FnSortedMap implements builtin sorted-map.
+func FnSortedMap(args ...Value) Value {
+	return NewSortedMap(args...)
+}
+
+// FnSortedMapBy implements builtin sorted-map-by.
+func FnSortedMapBy(args ...Value) Value {
+	if len(args) == 0 {
+		panic("sorted-map-by expects a comparator")
+	}
+	return NewSortedMapBy(args[0], args[1:]...)
+}
+
+// FnSortedSet implements builtin sorted-set.
+func FnSortedSet(args ...Value) Value {
+	return NewSortedSet(args...)
+}
+
+// FnSortedSetBy implements builtin sorted-set-by.
+func FnSortedSetBy(args ...Value) Value {
+	if len(args) == 0 {
+		panic("sorted-set-by expects a comparator")
+	}
+	return NewSortedSetBy(args[0], args[1:]...)
+}
+
+// FnSortedQ implements builtin sorted?.
+func FnSortedQ(args ...Value) Value {
+	if len(args) != 1 {
+		panic("sorted? expects 1 argument")
+	}
+	return NewBool(isSorted(args[0]))
+}
+
 // FnList implements builtin list.
 func FnList(args ...Value) Value {
 	return NewList(args...)

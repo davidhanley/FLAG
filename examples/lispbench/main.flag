@@ -4,7 +4,9 @@
                                 assoc-scores group-by-name mapcat-filter
                                 sort-by-points juxt-keys string-pipeline
                                 apply-max frs-score-shape
-                                keyword-call nth-loop mod-loop group-by-nested sort-by-desc
+                                keyword-call nth-loop mod-loop
+                                sorted-map-assoc sorted-set-conj
+                                group-by-nested sort-by-desc
                                 max-key-groups athlete-row group-by-vals
                                 partition-ages array-conj-grow
                                 str-nested-maps frs-sex-results
@@ -37,6 +39,8 @@
 (run-bench "keyword-call" (fn [] (keyword-call 200000)))
 (run-bench "nth-loop" (fn [] (nth-loop 200000)))
 (run-bench "mod-loop" (fn [] (mod-loop 200000)))
+(run-bench "sorted-map-assoc" (fn [] (sorted-map-assoc 4000)))
+(run-bench "sorted-set-conj" (fn [] (sorted-set-conj 4000)))
 (run-bench "group-by-nested" (fn [] (group-by-nested 4000)))
 (run-bench "sort-by-desc" (fn [] (sort-by-desc 4000)))
 (run-bench "max-key-groups" (fn [] (max-key-groups 4000)))

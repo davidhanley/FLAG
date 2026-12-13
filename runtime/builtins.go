@@ -206,6 +206,16 @@ func BuiltinFunction(name string) Value {
 		return NewFunction(FnHash)
 	case "hash-map":
 		return NewFunction(FnHashMap)
+	case "sorted-map":
+		return NewFunction(FnSortedMap)
+	case "sorted-map-by":
+		return NewFunction(FnSortedMapBy)
+	case "sorted-set":
+		return NewFunction(FnSortedSet)
+	case "sorted-set-by":
+		return NewFunction(FnSortedSetBy)
+	case "sorted?":
+		return NewFunction(FnSortedQ)
 	case "list":
 		return NewFunction(FnList)
 	case "array":

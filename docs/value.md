@@ -129,7 +129,8 @@ symbols are interned in `NewKeyword` / `NewSymbol` (same name is the same
 `Value`, hash precomputed). Map lookup has an `*arrayMapImpl` then `*mapImpl`
 fast path. Maps of at most 8 unique keys are array-maps (linear scan, compact
 heap); the 9th unique key promotes to a FLAG-owned 32-way bitmap HAMT
-(`docs/hamt.md`). `type-of` is `:map` for both, and
+(`docs/hamt.md`). `(sorted-map)` is a separate AVL tree (`docs/sorted.md`).
+`type-of` is `:map` for array-map, HAMT, and sorted-map, and
 `=` / `hash` match across representations. Dissoc does not demote HAMT back to
 array-map. HAMT burst updates (multi-key `assoc`, `NewMap` of many pairs) copy
 each node once per transient session then freeze. Maps, dates,

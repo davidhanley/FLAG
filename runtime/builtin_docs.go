@@ -50,4 +50,9 @@ var builtinDocTable = []builtinDocEntry{
 	{name: "identity", doc: "Return its argument.", source: "(identity x)"},
 	{name: "inc", doc: "Add 1 to x.", source: "(inc x)"},
 	{name: "dec", doc: "Subtract 1 from x.", source: "(dec x)"},
+	{name: "sorted-map", doc: "Persistent map ordered by compare. type-of is :map.", source: "(sorted-map kvs*)", fn: FnSortedMap},
+	{name: "sorted-map-by", doc: "Persistent map ordered by comparator (number or boolean pred).", source: "(sorted-map-by cmp kvs*)", fn: FnSortedMapBy},
+	{name: "sorted-set", doc: "Persistent set ordered by compare. type-of is :set.", source: "(sorted-set xs*)", fn: FnSortedSet},
+	{name: "sorted-set-by", doc: "Persistent set ordered by comparator (number or boolean pred).", source: "(sorted-set-by cmp xs*)", fn: FnSortedSetBy},
+	{name: "sorted?", doc: "True if coll is a sorted-map or sorted-set.", source: "(sorted? coll)", fn: FnSortedQ},
 }

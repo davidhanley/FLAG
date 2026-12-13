@@ -4,7 +4,8 @@
            ratio-scores keyword-gets nested-keyword assoc-scores
            group-by-name mapcat-filter sort-by-points juxt-keys
            string-pipeline apply-max frs-score-shape
-           keyword-call nth-loop mod-loop group-by-nested sort-by-desc max-key-groups
+           keyword-call nth-loop mod-loop sorted-map-assoc sorted-set-conj
+           group-by-nested sort-by-desc max-key-groups
            athlete-row group-by-vals partition-ages array-conj-grow
            str-nested-maps frs-sex-results
            frs-partition-athlete frs-distinct-race frs-create-row
@@ -123,6 +124,18 @@
       (if (>= i n)
         acc
         (recur (inc i) (+ acc (nth xs 1)))))))
+
+(defn sorted-map-assoc [n]
+  (loop [i 0 m (sorted-map)]
+    (if (>= i n)
+      (count m)
+      (recur (inc i) (assoc m i i)))))
+
+(defn sorted-set-conj [n]
+  (loop [i 0 s (sorted-set)]
+    (if (>= i n)
+      (count s)
+      (recur (inc i) (conj s i)))))
 
 (defn mod-loop [n]
   (loop [i 0 acc 0]

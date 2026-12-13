@@ -117,6 +117,18 @@
       acc
       (recur (inc i) (+ acc (mod i 2))))))
 
+(defn sorted-map-assoc [n]
+  (loop [i 0 m (sorted-map)]
+    (if (>= i n)
+      (count m)
+      (recur (inc i) (assoc m i i)))))
+
+(defn sorted-set-conj [n]
+  (loop [i 0 s (sorted-set)]
+    (if (>= i n)
+      (count s)
+      (recur (inc i) (conj s i)))))
+
 (defn group-by-nested [n]
   (count (group-by (fn [a] (:race-name (:header a))) (scored-athletes n))))
 
@@ -365,6 +377,8 @@
   (run-bench "keyword-call" (fn [] (keyword-call 200000)))
   (run-bench "nth-loop" (fn [] (nth-loop 200000)))
   (run-bench "mod-loop" (fn [] (mod-loop 200000)))
+  (run-bench "sorted-map-assoc" (fn [] (sorted-map-assoc 4000)))
+  (run-bench "sorted-set-conj" (fn [] (sorted-set-conj 4000)))
   (run-bench "group-by-nested" (fn [] (group-by-nested 4000)))
   (run-bench "sort-by-desc" (fn [] (sort-by-desc 4000)))
   (run-bench "max-key-groups" (fn [] (max-key-groups 4000)))

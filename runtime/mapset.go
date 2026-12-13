@@ -169,16 +169,48 @@ func findEntry(key Value, value Value, ok bool) Value {
 	return NewArray(key, value)
 }
 
+func requireSet(v Value, name string) {
+	if !isSet(v) {
+		panic(name + " expects set arguments")
+	}
+}
+
 func Union(sets ...Value) Value {
+	var first Value
+	i0 := -1
+	for i, set := range sets {
+		if IsNil(set) {
+			continue
+		}
+		requireSet(set, "union")
+		first = set
+		i0 = i
+		break
+	}
+	if i0 < 0 {
+		return NewSet()
+	}
+	if _, ok := first.impl.(*sortedSetImpl); ok {
+		out := first
+		for _, set := range sets[i0+1:] {
+			if IsNil(set) {
+				continue
+			}
+			requireSet(set, "union")
+			forEachSet(set, func(value Value) bool {
+				out = Conj(out, value)
+				return true
+			})
+		}
+		return out
+	}
 	tr := hamt.NewSet[Value](Hash, valuesHamtEq).Transient()
 	for _, set := range sets {
 		if IsNil(set) {
 			continue
 		}
-		if !isType[*setImpl](set) {
-			panic("union expects set arguments")
-		}
-		set.setPointer().items.Range(func(value Value) bool {
+		requireSet(set, "union")
+		forEachSet(set, func(value Value) bool {
 			tr.Add(value)
 			return true
 		})
@@ -191,22 +223,34 @@ func Intersection(sets ...Value) Value {
 		return NewSet()
 	}
 	for _, set := range sets {
-		if !isType[*setImpl](set) && !IsNil(set) {
-			panic("intersection expects set arguments")
-		}
 		if IsNil(set) {
 			return NewSet()
 		}
+		requireSet(set, "intersection")
 	}
 	base := sets[0]
-	if IsNil(base) {
-		return NewSet()
+	if _, ok := base.impl.(*sortedSetImpl); ok {
+		out := emptySetLike(base)
+		forEachSet(base, func(value Value) bool {
+			keep := true
+			for i := 1; i < len(sets); i++ {
+				if !Contains(sets[i], value) {
+					keep = false
+					break
+				}
+			}
+			if keep {
+				out = Conj(out, value)
+			}
+			return true
+		})
+		return out
 	}
 	tr := hamt.NewSet[Value](Hash, valuesHamtEq).Transient()
-	base.setPointer().items.Range(func(value Value) bool {
+	forEachSet(base, func(value Value) bool {
 		keep := true
 		for i := 1; i < len(sets); i++ {
-			if !sets[i].setPointer().items.Has(value) {
+			if !Contains(sets[i], value) {
 				keep = false
 				break
 			}
@@ -227,18 +271,35 @@ func Difference(sets ...Value) Value {
 	if IsNil(first) {
 		return NewSet()
 	}
-	if !isType[*setImpl](first) {
-		panic("difference expects set arguments")
+	requireSet(first, "difference")
+	if _, ok := first.impl.(*sortedSetImpl); ok {
+		out := emptySetLike(first)
+		forEachSet(first, func(value Value) bool {
+			keep := true
+			for _, set := range sets[1:] {
+				if IsNil(set) {
+					continue
+				}
+				requireSet(set, "difference")
+				if Contains(set, value) {
+					keep = false
+					break
+				}
+			}
+			if keep {
+				out = Conj(out, value)
+			}
+			return true
+		})
+		return out
 	}
 	tr := first.setPointer().items.Transient()
 	for _, set := range sets[1:] {
 		if IsNil(set) {
 			continue
 		}
-		if !isType[*setImpl](set) {
-			panic("difference expects set arguments")
-		}
-		set.setPointer().items.Range(func(value Value) bool {
+		requireSet(set, "difference")
+		forEachSet(set, func(value Value) bool {
 			tr.Delete(value)
 			return true
 		})
@@ -250,21 +311,20 @@ func Subset(set1 Value, set2 Value) bool {
 	if IsNil(set1) {
 		return true
 	}
-	if !isType[*setImpl](set1) {
-		panic("subset? expects set arguments")
-	}
+	requireSet(set1, "subset?")
 	if IsNil(set2) {
 		return set1.SetLen() == 0
 	}
-	if !isType[*setImpl](set2) {
-		panic("subset? expects set arguments")
-	}
-	for _, value := range set1.SetValues() {
-		if !set2.setPointer().items.Has(value) {
+	requireSet(set2, "subset?")
+	ok := true
+	forEachSet(set1, func(value Value) bool {
+		if !Contains(set2, value) {
+			ok = false
 			return false
 		}
-	}
-	return true
+		return true
+	})
+	return ok
 }
 
 func Superset(set1 Value, set2 Value) bool {
@@ -275,20 +335,22 @@ func Disjoint(set1 Value, set2 Value) bool {
 	if IsNil(set1) || IsNil(set2) {
 		return true
 	}
-	if !isType[*setImpl](set1) || !isType[*setImpl](set2) {
-		panic("disjoint? expects set arguments")
-	}
+	requireSet(set1, "disjoint?")
+	requireSet(set2, "disjoint?")
 	left := set1
 	right := set2
 	if right.SetLen() < left.SetLen() {
 		left, right = right, left
 	}
-	for _, value := range left.SetValues() {
-		if right.setPointer().items.Has(value) {
+	ok := true
+	forEachSet(left, func(value Value) bool {
+		if Contains(right, value) {
+			ok = false
 			return false
 		}
-	}
-	return true
+		return true
+	})
+	return ok
 }
 
 func RenameKeys(coll Value, keyMap Value) Value {
@@ -336,12 +398,22 @@ func SetSelect(pred Value, set Value) Value {
 	if IsNil(set) {
 		return NewSet()
 	}
-	if !isType[*setImpl](set) {
+	if !isSet(set) {
 		panic("select expects predicate and set")
 	}
+	if _, ok := set.impl.(*sortedSetImpl); ok {
+		out := emptySetLike(set)
+		forEachSet(set, func(value Value) bool {
+			if IsTruthy(Call1(pred, value)) {
+				out = Conj(out, value)
+			}
+			return true
+		})
+		return out
+	}
 	tr := hamt.NewSet[Value](Hash, valuesHamtEq).Transient()
-	set.setPointer().items.Range(func(value Value) bool {
-		if IsTruthy(Call(pred, value)) {
+	forEachSet(set, func(value Value) bool {
+		if IsTruthy(Call1(pred, value)) {
 			tr.Add(value)
 		}
 		return true
@@ -471,6 +543,9 @@ func (v Value) MapLen() int {
 	if isType[*mapImpl](v) {
 		return v.mapPointer().items.Len()
 	}
+	if sm, ok := v.impl.(*sortedMapImpl); ok {
+		return sortedN(sm.root)
+	}
 	if isType[*dateImpl](v) {
 		return len(dateEntries(v))
 	}
@@ -485,6 +560,9 @@ func unsortedMapEntries(v Value) []MapEntry {
 		}
 		return entries
 	}
+	if sm, ok := v.impl.(*sortedMapImpl); ok {
+		return sortedMapEntries(sm.root)
+	}
 	entries := make([]MapEntry, 0, v.MapLen())
 	v.mapPointer().items.Range(func(key, value Value) bool {
 		entries = append(entries, MapEntry{Key: key, Value: value})
@@ -497,6 +575,9 @@ func (v Value) MapEntries() []MapEntry {
 	if isType[*dateImpl](v) {
 		return dateEntries(v)
 	}
+	if isType[*sortedMapImpl](v) {
+		return unsortedMapEntries(v)
+	}
 	entries := unsortedMapEntries(v)
 	sort.Slice(entries, func(i, j int) bool {
 		return valueLess(entries[i].Key, entries[j].Key)
@@ -505,6 +586,9 @@ func (v Value) MapEntries() []MapEntry {
 }
 
 func (v Value) SetLen() int {
+	if s, ok := v.impl.(*sortedSetImpl); ok {
+		return sortedN(s.root)
+	}
 	if !isType[*setImpl](v) {
 		panic("SetLen called on non-set Value")
 	}
@@ -512,6 +596,9 @@ func (v Value) SetLen() int {
 }
 
 func (v Value) SetValues() []Value {
+	if s, ok := v.impl.(*sortedSetImpl); ok {
+		return sortedSetValues(s.root)
+	}
 	if !isType[*setImpl](v) {
 		panic("SetValues called on non-set Value")
 	}
@@ -630,28 +717,10 @@ type setImpl struct {
 }
 
 func (setImpl) hashImpl(v Value) uint64 {
-	h := hashSeedSet
-	n := uint64(0)
-	v.setPointer().items.Range(func(value Value) bool {
-		h += Hash(value)
-		n++
-		return true
-	})
-	return mix(h, n)
+	return setsHash(v)
 }
 func (setImpl) eq(v Value, other Value) bool {
-	if !isType[*setImpl](other) || v.SetLen() != other.SetLen() {
-		return false
-	}
-	eq := true
-	v.setPointer().items.Range(func(value Value) bool {
-		if !Contains(other, value) {
-			eq = false
-			return false
-		}
-		return true
-	})
-	return eq
+	return setsEq(v, other)
 }
 func (setImpl) typ(Value) Value { return typeSet }
 func (setImpl) String(v Value) string {

@@ -38,6 +38,8 @@ var benchWhy = map[string]string{
 	"keyword-call":          "(sex m) bound keyword Call1 — no nth/mod",
 	"nth-loop":              "(nth xs 1) in a tight loop",
 	"mod-loop":              "(mod i 2) in a tight loop",
+	"sorted-map-assoc":      "assoc 0..n-1 into (sorted-map) vs Clojure PersistentTreeMap",
+	"sorted-set-conj":       "conj 0..n-1 into (sorted-set) vs Clojure PersistentTreeSet",
 	"group-by-nested":       "group-by (:race-name (:header r)) — distinct-by-race-max-points",
 	"sort-by-desc":          "sort-by :points-scored > / :total > after scoring",
 	"max-key-groups":        "apply max-key :points-scored per race-name group",

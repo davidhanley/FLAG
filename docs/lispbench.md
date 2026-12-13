@@ -58,6 +58,8 @@ No-arg; not a date. Prefer this over `t/now` for benchmarks.
 | `keyword-call` | `(sex race)` | Bound kw via `Call1` only (`(sex m)`). |
 | `nth-loop` | `nth` | Isolated `(nth xs 1)` vs Clojure. |
 | `mod-loop` | `mod` | Isolated `(mod i 2)`; long/long `mod` is Go `%` (Clojure-style sign of divisor). |
+| `sorted-map-assoc` | tree map grow | `(assoc (sorted-map) i i)` × n vs Clojure `PersistentTreeMap`. |
+| `sorted-set-conj` | tree set grow | `(conj (sorted-set) i)` × n vs Clojure `PersistentTreeSet`. |
 | `group-by-nested`, `max-key-groups` | `distinct-by-race-max-points` | Nested `(:race-name (:header r))`, `apply max-key`. |
 | `sort-by-desc` | `(sort-by :total >)` | Descending comparator after scoring. |
 | `athlete-row` | `create-athlete-row` | `select-keys` / `merge` / `reduce +` / `apply max`. |
