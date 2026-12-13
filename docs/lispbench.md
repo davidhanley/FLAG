@@ -18,7 +18,8 @@ go run ./cmd/lispbench
 
 Requires `clojure` or `clj` on `PATH`. The harness builds
 `examples/lispbench/main.flag`, runs it, runs `examples/lispbench/lispbench.clj`,
-and prints `flag_ms`, `clj_ms`, and `flag/clj`. Timing is **in-process**
+and prints `flag_ms`, `clj_ms`, and `flag/clj`, sorted by ratio
+(highest first — FLAG slowest vs Clojure). Timing is **in-process**
 (`time/nano-time` vs `System/nanoTime`); JVM startup is excluded.
 
 Correctness of the work functions (small *n*):

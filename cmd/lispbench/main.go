@@ -20,36 +20,36 @@ type benchRow struct {
 }
 
 var benchWhy = map[string]string{
-	"eager-range-sum": "int64 range cursor; each yielded long is still a boxed Value",
-	"lazy-range-sum":  "infinite :range cursor; Clojure still chunks 32",
-	"lazy-map-inc":    "lazy map over (range) — FRS fractions/scores path",
-	"ratio-scores":    "FRS (map #(/ 5 (+ 5 %)) (range)) then * base; boxed ratios",
-	"keyword-gets":    "keyword lookup on persistent maps (every FRS athlete field)",
-	"nested-keyword":  "(:race-name (:header m)) nested gets",
-	"assoc-scores":    "assoc of :header/:points-scored/:overall-rank (add-scores-and-rank)",
-	"group-by-name":   "group-by :name (compute-sex-results)",
-	"mapcat-filter":   "mapcat + filter by :sex",
-	"sort-by-points":  "sort-by on maps",
-	"juxt-keys":       "(juxt :name :age) distinct-athletes keys",
-	"string-pipeline": "trim + upper-case (CSV cleaning)",
-	"apply-max":       "(apply max (range n)): boxed Values vs Clojure primitive LongRange",
-	"frs-score-shape": "lazy scores + assoc + group-by — FRS inner loop without I/O",
-	"keyword-call":    "(sex race) keyword Call — compute-sex-results gender field",
-	"group-by-nested": "group-by (:race-name (:header r)) — distinct-by-race-max-points",
-	"sort-by-desc":    "sort-by :points-scored > / :total > after scoring",
-	"max-key-groups":  "apply max-key :points-scored per race-name group",
-	"athlete-row":     "select-keys/merge/reduce+/apply max — create-athlete-row",
-	"group-by-vals":   "mapcat rest after group-by :name",
-	"partition-ages":          "partition-when on sorted :age (transient arrays vs Clojure vectors)",
-	"array-conj-grow":         "FLAG conj! on transient []; Clojure persistent conj on [] (vector)",
-	"str-nested-maps":         "(println races) / str of nested athlete maps after load",
-	"frs-sex-results":         "simplified compute-sex-results (no partition-athlete / create-row)",
-	"frs-partition-athlete":   "FRS partition-athlete: sort-by :age + partition-when ages-compatible?",
-	"frs-distinct-race":       "FRS distinct-by-race-max-points: nested group-by + max-key + sort-by >",
-	"frs-create-row":          "FRS create-athlete-row: select-keys/merge/take/reduce+/keep/max",
-	"frs-add-row-ranks":       "FRS add-row-ranks: loop/assoc index+color on sorted :total",
-	"frs-compute-sex":         "FRS compute-sex-results: (sex race), scores, partition, rows, vec",
-	"frs-overall-12":          "make-sheets CPU: 3 categories × 4 sexes of compute-sex-results",
+	"eager-range-sum":       "int64 range cursor; each yielded long is still a boxed Value",
+	"lazy-range-sum":        "infinite :range cursor; Clojure still chunks 32",
+	"lazy-map-inc":          "lazy map over (range) — FRS fractions/scores path",
+	"ratio-scores":          "FRS (map #(/ 5 (+ 5 %)) (range)) then * base; boxed ratios",
+	"keyword-gets":          "keyword lookup on persistent maps (every FRS athlete field)",
+	"nested-keyword":        "(:race-name (:header m)) nested gets",
+	"assoc-scores":          "assoc of :header/:points-scored/:overall-rank (add-scores-and-rank)",
+	"group-by-name":         "group-by :name (compute-sex-results)",
+	"mapcat-filter":         "mapcat + filter by :sex",
+	"sort-by-points":        "sort-by on maps",
+	"juxt-keys":             "(juxt :name :age) distinct-athletes keys",
+	"string-pipeline":       "trim + upper-case (CSV cleaning)",
+	"apply-max":             "(apply max (range n)): boxed Values vs Clojure primitive LongRange",
+	"frs-score-shape":       "lazy scores + assoc + group-by — FRS inner loop without I/O",
+	"keyword-call":          "(sex race) keyword Call — compute-sex-results gender field",
+	"group-by-nested":       "group-by (:race-name (:header r)) — distinct-by-race-max-points",
+	"sort-by-desc":          "sort-by :points-scored > / :total > after scoring",
+	"max-key-groups":        "apply max-key :points-scored per race-name group",
+	"athlete-row":           "select-keys/merge/reduce+/apply max — create-athlete-row",
+	"group-by-vals":         "mapcat rest after group-by :name",
+	"partition-ages":        "partition-when on sorted :age (transient arrays vs Clojure vectors)",
+	"array-conj-grow":       "FLAG conj! on transient []; Clojure persistent conj on [] (vector)",
+	"str-nested-maps":       "(println races) / str of nested athlete maps after load",
+	"frs-sex-results":       "simplified compute-sex-results (no partition-athlete / create-row)",
+	"frs-partition-athlete": "FRS partition-athlete: sort-by :age + partition-when ages-compatible?",
+	"frs-distinct-race":     "FRS distinct-by-race-max-points: nested group-by + max-key + sort-by >",
+	"frs-create-row":        "FRS create-athlete-row: select-keys/merge/take/reduce+/keep/max",
+	"frs-add-row-ranks":     "FRS add-row-ranks: loop/assoc index+color on sorted :total",
+	"frs-compute-sex":       "FRS compute-sex-results: (sex race), scores, partition, rows, vec",
+	"frs-overall-12":        "make-sheets CPU: 3 categories × 4 sexes of compute-sex-results",
 }
 
 func main() {
@@ -136,13 +136,25 @@ func runBenches(cmd *exec.Cmd) (map[string]benchRow, error) {
 	return rows, nil
 }
 
+func benchRatio(flagNs, cljNs int64) float64 {
+	if cljNs <= 0 {
+		return 0
+	}
+	return float64(flagNs) / float64(cljNs)
+}
+
 func printTable(flagRows, cljRows map[string]benchRow) {
 	names := make([]string, 0, len(flagRows))
 	for name := range flagRows {
 		names = append(names, name)
 	}
 	sort.Slice(names, func(i, j int) bool {
-		return orderIndex(names[i]) < orderIndex(names[j])
+		ri := benchRatio(flagRows[names[i]].ns, cljRows[names[i]].ns)
+		rj := benchRatio(flagRows[names[j]].ns, cljRows[names[j]].ns)
+		if ri != rj {
+			return ri > rj
+		}
+		return names[i] < names[j]
 	})
 
 	fmt.Printf("%-22s %10s %10s %9s  %s\n", "bench", "flag_ms", "clj_ms", "flag/clj", "why (FRS-related)")
@@ -179,26 +191,6 @@ func printTable(flagRows, cljRows map[string]benchRow) {
 	fmt.Println(strings.Repeat("-", 110))
 	fmt.Printf("%-22s %10.1f %10.1f %8.1fx  total (same work, in-process; JVM startup excluded)\n",
 		"TOTAL", flagSum, cljSum, ratio)
-}
-
-func orderIndex(name string) int {
-	order := []string{
-		"eager-range-sum", "lazy-range-sum", "lazy-map-inc", "ratio-scores",
-		"keyword-gets", "nested-keyword", "assoc-scores", "group-by-name",
-		"mapcat-filter", "sort-by-points", "juxt-keys", "string-pipeline",
-		"apply-max", "frs-score-shape",
-		"keyword-call", "group-by-nested", "sort-by-desc", "max-key-groups",
-		"athlete-row", "group-by-vals", "partition-ages", "array-conj-grow",
-		"str-nested-maps", "frs-sex-results",
-		"frs-partition-athlete", "frs-distinct-race", "frs-create-row",
-		"frs-add-row-ranks", "frs-compute-sex", "frs-overall-12",
-	}
-	for i, n := range order {
-		if n == name {
-			return i
-		}
-	}
-	return 1000
 }
 
 func repoRoot() (string, error) {
