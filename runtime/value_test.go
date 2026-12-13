@@ -25,6 +25,14 @@ func TestImmediateConstructorsNoAlloc(t *testing.T) {
 	if n := testing.AllocsPerRun(1000, func() { acc = Add(acc, one) }); n != 0 {
 		t.Fatalf("Add longs allocated %.2f times", n)
 	}
+	two := NewLong(2)
+	acc = NewLong(0)
+	if n := testing.AllocsPerRun(1000, func() { acc = Mod(acc, two) }); n != 0 {
+		t.Fatalf("Mod longs allocated %.2f times", n)
+	}
+	if n := testing.AllocsPerRun(1000, func() { acc = Rem(acc, two) }); n != 0 {
+		t.Fatalf("Rem longs allocated %.2f times", n)
+	}
 }
 
 func TestCall1KeywordNoAlloc(t *testing.T) {
@@ -129,9 +137,23 @@ func TestQuotRemMod(t *testing.T) {
 		t.Fatalf("rem -10 -3: expected -1, got %#v", got)
 	}
 
+	if got := Mod(NewLong(10), NewLong(3)); !isType[longImpl](got) || got.Long() != 1 {
+		t.Fatalf("mod 10 3: expected 1, got %#v", got)
+	}
+	if got := Mod(NewLong(-10), NewLong(3)); !isType[longImpl](got) || got.Long() != 2 {
+		t.Fatalf("mod -10 3: expected 2, got %#v", got)
+	}
 	if got := Mod(NewLong(10), NewLong(-3)); !isType[longImpl](got) || got.Long() != -2 {
 		t.Fatalf("mod 10 -3: expected -2, got %#v", got)
 	}
+	if got := Mod(NewLong(-10), NewLong(-3)); !isType[longImpl](got) || got.Long() != -1 {
+		t.Fatalf("mod -10 -3: expected -1, got %#v", got)
+	}
+	if got := Mod(NewLong(0), NewLong(2)); !isType[longImpl](got) || got.Long() != 0 {
+		t.Fatalf("mod 0 2: expected 0, got %#v", got)
+	}
+	assertPanics(t, func() { Mod(NewLong(1), NewLong(0)) })
+	assertPanics(t, func() { Rem(NewLong(1), NewLong(0)) })
 	if got := Mod(NewDouble(-5), NewLong(3)); !isType[doubleImpl](got) || got.Double() != 1 {
 		t.Fatalf("mod -5.0 3: expected 1.0, got %#v", got)
 	}

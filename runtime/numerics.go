@@ -188,12 +188,22 @@ func Quot(lhs, rhs Value) Value {
 }
 
 func Rem(lhs, rhs Value) Value {
+	if _, ok := lhs.impl.(longImpl); ok {
+		if _, ok := rhs.impl.(longImpl); ok {
+			return remLongs(lhs.Long(), rhs.Long())
+		}
+	}
 	ensureNumericOperands("rem", lhs, rhs)
 	panicIfExactZeroDivisor("rem", lhs, rhs)
 	return Sub(lhs, Mul(Quot(lhs, rhs), rhs))
 }
 
 func Mod(lhs, rhs Value) Value {
+	if _, ok := lhs.impl.(longImpl); ok {
+		if _, ok := rhs.impl.(longImpl); ok {
+			return modLongs(lhs.Long(), rhs.Long())
+		}
+	}
 	ensureNumericOperands("mod", lhs, rhs)
 	panicIfExactZeroDivisor("mod", lhs, rhs)
 	m := Rem(lhs, rhs)
@@ -204,6 +214,24 @@ func Mod(lhs, rhs Value) Value {
 		return m
 	}
 	return Add(m, rhs)
+}
+
+func remLongs(a, b int64) Value {
+	if b == 0 {
+		panic("rem by zero")
+	}
+	return NewLong(a % b)
+}
+
+func modLongs(a, b int64) Value {
+	if b == 0 {
+		panic("mod by zero")
+	}
+	m := a % b
+	if m == 0 || (m < 0) == (b < 0) {
+		return NewLong(m)
+	}
+	return NewLong(m + b)
 }
 
 func Eq(lhs, rhs Value) bool {
