@@ -190,7 +190,7 @@ func Union(sets ...Value) Value {
 	if i0 < 0 {
 		return NewSet()
 	}
-	if _, ok := first.impl.(*sortedSetImpl); ok {
+	if preservesSetType(first) {
 		out := first
 		for _, set := range sets[i0+1:] {
 			if IsNil(set) {
@@ -229,7 +229,7 @@ func Intersection(sets ...Value) Value {
 		requireSet(set, "intersection")
 	}
 	base := sets[0]
-	if _, ok := base.impl.(*sortedSetImpl); ok {
+	if preservesSetType(base) {
 		out := emptySetLike(base)
 		forEachSet(base, func(value Value) bool {
 			keep := true
@@ -272,7 +272,7 @@ func Difference(sets ...Value) Value {
 		return NewSet()
 	}
 	requireSet(first, "difference")
-	if _, ok := first.impl.(*sortedSetImpl); ok {
+	if preservesSetType(first) {
 		out := emptySetLike(first)
 		forEachSet(first, func(value Value) bool {
 			keep := true
@@ -401,7 +401,7 @@ func SetSelect(pred Value, set Value) Value {
 	if !isSet(set) {
 		panic("select expects predicate and set")
 	}
-	if _, ok := set.impl.(*sortedSetImpl); ok {
+	if preservesSetType(set) {
 		out := emptySetLike(set)
 		forEachSet(set, func(value Value) bool {
 			if IsTruthy(Call1(pred, value)) {
@@ -546,6 +546,9 @@ func (v Value) MapLen() int {
 	if sm, ok := v.impl.(*sortedMapImpl); ok {
 		return sortedN(sm.root)
 	}
+	if om, ok := v.impl.(*orderedMapImpl); ok {
+		return om.links.n
+	}
 	if isType[*dateImpl](v) {
 		return len(dateEntries(v))
 	}
@@ -563,6 +566,9 @@ func unsortedMapEntries(v Value) []MapEntry {
 	if sm, ok := v.impl.(*sortedMapImpl); ok {
 		return sortedMapEntries(sm.root)
 	}
+	if om, ok := v.impl.(*orderedMapImpl); ok {
+		return om.links.entries()
+	}
 	entries := make([]MapEntry, 0, v.MapLen())
 	v.mapPointer().items.Range(func(key, value Value) bool {
 		entries = append(entries, MapEntry{Key: key, Value: value})
@@ -575,7 +581,7 @@ func (v Value) MapEntries() []MapEntry {
 	if isType[*dateImpl](v) {
 		return dateEntries(v)
 	}
-	if isType[*sortedMapImpl](v) {
+	if isType[*sortedMapImpl](v) || isType[*orderedMapImpl](v) {
 		return unsortedMapEntries(v)
 	}
 	entries := unsortedMapEntries(v)
@@ -589,6 +595,9 @@ func (v Value) SetLen() int {
 	if s, ok := v.impl.(*sortedSetImpl); ok {
 		return sortedN(s.root)
 	}
+	if s, ok := v.impl.(*orderedSetImpl); ok {
+		return s.links.n
+	}
 	if !isType[*setImpl](v) {
 		panic("SetLen called on non-set Value")
 	}
@@ -598,6 +607,9 @@ func (v Value) SetLen() int {
 func (v Value) SetValues() []Value {
 	if s, ok := v.impl.(*sortedSetImpl); ok {
 		return sortedSetValues(s.root)
+	}
+	if s, ok := v.impl.(*orderedSetImpl); ok {
+		return s.links.keys()
 	}
 	if !isType[*setImpl](v) {
 		panic("SetValues called on non-set Value")

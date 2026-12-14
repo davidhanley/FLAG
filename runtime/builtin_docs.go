@@ -55,4 +55,7 @@ var builtinDocTable = []builtinDocEntry{
 	{name: "sorted-set", doc: "Persistent set ordered by compare. type-of is :set.", source: "(sorted-set xs*)", fn: FnSortedSet},
 	{name: "sorted-set-by", doc: "Persistent set ordered by comparator (number or boolean pred).", source: "(sorted-set-by cmp xs*)", fn: FnSortedSetBy},
 	{name: "sorted?", doc: "True if coll is a sorted-map or sorted-set.", source: "(sorted? coll)", fn: FnSortedQ},
+	{name: "ordered-map", doc: "Persistent map in insertion order. type-of is :map.", source: "(ordered-map kvs*)", fn: FnOrderedMap},
+	{name: "ordered-set", doc: "Persistent set in insertion order. type-of is :set.", source: "(ordered-set xs*)", fn: FnOrderedSet},
+	{name: "ordered?", doc: "True if coll is an ordered-map or ordered-set.", source: "(ordered? coll)", fn: FnOrderedQ},
 }

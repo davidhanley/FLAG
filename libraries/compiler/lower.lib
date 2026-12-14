@@ -567,6 +567,8 @@
    "hash-map" "FnHashMap" "sorted-map" "FnSortedMap"
    "sorted-map-by" "FnSortedMapBy" "sorted-set" "FnSortedSet"
    "sorted-set-by" "FnSortedSetBy" "sorted?" "FnSortedQ"
+   "ordered-map" "FnOrderedMap" "ordered-set" "FnOrderedSet"
+   "ordered?" "FnOrderedQ"
    "list" "FnList"
    "array" "FnArray" "repeat" "FnRepeat" "range" "FnRange"
    "assoc" "FnAssoc" "dissoc" "FnDissoc"

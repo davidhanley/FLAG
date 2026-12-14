@@ -7,7 +7,9 @@ This is FLAG-owned. It does not use `github.com/benbjohnson/immutable`.
 
 Maps of at most 8 unique keys stay array-maps (`docs/value.md`). The 9th unique
 key promotes to this HAMT. `type-of` is still `:map`. Unsorted sets are HAMTs
-(`type-of` `:set`). Ordered maps/sets are AVL trees (`docs/sorted.md`).
+(`type-of` `:set`). Sorted maps/sets are AVL trees (`docs/sorted.md`).
+Insertion-ordered maps/sets are a HAMT plus a persistent key chain
+(`docs/ordered.md`).
 
 ## Shape
 

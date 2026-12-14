@@ -856,6 +856,24 @@ func FnSortedQ(args ...Value) Value {
 	return NewBool(isSorted(args[0]))
 }
 
+// FnOrderedMap implements builtin ordered-map.
+func FnOrderedMap(args ...Value) Value {
+	return NewOrderedMap(args...)
+}
+
+// FnOrderedSet implements builtin ordered-set.
+func FnOrderedSet(args ...Value) Value {
+	return NewOrderedSet(args...)
+}
+
+// FnOrderedQ implements builtin ordered?.
+func FnOrderedQ(args ...Value) Value {
+	if len(args) != 1 {
+		panic("ordered? expects 1 argument")
+	}
+	return NewBool(isOrdered(args[0]))
+}
+
 // FnList implements builtin list.
 func FnList(args ...Value) Value {
 	return NewList(args...)

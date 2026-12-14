@@ -28,7 +28,7 @@ func isHashMap(v Value) bool {
 }
 
 func isMap(v Value) bool {
-	return isHashMap(v) || isType[*sortedMapImpl](v)
+	return isHashMap(v) || isType[*sortedMapImpl](v) || isType[*orderedMapImpl](v)
 }
 
 func arrayMapLookup(kvs []Value, key Value) (Value, bool) {

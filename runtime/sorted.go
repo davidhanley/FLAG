@@ -242,7 +242,16 @@ func isSorted(v Value) bool {
 
 func isSet(v Value) bool {
 	switch v.impl.(type) {
-	case *setImpl, *sortedSetImpl:
+	case *setImpl, *sortedSetImpl, *orderedSetImpl:
+		return true
+	default:
+		return false
+	}
+}
+
+func preservesSetType(v Value) bool {
+	switch v.impl.(type) {
+	case *sortedSetImpl, *orderedSetImpl:
 		return true
 	default:
 		return false
@@ -252,6 +261,9 @@ func isSet(v Value) bool {
 func emptySetLike(set Value) Value {
 	if s, ok := set.impl.(*sortedSetImpl); ok {
 		return Value{impl: &sortedSetImpl{cmp: s.cmp}}
+	}
+	if _, ok := set.impl.(*orderedSetImpl); ok {
+		return emptyOrderedSet()
 	}
 	return NewSet()
 }
@@ -265,6 +277,10 @@ func forEachSet(set Value, f func(Value) bool) {
 	case *sortedSetImpl:
 		sortedInorder(impl.root, func(n *sortedNode) bool {
 			return f(n.key)
+		})
+	case *orderedSetImpl:
+		impl.links.forEach(func(key Value, _ omLink) bool {
+			return f(key)
 		})
 	default:
 		panic("forEachSet called on non-set Value")

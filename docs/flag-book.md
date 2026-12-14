@@ -19,6 +19,7 @@ binaries—not a JVM image with an always-on evaluator.
 | Runtime `Value` / `impl` | [value.md](value.md) |
 | HAMT maps and sets | [hamt.md](hamt.md) |
 | Sorted maps and sets (`sorted-map`, `sorted-set`) | [sorted.md](sorted.md) |
+| Insertion-ordered maps and sets (`ordered-map`, `ordered-set`) | [ordered.md](ordered.md) |
 | Persistent vectors (`\| \|`) | [vectors.md](vectors.md) |
 | Sequence extras (`take-while`, `cycle`, `reduced`, `peek`/`pop`, …) | [seq.md](seq.md) |
 | Printing (`print`) | [print.md](print.md) |

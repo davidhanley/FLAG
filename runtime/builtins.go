@@ -216,6 +216,12 @@ func BuiltinFunction(name string) Value {
 		return NewFunction(FnSortedSetBy)
 	case "sorted?":
 		return NewFunction(FnSortedQ)
+	case "ordered-map":
+		return NewFunction(FnOrderedMap)
+	case "ordered-set":
+		return NewFunction(FnOrderedSet)
+	case "ordered?":
+		return NewFunction(FnOrderedQ)
 	case "list":
 		return NewFunction(FnList)
 	case "array":
