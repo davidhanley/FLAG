@@ -114,6 +114,8 @@ func BuiltinFunction(name string) Value {
 		return NewFunction(FnUnreduced)
 	case "group-by":
 		return NewFunction(FnGroupBy)
+	case "memoize":
+		return NewFunction(FnMemoize)
 	case "juxt":
 		return NewFunction(FnJuxt)
 	case "not-empty":

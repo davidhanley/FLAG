@@ -57,5 +57,6 @@ var builtinDocTable = []builtinDocEntry{
 	{name: "sorted?", doc: "True if coll is a sorted-map or sorted-set.", source: "(sorted? coll)", fn: FnSortedQ},
 	{name: "ordered-map", doc: "Persistent map in insertion order. type-of is :map.", source: "(ordered-map kvs*)", fn: FnOrderedMap},
 	{name: "ordered-set", doc: "Persistent set in insertion order. type-of is :set.", source: "(ordered-set xs*)", fn: FnOrderedSet},
+	{name: "memoize", doc: "Cache f by argument list. :max-size n keeps the n most recently used; :ttl ms expires entries.", source: "(memoize f & :max-size n :ttl ms)", fn: FnMemoize},
 	{name: "ordered?", doc: "True if coll is an ordered-map or ordered-set.", source: "(ordered? coll)", fn: FnOrderedQ},
 }

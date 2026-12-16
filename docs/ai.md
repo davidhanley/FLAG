@@ -69,7 +69,7 @@ Coll: `list array hash-map set vec conj into get assoc dissoc update get-in asso
 
 Preds: `nil? some? true? false? boolean string? symbol? keyword? map? vector? set? sequential? coll?`.
 
-Fn: `identity constantly partial juxt comp complement fnil every-pred some-fn`.
+Fn: `identity constantly partial memoize juxt comp complement fnil every-pred some-fn`.
 
 Str: `str subs name symbol keyword format print println` + `str/{trim,triml,trimr,trim-newline,replace,replace-first,escape,split,split-lines,join,blank?,includes?,index-of,last-index-of,starts-with?,ends-with?,upper-case,lower-case,capitalize,reverse}`. Regex: `re-pattern re-matches` (`regex/compile`).
 

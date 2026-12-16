@@ -2439,3 +2439,150 @@
       (is (= 32 (nth v 32)))
       (is (= 31 (last (pop v))))
       (is (= | 0 1 | (into | | [0 1]))))))
+
+(defn spin-ms [ms]
+  (let [end (+ (time/nano-time) (* ms 1000000))]
+    (loop []
+      (if (< (time/nano-time) end) (recur) nil))))
+
+(deftest memoize-basic
+  (testing "calls f once per distinct argument list"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) (* x 2))))]
+      (is (= 6 (f 3)))
+      (is (= 6 (f 3)))
+      (is (= 1 calls))
+      (is (= 8 (f 4)))
+      (is (= 2 calls))))
+  (testing "nil and false results are cached"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) (if (= x 1) nil false))))]
+      (is (= nil (f 1)))
+      (is (= nil (f 1)))
+      (is (= false (f 2)))
+      (is (= false (f 2)))
+      (is (= 2 calls))))
+  (testing "zero args, many args, and varargs"
+    (let [^{:volatile true} calls 0
+          z (memoize (fn [] (do (update! calls (inc calls)) :z)))
+          v (memoize (fn [& xs] (do (update! calls (inc calls)) (count xs))))]
+      (is (= :z (z)))
+      (is (= :z (z)))
+      (is (= 1 calls))
+      (is (= 0 (v)))
+      (is (= 0 (v)))
+      (is (= 3 (v 1 2 3)))
+      (is (= 3 (v 1 2 3)))
+      (is (= 2 (v 1 2)))
+      (is (= 4 calls))))
+  (testing "argument lists are compared by value, order, and arity"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [& xs] (do (update! calls (inc calls)) xs)))]
+      (f [1 2])
+      (f [1 2])
+      (is (= 1 calls))
+      (f 1 2)
+      (f 2 1)
+      (f {:a 1})
+      (f {:a 1})
+      (f "a")
+      (f :a)
+      (f nil)
+      (f nil)
+      (f)
+      (f)
+      (is (= 8 calls))))
+  (testing "builtin and keyword functions can be memoized"
+    (is (= 6 ((memoize +) 1 2 3)))
+    (is (= 1 ((memoize :a) {:a 1}))))
+  (testing "each memoize call has its own cache"
+    (let [^{:volatile true} calls 0
+          g (fn [x] (do (update! calls (inc calls)) x))
+          a (memoize g)
+          b (memoize g)]
+      (a 1)
+      (b 1)
+      (is (= 2 calls))))
+  (testing "panics are not cached"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls))
+                                 (if (= calls 1) (apply assoc [{} :a]) x))))]
+      (expect-exception (f 1) "key/value pairs")
+      (is (= 1 (f 1)))
+      (is (= 1 (f 1)))
+      (is (= 2 calls)))))
+
+(defn slow-square [x] (* x x))
+(def msq (memoize slow-square))
+
+(deftest memoize-top-level
+  (testing "memoized def of a defn"
+    (is (= 49 (msq 7)))
+    (is (= 49 (msq 7)))
+    (is (= 49N (msq 7N)))))
+
+(deftest memoize-max-size
+  (testing "evicts the least recently used entry"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) x)) :max-size 2)]
+      (f 1) (f 2)
+      (is (= 2 calls))
+      (f 1)                       ;; 1 is now most recent
+      (f 3)                       ;; evicts 2
+      (is (= 3 calls))
+      (f 1)
+      (is (= 3 calls))
+      (f 2)                       ;; recomputed, evicts 3
+      (is (= 4 calls))
+      (f 3)
+      (is (= 5 calls))))
+  (testing "max-size 1 only remembers the latest"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) x)) :max-size 1)]
+      (f 1) (f 1)
+      (is (= 1 calls))
+      (f 2) (f 1)
+      (is (= 3 calls))))
+  (testing "explicit & sentinel and large bound"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) x)) & :max-size 100)]
+      (doall (map f (range 50)))
+      (doall (map f (range 50)))
+      (is (= 50 calls))))
+  (testing "bad options"
+    (expect-exception (memoize inc :max-size 0) "positive")
+    (expect-exception (memoize inc :max-size -1) "positive")
+    (expect-exception (memoize inc :max-size "x") "positive")
+    (expect-exception (memoize inc :max-size 1.5) "whole")
+    (expect-exception (memoize inc :bogus 1) "unknown")
+    (expect-exception (memoize inc :max-size) "even")
+    (expect-exception (memoize inc "max-size" 1) "keyword")))
+
+(deftest memoize-ttl
+  (testing "entries expire after ttl ms"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) x)) :ttl 40)]
+      (f 1) (f 1)
+      (is (= 1 calls))
+      (spin-ms 60)
+      (f 1)
+      (is (= 2 calls))
+      (f 1)
+      (is (= 2 calls))))
+  (testing "ttl and max-size combine"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) x)) :ttl 40 :max-size 1)]
+      (f 1) (f 2) (f 2)
+      (is (= 2 calls))
+      (spin-ms 60)
+      (f 2)
+      (is (= 3 calls))))
+  (testing "long ttl never expires within a test"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) x)) :ttl 600000)]
+      (f 1) (spin-ms 5) (f 1)
+      (is (= 1 calls))))
+  (testing "bad ttl"
+    (expect-exception (memoize inc :ttl 0) "positive")
+    (expect-exception (memoize inc :ttl -5) "positive")
+    (expect-exception (memoize inc :ttl :x) "positive")))
