@@ -49,13 +49,13 @@ func TestRunProjectReplBuildsAndBindsExports(t *testing.T) {
 	}
 
 	cmd := exec.Command(binary)
-	cmd.Stdin = strings.NewReader("(add 2 3)\n(math/add 6 7)\n(answer 4)\n(secret 1)\n:quit\n")
+	cmd.Stdin = strings.NewReader("(add 2 3)\n(math/add 6 7)\n(answer 4)\nextra\n(secret 1)\n:quit\n")
 	output, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("run project REPL: %v\n%s", err, output)
 	}
 	got := string(output)
-	for _, want := range []string{"5", "13", "9", "error:"} {
+	for _, want := range []string{"5", "13", "9", "8", "error:"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("project REPL output missing %q:\n%s", want, got)
 		}
@@ -189,6 +189,7 @@ func writeReplProject(t *testing.T, port int) (string, string) {
  :imports ["math.flag" ["async.lib" :refer [sleep]]]
  :exports [answer]}
 (defn answer [x] (math/add x 5))
+(def extra 8)
 (println "application-started")
 (sleep 10000)
 `

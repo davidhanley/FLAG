@@ -152,7 +152,9 @@ func (arrayImpl) String(v Value) string {
 	return out.String()
 }
 func (arrayImpl) assoc(v Value, entries ...Value) Value {
-	return assocIndexed(v, entries, func(coll Value) int { return coll.ArrayLen() }, ArrayAssoc, ArrayAppend)
+	return assocIndexed(v, entries, func(coll Value) int { return coll.ArrayLen() }, ArrayAssoc, func(Value, Value) Value {
+		panic("assoc cannot grow an array; use a transient or vector")
+	})
 }
 func (arrayImpl) get(v Value, key Value, missing Value) Value {
 	if i, ok := associativeIndex(key); ok && i < v.ArrayLen() {
@@ -180,12 +182,8 @@ func (arrayImpl) last(v Value) Value {
 	}
 	return v.arrayItems()[n-1]
 }
-func (arrayImpl) conj(v Value, entries ...Value) Value {
-	out := v
-	for _, item := range entries {
-		out = ArrayAppend(out, item)
-	}
-	return out
+func (arrayImpl) conj(Value, ...Value) Value {
+	panic("conj on array requires a transient; use (conj! (transient array) item) or a vector")
 }
 func (arrayImpl) count(v Value) int      { return v.ArrayLen() }
 func (arrayImpl) isEmpty(v Value) bool   { return v.ArrayLen() == 0 }

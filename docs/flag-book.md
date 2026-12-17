@@ -18,6 +18,10 @@ binaries—not a JVM image with an always-on evaluator.
 | Sequences (`range`) | [range.md](range.md) |
 | Runtime `Value` / `impl` | [value.md](value.md) |
 | HAMT maps and sets | [hamt.md](hamt.md) |
+| Sorted maps and sets (`sorted-map`, `sorted-set`) | [sorted.md](sorted.md) |
+| Insertion-ordered maps and sets (`ordered-map`, `ordered-set`) | [ordered.md](ordered.md) |
+| Function caching (`memoize`, `:max-size`, `:ttl`) | [memoize.md](memoize.md) |
+| Dates, times, durations (`date/of`, `dateTime/of`, `t/plus`, `duration/of`) | [datetime.md](datetime.md) |
 | Persistent vectors (`\| \|`) | [vectors.md](vectors.md) |
 | Sequence extras (`take-while`, `cycle`, `reduced`, `peek`/`pop`, …) | [seq.md](seq.md) |
 | Printing (`print`) | [print.md](print.md) |
@@ -46,9 +50,9 @@ Project goals, current state, and quick start (`repl`, `compile`, `build`, `test
 
 Themes that run through the rest of the book:
 
-- Fast startup, low memory, small standalone binaries (~10MB class)
+- Fast startup, low memory, small standalone binaries (~10MB or less for small executables)
 - No VM in the deploy artifact
-- Expressiveness of Lisp with Go’s operational model
+- Expressiveness of Lisp with Go’s ecosystem
 
 ---
 
@@ -75,7 +79,13 @@ Companion: **[map.md](map.md)** — `(map f colls… & :target …)` into array,
 
 Companion: **[errors.md](errors.md)** — uncaught panics show FLAG file/line via
 Go `//line` directives; `(ex-stacktrace)`, `(stacktrace-to-strings)`,
-`(print-stack-trace)`.
+`(print-stack-trace)`, `(stacktrace-frames)`.
+
+Companion: **[doc.md](doc.md)** — `(doc)` / `(source)` / `(doc-info)` / `(apropos)`
+on functions and values (side tables, zero call-path cost).
+
+Companion: **[types.md](types.md)** — `^int` / `^string` / … on let, args,
+loop/recur, `update!`, and records; mismatch panics.
 
 ---
 

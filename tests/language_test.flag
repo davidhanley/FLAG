@@ -4,6 +4,17 @@
 
 (defn declared-answer [] 42)
 
+(def documented-answer "the answer" 42)
+
+(defn documented-add "adds two numbers" [a b]
+  (+ a b))
+
+(defn documented-boom "blows up" []
+  (throw "doc-boom"))
+
+(defn describe-fn [f]
+  (doc f))
+
 (deftest arithmetic
   (testing "add sub div mod"
     (is (= 5 (+ 1 2 2)))
@@ -25,6 +36,11 @@
     (is (= 2 (mod -10 3)))
     (is (= -2 (mod 10 -3)))
     (is (= -1 (mod -10 -3)))
+    (is (= 0 (mod 0 2)))
+    (is (= 0 (mod 4 2)))
+    (is (= 1 (mod 5 2)))
+    (is (= 1 (% 5 2)))
+    (is (= 1 (apply mod [10 3])))
     (is (= 1 (apply rem [10 3])))
     (is (= 3 (apply quot [10 3])))
     (is (= (+ (* (quot 10 3) 3) (rem 10 3)) 10))
@@ -209,6 +225,10 @@
     (is (= 1 (compare 2 1)))
     (is (= 0 (compare 1 1.0)))
     (is (= -1 (compare "a" "b")))
+    (is (= -1 (compare :a :b)))
+    (is (= 1 (compare :b :a)))
+    (is (= 0 (compare :a :a)))
+    (is (= -1 (compare 'a 'b)))
     (is (= -1 (compare nil 1)))
     (is (= 1 (compare 1 nil)))
     (is (= 0 (compare nil nil)))
@@ -259,27 +279,27 @@
     (is (= [] (and [] [])))
     (is (= 1 (and 1 1))))
   (testing "short-circuit and single evaluation"
-    (let [^{:volatile true} acc []]
+    (let [^{:volatile true} acc | |]
       (let [result (or (do (update! acc (conj acc 1)) false)
                        (do (update! acc (conj acc 2)) 2)
                        (do (update! acc (conj acc 3)) 3))]
         (is (= 2 result))
-        (is (= [1 2] acc))))
-    (let [^{:volatile true} acc []]
+        (is (= | 1 2 | acc))))
+    (let [^{:volatile true} acc | |]
       (let [result (or (do (update! acc (conj acc 1)) 7) 9)]
         (is (= 7 result))
-        (is (= [1] acc))))
-    (let [^{:volatile true} acc []]
+        (is (= | 1 | acc))))
+    (let [^{:volatile true} acc | |]
       (let [result (and (do (update! acc (conj acc 1)) 1)
                         (do (update! acc (conj acc 2)) false)
                         (do (update! acc (conj acc 3)) 3))]
         (is (= false result))
-        (is (= [1 2] acc))))
-    (let [^{:volatile true} acc []]
+        (is (= | 1 2 | acc))))
+    (let [^{:volatile true} acc | |]
       (let [result (and (do (update! acc (conj acc 1)) 1)
                         (do (update! acc (conj acc 2)) 2))]
         (is (= 2 result))
-        (is (= [1 2] acc))))))
+        (is (= | 1 2 | acc))))))
 
 (deftest unused-bindings
   (testing "_ and _-prefixed names are intentionally unused"
@@ -293,30 +313,59 @@
     (is (= nil (doseq [_x [1 2]] 1)))))
 
 (deftest type-hints-and-volatile
-  (testing "hints are no-ops; update! mutates"
-    (let [^int a 1 ^float b 2]
-      (is (= 3 (+ a b))))
+  (testing "compatible hints bind; update! mutates"
+    (let [^int a 1 ^float b 2.0]
+      (is (= 3.0 (+ a b))))
+    (let [^string s "ok"]
+      (is (= "ok" s)))
+    (let [^bool t true]
+      (is (= true t)))
     (let [^{:volatile true} seen {:a 1}]
       (update! seen (assoc seen :b 2))
-      (is (= {:a 1 :b 2} seen)))))
+      (is (= {:a 1 :b 2} seen))))
+  (testing "incompatible let hints throw"
+    (expect-exception (let [^int a "x"] a) "expected integer")
+    (expect-exception (let [^float b 1] b) "expected double")
+    (expect-exception (let [^string s 1] s) "expected string")
+    (expect-exception (let [^bool t 1] t) "expected boolean"))
+  (testing "fn and defn args are checked"
+    (is (= 2 (typed-inc 1)))
+    (expect-exception (typed-inc "x") "expected integer")
+    (is (= 3 ((fn [^int n] (+ n 1)) 2)))
+    (expect-exception ((fn [^int n] n) "x") "expected integer")
+    (is (= "hi Ada" (typed-greet "Ada")))
+    (expect-exception (typed-greet 1) "expected string"))
+  (testing "loop recur and typed update! check"
+    (is (= 3 (loop [^int n 0]
+               (if (= n 3) n (recur (+ n 1))))))
+    (expect-exception (loop [^int n 0]
+                        (if (= n 1) n (recur "x")))
+                      "expected integer")
+    (let [^int ^{:volatile true} n 0]
+      (update! n 4)
+      (is (= 4 n)))
+    (expect-exception (let [^int ^{:volatile true} n 0]
+                        (update! n "x")
+                        n)
+                      "expected integer")))
 
 (deftest defer-form
   (testing "runs thunk after enclosing do returns"
-    (let [^{:volatile true} acc []]
+    (let [^{:volatile true} acc | |]
       (let [during (do
                      (defer (fn [] (update! acc (conj acc 2))))
                      (update! acc (conj acc 1))
                      acc)]
-        (is (= [1] during))
-        (is (= [1 2] acc)))))
+        (is (= | 1 | during))
+        (is (= | 1 2 | acc)))))
   (testing "multiple defers run LIFO"
-    (let [^{:volatile true} acc []]
+    (let [^{:volatile true} acc | |]
       ((fn []
          (do
            (defer (fn [] (update! acc (conj acc 3))))
            (defer (fn [] (update! acc (conj acc 2))))
            (update! acc (conj acc 1)))))
-      (is (= [1 2 3] acc))))
+      (is (= | 1 2 3 | acc))))
   (testing "last body form yields nil"
     (is (= nil (do (defer (fn [] 1)))))))
 
@@ -353,7 +402,7 @@
   (testing "rest keys scan extra args"
     (is (= 3 (kw-add 1 2)))
     (is (= 7 (kw-add 1 2 :c 4)))
-    (is (= 7 (kw-add 1 2 :c 4 :unused 1)))
+    (is (= 7 (kw-add 1 2 :c 4 :unused 1))) ; unknown literal keys warn and are ignored
     (is (= 12 (kw-add 1 2 :c 1 :c 9)))
     (is (= "DrAda!" (kw-greet "Ada" :title "Dr")))
     (is (= "Ada?" (kw-greet "Ada" :punct "?")))
@@ -361,7 +410,7 @@
     (is (= [1 2 2 nil] (kw-as 1 :b 2)))
     (is (= 9 ((fn [x & {:keys [y] :or {y 1}}] (+ x y)) 8)))
     (is (= 11 ((fn [x & {:keys [y]}] (+ x y)) 8 :y 3)))
-    (expect-exception (kw-add 1 2 :c) "even")
+    (expect-exception (apply kw-add [1 2 :c]) "even") ; dynamic calls remain runtime-checked
     (is (= 7 (kw-add 1 2 & :c 4)))
     (is (= "&" (name &)))
     (is (= [1 [] 0] (rest-kw 1)))
@@ -405,8 +454,10 @@
     (is (false? (boolean nil)))
     (is (false? (boolean false)))
     (is (= #{1 2} (set [1 1 2])))
-    (is (= [1 2 3] (conj [1 2] 3)))
-    (is (= [1 2 3 4] (conj [1 2] 3 4)))
+    (expect-exception (conj [1 2] 3) "transient")
+    (expect-exception (conj [1 2] 3 4) "transient")
+    (is (= [1 2 3] (persistent! (conj! (transient [1 2]) 3))))
+    (is (= [1 2 3 4] (persistent! (conj! (transient [1 2]) 3 4))))
     (is (= '(3 2 1) (conj '(1) 2 3)))
     (is (= | 1 2 3 | (conj | 1 2 | 3)))
     (is (= #{1 2 3} (conj #{1 2} 3)))
@@ -528,7 +579,8 @@
           b (pop a)]
       (is (= [1 2 3] a))
       (is (= [1 2] b))
-      (is (= [1 2 99] (conj b 99)))
+      (expect-exception (conj b 99) "transient")
+      (is (= [1 2 99] (persistent! (conj! (transient b) 99))))
       (is (= [1 2 3] a)))
     (expect-exception (pop nil) "empty list")
     (expect-exception (pop (list)) "empty list")
@@ -737,7 +789,8 @@
     (is (= [10] (reductions + 10 nil)))
     (is (= [0 1 3 6] (vec (take 4 (reductions + (range))))))
     (is (= [0 0 1 3 6] (vec (take 5 (reductions + 0 (range))))))
-    (is (= [[] [1] [1 2]] (vec (reductions conj [] [1 2]))))
+    (is (= [| | | 1 | | 1 2 |] (vec (reductions conj | | [1 2]))))
+    (expect-exception (vec (reductions conj [] [1 2])) "transient")
     (is (= [1 3 6] (vec (apply reductions [+ [1 2 3]]))))
     (is (= [0 1 3 6] (vec (apply reductions [+ 0 [1 2 3]]))))
     (is (= {:a 2 :b 1} (frequencies [:a :b :a])))
@@ -937,7 +990,7 @@
   (testing "assoc dissoc assoc-in dissoc-in update update-in keys vals find lookup"
     (is (= {:a 1 :b 2} (assoc {:a 1} :b 2)))
     (is (= [1 9 3] (assoc [1 2 3] 1 9)))
-    (is (= [1 2 3] (assoc [1 2] 2 3)))
+    (expect-exception (assoc [1 2] 2 3) "transient")
     (is (= [:a :b] (assoc [1 2] 0 :a 1 :b)))
     (is (= | 1 9 3 | (assoc | 1 2 3 | 1 9)))
     (is (= | 1 2 3 | (assoc | 1 2 | 2 3)))
@@ -956,9 +1009,9 @@
     (is (= {:a 1 :b 2 :c 3 :d 4 :e 5 :f 6 :g 7 :h 8 :i 9}
            (assoc {:a 1 :b 2 :c 3 :d 4 :e 5 :f 6 :g 7 :h 8} :i 9)))
     (is (= {} (let [m {}] (assoc m :a 1) m)))
-    (is (= [7] (assoc [] 0 7)))
+    (expect-exception (assoc [] 0 7) "transient")
     (is (= | 7 | (assoc | | 0 7)))
-    (is (= [1 2] (assoc [1] 1N 2)))
+    (expect-exception (assoc [1] 1N 2) "transient")
     (expect-exception (assoc [1] -1 0) "non-negative")
     (expect-exception (assoc | 1 | 0.0 0) "integer")
     (expect-exception (assoc [1] (identity "0") 0) "integer")
@@ -1025,7 +1078,8 @@
     (expect-exception (contains? (identity "ab") 0) "map or set")
     (is (= {:a 3} (update {:a 1} :a + 2)))
     (is (= [1 2 9] (update [1 2 3] 2 (fn [_] 9))))
-    (is (= [[1 2]] (update [[1]] 0 conj 2)))
+    (expect-exception (update [[1]] 0 conj 2) "transient")
+    (is (= [| 1 2 |] (update [| 1 |] 0 conj 2)))
     (is (= {:a {:b 3}} (update-in {:a {:b 1}} [:a :b] + 2)))
     (is (= {:a {:b 4 :c 2}} (update-in {:a {:b 1 :c 2}} [:a :b] + 3)))
     (is (= {:a {:b 5}} (update-in nil [:a :b] (fn [x] (if (nil? x) 5 x)))))
@@ -1214,7 +1268,7 @@
     (is (not (= (hash {:a 1}) (hash {:a 2}))))
     (is (not (= (hash #{1}) (hash #{1 2})))))
   (testing "collections mix contents"
-    (is (= (hash [1 2 3]) (hash (conj [1 2] 3))))
+    (is (= (hash [1 2 3]) (hash (persistent! (conj! (transient [1 2]) 3)))))
     (is (= (hash {:a 1 :b 2}) (hash (assoc {:a 1} :b 2))))
     (is (= (hash #{1 2}) (hash (conj #{1} 2))))
     (is (= (hash {:m {:n 1}}) (hash {:m {:n 1}})))
@@ -1292,6 +1346,249 @@
     (is (= #{2 4} (select even? #{1 2 3 4})))
     (is (= #{{:a 1} {:a 2}} (project #{{:a 1 :b 9} {:a 2 :b 8}} [:a])))
     (is (= #{{:x 1} {:x 2}} (rename #{{:a 1} {:a 2}} {:a :x})))))
+
+(deftest sorted-collections
+  (testing "sorted-map"
+    (is (sorted? (sorted-map)))
+    (is (= :map (type-of (sorted-map))))
+    (is (= false (sorted? {})))
+    (is (= false (sorted? 1)))
+    (is (= {:a 1 :b 2} (sorted-map :b 2 :a 1)))
+    (is (= [:a :b] (keys (sorted-map :b 2 :a 1))))
+    (is (= [1 2] (vals (sorted-map :b 2 :a 1))))
+    (is (= 1 (get (sorted-map :a 1) :a)))
+    (is (= {:a 1} (dissoc (sorted-map :a 1 :b 2) :b)))
+    (is (sorted? (dissoc (sorted-map :a 1) :a)))
+    (is (= {1 :a 2 :b} (assoc (sorted-map) 2 :b 1 :a)))
+    (is (= [1 2] (keys (assoc (sorted-map) 2 :b 1 :a))))
+    (is (= [2 1] (keys (sorted-map-by > 1 :a 2 :b))))
+    (is (sorted? (sorted-map-by >)))
+    (is (= 1 ((sorted-map :a 1) :a)))
+    (is (= {:a 1 :c 3} (conj (sorted-map :a 1) [:c 3])))
+    (is (= {:a 1} (into (sorted-map) [[:a 1]])))
+    (is (sorted? (into (sorted-map) [[:b 2] [:a 1]])))
+    (is (= [:a :b] (keys (into (sorted-map) [[:b 2] [:a 1]]))))
+    (expect-exception (sorted-map :a) "pairs")
+    (expect-exception (sorted-map-by) "comparator"))
+  (testing "sorted-set"
+    (is (sorted? (sorted-set 3 1 2)))
+    (is (= :set (type-of (sorted-set))))
+    (is (= false (sorted? #{})))
+    (is (= #{1 2 3} (sorted-set 3 1 2 1)))
+    (is (= [1 2 3] (vec (sorted-set 3 1 2))))
+    (is (= #{1 2 3} (conj (sorted-set 1 2) 3)))
+    (is (= 2 (count (conj (sorted-set 1 2) 2))))
+    (is (= #{1 2 3} (union (sorted-set 1 2) #{2 3})))
+    (is (sorted? (union (sorted-set 1) #{2})))
+    (is (= #{1 2 3} (union #{1} (sorted-set 2 3))))
+    (is (= false (sorted? (union #{1} (sorted-set 2)))))
+    (is (= #{2} (intersection (sorted-set 1 2) #{2 3})))
+    (is (sorted? (intersection (sorted-set 1 2) #{2 3})))
+    (is (= #{1} (difference (sorted-set 1 2) #{2})))
+    (is (sorted? (difference (sorted-set 1 2) #{2})))
+    (is (subset? (sorted-set 1) #{1 2}))
+    (is (disjoint? (sorted-set 1) #{2}))
+    (is (= #{2 4} (select even? (sorted-set 1 2 3 4))))
+    (is (sorted? (select even? (sorted-set 1 2 3 4))))
+    (is (= [3 2 1] (vec (sorted-set-by > 1 2 3))))
+    (is (contains? (sorted-set 1 2) 1))
+    (is (= 1 ((sorted-set 1 2) 1)))
+    (is (= nil ((sorted-set 1 2) 9)))
+    (expect-exception (sorted-set-by) "comparator")))
+
+(deftest ordered-collections
+  (testing "ordered-map identity and empty"
+    (is (ordered? (ordered-map)))
+    (is (= :map (type-of (ordered-map))))
+    (is (= false (ordered? {})))
+    (is (= false (ordered? (sorted-map))))
+    (is (= false (ordered? 1)))
+    (is (= false (sorted? (ordered-map))))
+    (is (= {} (ordered-map)))
+    (is (empty? (ordered-map)))
+    (is (= 0 (count (ordered-map))))
+    (is (= [] (keys (ordered-map))))
+    (is (= [] (vals (ordered-map))))
+    (is (= nil (get (ordered-map) :a)))
+    (is (= :no (get (ordered-map) :a :no)))
+    (is (= nil (find (ordered-map) :a)))
+    (is (= "{}" (str (ordered-map))))
+    (is (= (hash {}) (hash (ordered-map)))))
+  (testing "ordered-map insertion, replace, dissoc"
+    (is (= {:b 2 :a 1} (ordered-map :b 2 :a 1)))
+    (is (= [:b :a] (keys (ordered-map :b 2 :a 1))))
+    (is (= [2 1] (vals (ordered-map :b 2 :a 1))))
+    (is (= "{:b 2 :a 1}" (str (ordered-map :b 2 :a 1))))
+    (is (= 1 (get (ordered-map :a 1) :a)))
+    (is (= :x (get (ordered-map :a 1) :z :x)))
+    (is (= [:a 1] (find (ordered-map :a 1 :b 2) :a)))
+    (is (= nil (find (ordered-map :a 1) :z)))
+    (is (= 1 ((ordered-map :a 1) :a)))
+    (is (= :missing ((ordered-map :a 1) :z :missing)))
+    (is (= 1 (:a (ordered-map :a 1))))
+    (is (= {:a 1} (dissoc (ordered-map :a 1 :b 2) :b)))
+    (is (ordered? (dissoc (ordered-map :a 1) :a)))
+    (is (empty? (dissoc (ordered-map :a 1) :a)))
+    (is (= [:a :c] (keys (dissoc (ordered-map :a 1 :b 2 :c 3) :b))))
+    (is (= [:b :c] (keys (dissoc (ordered-map :a 1 :b 2 :c 3) :a))))
+    (is (= [:a :b] (keys (dissoc (ordered-map :a 1 :b 2 :c 3) :c))))
+    (is (= [:a :b :c] (keys (dissoc (ordered-map :a 1 :b 2 :c 3) :z))))
+    (is (= 3 (count (dissoc (ordered-map :a 1 :b 2 :c 3) :z))))
+    (is (= {2 :b 1 :a} (assoc (ordered-map) 2 :b 1 :a)))
+    (is (= [2 1] (keys (assoc (ordered-map) 2 :b 1 :a))))
+    (is (= [:a :b] (keys (assoc (ordered-map :a 1 :b 2) :a 9))))
+    (is (= 9 (get (assoc (ordered-map :a 1 :b 2) :a 9) :a)))
+    (is (= [:a :b :c] (keys (assoc (ordered-map :a 1 :b 2) :c 3))))
+    (is (= [:a :b] (keys (ordered-map :a 1 :b 2 :a 3))))
+    (is (= 3 (get (ordered-map :a 1 :b 2 :a 3) :a)))
+    (is (= 2 (count (ordered-map :a 1 :b 2 :a 3))))
+    (is (= {:a 1 :c 3} (conj (ordered-map :a 1) [:c 3])))
+    (is (= [:a :c] (keys (conj (ordered-map :a 1) [:c 3]))))
+    (is (= [:a :b] (keys (conj (ordered-map :a 1) {:b 2}))))
+    (is (= {:a 1} (into (ordered-map) [[:a 1]])))
+    (is (ordered? (into (ordered-map) [[:b 2] [:a 1]])))
+    (is (= [:b :a] (keys (into (ordered-map) [[:b 2] [:a 1]]))))
+    (is (= (hash {:a 1 :b 2}) (hash (ordered-map :b 2 :a 1))))
+    (is (= (hash (ordered-map :a 1 :b 2)) (hash (ordered-map :b 2 :a 1))))
+    (let [m (ordered-map :a 1 :b 2)]
+      (assoc m :c 3)
+      (dissoc m :a)
+      (is (= [:a :b] (keys m)))
+      (is (= 1 (get m :a))))
+    (is (= 1 (get (ordered-map nil 1 :a 2) nil)))
+    (is (= [nil :a] (keys (ordered-map nil 1 :a 2))))
+    (is (= [:a] (keys (dissoc (ordered-map nil 1 :a 2) nil))))
+    (is (= false (contains? (ordered-map :a 1) :b)))
+    (expect-exception (ordered-map :a) "pairs")
+    (expect-exception (apply assoc [(ordered-map) :a]) "pairs")
+    (expect-exception (transient (ordered-map)) "transient"))
+  (testing "ordered-map many keys"
+    (let [m (loop [i 0 acc (ordered-map)]
+              (if (= i 80)
+                acc
+                (recur (inc i) (assoc acc i i))))]
+      (is (ordered? m))
+      (is (= 80 (count m)))
+      (is (= (vec (range 80)) (keys m)))
+      (is (= 0 (get m 0)))
+      (is (= 79 (get m 79)))
+      (is (= false (contains? m 80)))
+      (let [odd (loop [i 0 acc m]
+                  (if (= i 80)
+                    acc
+                    (recur (inc i) (if (even? i) (dissoc acc i) acc))))]
+        (is (= 40 (count odd)))
+        (is (= 1 (first (keys odd))))
+        (is (= 79 (last (keys odd))))
+        (is (= false (contains? odd 0)))
+        (is (contains? odd 1)))))
+  (testing "ordered-set identity and empty"
+    (is (ordered? (ordered-set)))
+    (is (= :set (type-of (ordered-set))))
+    (is (= false (ordered? #{})))
+    (is (= false (ordered? (sorted-set))))
+    (is (= false (sorted? (ordered-set))))
+    (is (= #{} (ordered-set)))
+    (is (empty? (ordered-set)))
+    (is (= 0 (count (ordered-set))))
+    (is (= [] (vec (ordered-set))))
+    (is (= nil (first (ordered-set))))
+    (is (= [] (rest (ordered-set))))
+    (is (= nil (next (ordered-set))))
+    (is (= "#{}" (str (ordered-set))))
+    (is (= (hash #{}) (hash (ordered-set))))
+    (is (= false (contains? (ordered-set) 1))))
+  (testing "ordered-set insertion, conj, seq"
+    (is (ordered? (ordered-set 3 1 2)))
+    (is (= #{1 2 3} (ordered-set 3 1 2 1)))
+    (is (= [3 1 2] (vec (ordered-set 3 1 2))))
+    (is (= [3 1 2] (vec (ordered-set 3 1 2 1))))
+    (is (= "#{3 1 2}" (str (ordered-set 3 1 2))))
+    (is (= 3 (count (ordered-set 3 1 2 1))))
+    (is (= 3 (first (ordered-set 3 1 2))))
+    (is (= [1 2] (rest (ordered-set 3 1 2))))
+    (is (= [1 2] (vec (next (ordered-set 3 1 2)))))
+    (is (= #{1 2 3} (conj (ordered-set 1 2) 3)))
+    (is (= [1 2 3] (vec (conj (ordered-set 1 2) 3))))
+    (is (= 2 (count (conj (ordered-set 1 2) 2))))
+    (is (= [1 2] (vec (conj (ordered-set 1 2) 2))))
+    (is (= [1 2 0] (vec (conj (ordered-set 1 2) 0))))
+    (is (= [1 2 3 4] (vec (conj (ordered-set 1 2) 3 4))))
+    (is (contains? (ordered-set 1 2) 1))
+    (is (= false (contains? (ordered-set 1 2) 9)))
+    (is (= 1 (get (ordered-set 1 2) 1)))
+    (is (= nil (get (ordered-set 1 2) 9)))
+    (is (= :no (get (ordered-set 1 2) 9 :no)))
+    (is (= 1 ((ordered-set 1 2) 1)))
+    (is (= nil ((ordered-set 1 2) 9)))
+    (is (= :missing ((ordered-set 1 2) 9 :missing)))
+    (is (= (hash #{1 2 3}) (hash (ordered-set 3 1 2))))
+    (is (= (hash (ordered-set 1 2 3)) (hash (ordered-set 3 1 2))))
+    (is (not (= (ordered-set 1 2) (ordered-set 1 2 3))))
+    (let [s (ordered-set 1 2)]
+      (conj s 3)
+      (is (= [1 2] (vec s)))
+      (is (= 2 (count s))))
+    (is (= [nil 1 2] (vec (ordered-set nil 1 nil 2))))
+    (is (contains? (ordered-set nil 1) nil))
+    (is (= nil ((ordered-set nil 1) nil)))
+    (is (= [{:a 1} {:b 2}] (vec (ordered-set {:a 1} {:b 2}))))
+    (is (= [:k "s" 1] (vec (ordered-set :k "s" 1))))
+    (is (= [3 1 2] (vec (into (ordered-set) [3 1 2 1]))))
+    (is (ordered? (into (ordered-set) [1 2])))
+    (expect-exception (transient (ordered-set)) "transient"))
+  (testing "ordered-set algebra keeps first insertion order"
+    (is (= #{1 2 3} (union (ordered-set 1 2) #{2 3})))
+    (is (ordered? (union (ordered-set 1) #{2})))
+    (is (= [1 2] (vec (union (ordered-set 1) #{2}))))
+    (is (= [1 3 2 4] (vec (union (ordered-set 1 3) (ordered-set 3 2 4)))))
+    (is (= [1 2 3] (vec (union (ordered-set 1) (ordered-set 2) (ordered-set 3)))))
+    (is (= [1] (vec (union (ordered-set 1) nil))))
+    (is (ordered? (union (ordered-set 1) nil)))
+    (is (= #{1 2 3} (union #{1} (ordered-set 2 3))))
+    (is (= false (ordered? (union #{1} (ordered-set 2)))))
+    (is (= #{2} (intersection (ordered-set 1 2) #{2 3})))
+    (is (ordered? (intersection (ordered-set 1 2) #{2 3})))
+    (is (= [1 3] (vec (intersection (ordered-set 4 1 2 3) (ordered-set 3 1)))))
+    (is (ordered? (intersection (ordered-set 1 2) (ordered-set 3 4))))
+    (is (empty? (intersection (ordered-set 1 2) (ordered-set 3 4))))
+    (is (= #{} (intersection (ordered-set 1) nil)))
+    (is (= false (ordered? (intersection (ordered-set 1) nil))))
+    (is (= #{1} (difference (ordered-set 1 2) #{2})))
+    (is (ordered? (difference (ordered-set 1 2) #{2})))
+    (is (= [4 2] (vec (difference (ordered-set 4 1 2 3) #{1 3}))))
+    (is (= [1 2] (vec (difference (ordered-set 1 2) nil))))
+    (is (ordered? (difference (ordered-set 1 2) nil)))
+    (is (empty? (difference (ordered-set 1) #{1})))
+    (is (ordered? (difference (ordered-set 1) #{1})))
+    (is (subset? (ordered-set 1) #{1 2}))
+    (is (subset? (ordered-set) #{1}))
+    (is (= false (subset? (ordered-set 1 4) #{1 2 3})))
+    (is (superset? (ordered-set 1 2 3) #{1 2}))
+    (is (disjoint? (ordered-set 1) #{2}))
+    (is (= false (disjoint? (ordered-set 1 2) #{2 3})))
+    (is (disjoint? (ordered-set) #{1}))
+    (is (= #{2 4} (select even? (ordered-set 1 2 3 4))))
+    (is (ordered? (select even? (ordered-set 1 2 3 4))))
+    (is (= [2 4] (vec (select even? (ordered-set 1 2 3 4)))))
+    (is (= [4 2] (vec (select even? (ordered-set 4 1 2 3)))))
+    (is (ordered? (select even? (ordered-set 1 3))))
+    (is (empty? (select even? (ordered-set 1 3))))
+    (is (= [1 2 3] (vec (select identity (ordered-set 1 2 3)))))
+    (is (ordered? (union (ordered-set 1) (sorted-set 2))))
+    (is (= [1 2] (vec (union (ordered-set 1) (sorted-set 2))))))
+  (testing "ordered-set many members"
+    (let [s (loop [i 0 acc (ordered-set)]
+              (if (= i 80)
+                acc
+                (recur (inc i) (conj acc i))))]
+      (is (ordered? s))
+      (is (= 80 (count s)))
+      (is (= (vec (range 80)) (vec s)))
+      (is (= 0 (first s)))
+      (is (contains? s 79))
+      (is (= false (contains? s 80)))
+      (is (= 80 (count (conj s 0)))))))
 
 (deftest vector-package
   (testing "vector namespace operations"
@@ -1600,7 +1897,8 @@
   (testing "update update-in get-in assoc-in dissoc-in select-keys merge merge-with zipmap group-by max-key"
     (is (= {:a 3} (update {:a 1} :a + 2)))
     (is (= [1 2 9] (update [1 2 3] 2 (fn [_] 9))))
-    (is (= [[1 2]] (update [[1]] 0 conj 2)))
+    (expect-exception (update [[1]] 0 conj 2) "transient")
+    (is (= [| 1 2 |] (update [| 1 |] 0 conj 2)))
     (is (= {:b 1} (update {} :b (fn [x] (if (nil? x) 1 x)))))
     (is (= {:a {:b {:c 3}}} (update-in {:a {:b {:c 1}}} [:a :b :c] + 2)))
     (is (= {:a {:b 7}} (update-in {} [:a :b] (fn [x n] (if (nil? x) n (+ x n))) 7)))
@@ -1703,6 +2001,44 @@
     (let [e (try (throw "stack-probe") (catch Exception e e))]
       (expect-exception (print-stack-trace e "not-a-file") "file or channel"))))
 
+(deftest doc-source-apropos
+  (testing "doc on functions values and names"
+    (is (= "adds two numbers" (doc documented-add)))
+    (is (= "adds two numbers" (:doc (doc-info documented-add))))
+    (is (= "adds two numbers" (describe-fn documented-add)))
+    (is (= "the answer" (doc documented-answer)))
+    (is (= "Add 1 to x." (doc inc)))
+    (is (= "Return x unchanged." (doc identity)))
+    (is (string? (doc +)))
+    (is (string? (doc if)))
+    (is (= nil (doc 42)))
+    (let [f (fn "adds one" [x] (+ x 1))]
+      (is (= "adds one" (doc f)))
+      (is (str/includes? (source f) "adds one"))
+      (is (= "adds one" (describe-fn f))))
+    (is (= nil (doc (fn [x] x))))
+    (let [documented-add 1]
+      (is (= nil (doc documented-add)))))
+  (testing "source and doc-info"
+    (is (str/includes? (source documented-add) "documented-add"))
+    (is (str/includes? (source documented-answer) "the answer"))
+    (let [info (doc-info documented-add)]
+      (is (= "documented-add" (:name info)))
+      (is (= "adds two numbers" (:doc info)))
+      (is (string? (:file info)))
+      (is (> (:line info) 0))))
+  (testing "apropos"
+    (is (some (fn [s] (= s 'documented-add)) (apropos "documented-add")))
+    (is (some (fn [s] (= s 'documented-add)) (apropos "adds two")))
+    (is (some (fn [s] (= s '+)) (apropos "+")))
+    (is (some (fn [s] (= s 'if)) (apropos "if"))))
+  (testing "stacktrace-frames"
+    (let [e (try (documented-boom) (catch Exception e e))
+          frames (stacktrace-frames (ex-stacktrace e))]
+      (is (sequential? frames))))
+  (testing "first-class doc"
+    (is (= "adds two numbers" (apply doc [documented-add])))))
+
 (deftest records
   (testing "defrecord constructor and keyword lookup"
     (let [f (->food 10 200)]
@@ -1715,7 +2051,46 @@
       (is (= 3 (:f m)))))
   (testing "typed constructor rejects a string for ^int"
     (expect-exception (->nutrients 1 2 "") "expected integer")
-    (expect-exception (map->nutrients {:c 1 :p 2 :f ""}) "expected integer")))
+    (expect-exception (map->nutrients {:c 1 :p 2 :f ""}) "expected integer"))
+  (testing "assoc copies records and checks field types"
+    (let [m (assoc (->nutrients 1 2 3) :c 9)]
+      (is (= 9 (:c m)))
+      (is (= 2 (:p m)))
+      (is (= 3 (:f m)))
+      (is (= :record (type-of m))))
+    (is (= 1 (:c (->nutrients 1 2 3))))
+    (expect-exception (assoc (->nutrients 1 2 3) :c (first ["x"])) "expected integer"))
+  (testing "assoc extra key promotes to a map"
+    (let [m (assoc (->food 10 200) :extra 1)]
+      (is (= :map (type-of m)))
+      (is (= 10 (:weight m)))
+      (is (= 200 (:calories m)))
+      (is (= 1 (:extra m)))))
+  (testing "dissoc of a basis field promotes; unknown keys keep the record"
+    (let [m (dissoc (->food 10 200) :weight)]
+      (is (= :map (type-of m)))
+      (is (= 200 (:calories m)))
+      (is (= nil (:weight m))))
+    (is (= :record (type-of (dissoc (->food 10 200) :nope)))))
+  (testing "conj extra key promotes; existing field stays a record"
+    (is (= :record (type-of (conj (->food 10 200) [:weight 11]))))
+    (is (= 11 (:weight (conj (->food 10 200) [:weight 11]))))
+    (let [m (conj (->food 10 200) [:extra 1])]
+      (is (= :map (type-of m)))
+      (is (= 1 (:extra m)))))
+  (testing "keys vals count"
+    (is (= 2 (count (->food 10 200))))
+    (is (= [:weight :calories] (keys (->food 10 200))))
+    (is (= [10 200] (vals (->food 10 200)))))
+  (testing "print omits Go type and flag tags"
+    (is (= "{Weight:10, Calories:200}" (str (->food 10 200))))
+    (is (= "{C:1, P:2, F:3}" (str (->nutrients 1 2 3))))
+    (is (not (str/includes? (str (->food 10 200)) "flag:")))
+    (is (not (str/includes? (str (->food 10 200)) "struct"))))
+  (testing "doc of a record is the declaration"
+    (is (= "(defrecord food [weight calories])" (doc (->food 10 200))))
+    (is (= "(defrecord nutrients [^int c ^int p ^int f])" (doc (->nutrients 1 2 3))))
+    (is (str/includes? (source (->nutrients 1 2 3)) "^int c"))))
 
 (deftest threading-hygiene
   (testing "rest stays the function when ->> threads mapcat then map"
@@ -1780,10 +2155,7 @@
     (is (= "[1,2]" (to-json [1 2])))
     (is (= "[1,2]" (to-json (list 1 2))))
     (is (= 1 (get (from-json (to-json {:a 1})) :a)))
-    (let [parsed (from-json (to-json (date/from-string "2026-03-08")))]
-      (is (= 2026 (:year parsed)))
-      (is (= 3 (:month parsed)))
-      (is (= 8 (:day parsed))))
+    (is (= "\"2026-03-08\"" (to-json (date/from-string "2026-03-08"))))
     (is (= "\"#<fn>\"" (to-json identity)))
     (is (= "\"#<range>\"" (to-json (range))))
     (is (= "\"#<range>\"" (to-json (range 4))))
@@ -1832,8 +2204,8 @@
     (is (= 42 (long/parse "42"))))
   (testing "dates"
     (is (= :date (type-of (date/from-string "2026-03-08"))))
-    (is (= :date (type-of (t/now))))
-    (is (= :date (type-of (dateTime/now))))
+    (is (= :datetime (type-of (t/now))))
+    (is (= :datetime (type-of (dateTime/now))))
     (let [now (t/now)
           past (t/minus now (t/years 1))]
       (is (t/after? now past)))
@@ -2064,3 +2436,649 @@
       (is (= 32 (nth v 32)))
       (is (= 31 (last (pop v))))
       (is (= | 0 1 | (into | | [0 1]))))))
+
+(defn spin-ms [ms]
+  (let [end (+ (time/nano-time) (* ms 1000000))]
+    (loop []
+      (if (< (time/nano-time) end) (recur) nil))))
+
+(deftest memoize-basic
+  (testing "calls f once per distinct argument list"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) (* x 2))))]
+      (is (= 6 (f 3)))
+      (is (= 6 (f 3)))
+      (is (= 1 calls))
+      (is (= 8 (f 4)))
+      (is (= 2 calls))))
+  (testing "nil and false results are cached"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) (if (= x 1) nil false))))]
+      (is (= nil (f 1)))
+      (is (= nil (f 1)))
+      (is (= false (f 2)))
+      (is (= false (f 2)))
+      (is (= 2 calls))))
+  (testing "zero args, many args, and varargs"
+    (let [^{:volatile true} calls 0
+          z (memoize (fn [] (do (update! calls (inc calls)) :z)))
+          v (memoize (fn [& xs] (do (update! calls (inc calls)) (count xs))))]
+      (is (= :z (z)))
+      (is (= :z (z)))
+      (is (= 1 calls))
+      (is (= 0 (v)))
+      (is (= 0 (v)))
+      (is (= 3 (v 1 2 3)))
+      (is (= 3 (v 1 2 3)))
+      (is (= 2 (v 1 2)))
+      (is (= 4 calls))))
+  (testing "argument lists are compared by value, order, and arity"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [& xs] (do (update! calls (inc calls)) xs)))]
+      (f [1 2])
+      (f [1 2])
+      (is (= 1 calls))
+      (f 1 2)
+      (f 2 1)
+      (f {:a 1})
+      (f {:a 1})
+      (f "a")
+      (f :a)
+      (f nil)
+      (f nil)
+      (f)
+      (f)
+      (is (= 8 calls))))
+  (testing "builtin and keyword functions can be memoized"
+    (is (= 6 ((memoize +) 1 2 3)))
+    (is (= 1 ((memoize :a) {:a 1}))))
+  (testing "each memoize call has its own cache"
+    (let [^{:volatile true} calls 0
+          g (fn [x] (do (update! calls (inc calls)) x))
+          a (memoize g)
+          b (memoize g)]
+      (a 1)
+      (b 1)
+      (is (= 2 calls))))
+  (testing "panics are not cached"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls))
+                                 (if (= calls 1) (apply assoc [{} :a]) x))))]
+      (expect-exception (f 1) "key/value pairs")
+      (is (= 1 (f 1)))
+      (is (= 1 (f 1)))
+      (is (= 2 calls)))))
+
+(defn slow-square [x] (* x x))
+(def msq (memoize slow-square))
+
+(deftest memoize-top-level
+  (testing "memoized def of a defn"
+    (is (= 49 (msq 7)))
+    (is (= 49 (msq 7)))
+    (is (= 49N (msq 7N)))))
+
+(deftest memoize-max-size
+  (testing "evicts the least recently used entry"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) x)) :max-size 2)]
+      (f 1) (f 2)
+      (is (= 2 calls))
+      (f 1)                       ;; 1 is now most recent
+      (f 3)                       ;; evicts 2
+      (is (= 3 calls))
+      (f 1)
+      (is (= 3 calls))
+      (f 2)                       ;; recomputed, evicts 3
+      (is (= 4 calls))
+      (f 3)
+      (is (= 5 calls))))
+  (testing "max-size 1 only remembers the latest"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) x)) :max-size 1)]
+      (f 1) (f 1)
+      (is (= 1 calls))
+      (f 2) (f 1)
+      (is (= 3 calls))))
+  (testing "explicit & sentinel and large bound"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) x)) & :max-size 100)]
+      (doall (map f (range 50)))
+      (doall (map f (range 50)))
+      (is (= 50 calls))))
+  (testing "bad options"
+    (expect-exception (memoize inc :max-size 0) "positive")
+    (expect-exception (memoize inc :max-size -1) "positive")
+    (expect-exception (memoize inc :max-size "x") "positive")
+    (expect-exception (memoize inc :max-size 1.5) "whole")
+    (expect-exception (memoize inc :bogus 1) "unknown")
+    (expect-exception (memoize inc :max-size) "even")
+    (expect-exception (memoize inc "max-size" 1) "keyword")))
+
+(deftest memoize-ttl
+  (testing "entries expire after ttl ms"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) x)) :ttl 40)]
+      (f 1) (f 1)
+      (is (= 1 calls))
+      (spin-ms 60)
+      (f 1)
+      (is (= 2 calls))
+      (f 1)
+      (is (= 2 calls))))
+  (testing "ttl and max-size combine"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) x)) :ttl 40 :max-size 1)]
+      (f 1) (f 2) (f 2)
+      (is (= 2 calls))
+      (spin-ms 60)
+      (f 2)
+      (is (= 3 calls))))
+  (testing "long ttl never expires within a test"
+    (let [^{:volatile true} calls 0
+          f (memoize (fn [x] (do (update! calls (inc calls)) x)) :ttl 600000)]
+      (f 1) (spin-ms 5) (f 1)
+      (is (= 1 calls))))
+  (testing "bad ttl"
+    (expect-exception (memoize inc :ttl 0) "positive")
+    (expect-exception (memoize inc :ttl -5) "positive")
+    (expect-exception (memoize inc :ttl :x) "positive")))
+
+(deftest datetime-constructors
+  (testing "date/of positional and map forms"
+    (let [d (date/of 1972 1 5)]
+      (is (= :date (type-of d)))
+      (is (= 1972 (:year d)))
+      (is (= 1 (:month d)))
+      (is (= 5 (:day d)))
+      (is (= d (date/of {:year 1972 :month 1 :day 5})))
+      (is (= "1972-01-05" (str d)))))
+  (testing "dateTime/of defaults to UTC with zero time fields"
+    (let [dt (dateTime/of 2026 12 16)]
+      (is (= :datetime (type-of dt)))
+      (is (= [2026 12 16 0 0 0 0 "UTC"] (vals dt)))
+      (is (= "2026-12-16T00:00:00Z" (str dt))))
+    (is (= [21 40 17 5] [(:hour (dateTime/of 2026 12 16 21 40 17 5))
+                         (:minute (dateTime/of 2026 12 16 21 40 17 5))
+                         (:second (dateTime/of 2026 12 16 21 40 17 5))
+                         (:nano (dateTime/of 2026 12 16 21 40 17 5))]))
+    (is (= "2026-01-01T00:00:00.000000005Z" (str (dateTime/of 2026 1 1 0 0 0 5))))
+    (is (= "UTC" (:zone (dateTime/of {:year 2026 :month 1 :day 1}))))
+    (is (= "Asia/Tokyo" (:zone (dateTime/of {:year 2026 :month 1 :day 1 :zone "Asia/Tokyo"})))))
+  (testing "out-of-range fields normalise like Go's time.Date"
+    (is (= (date/of 2027 2 1) (date/of 2026 14 1)))
+    (is (= (date/of 2025 12 31) (date/of 2026 1 0)))
+    (is (= (date/of 2026 3 1) (date/of 2026 2 29)))
+    (is (= (date/of 2024 2 29) (date/of 2024 2 29)))
+    (is (= (dateTime/of 2026 1 2) (dateTime/of 2026 1 1 24 0 0))))
+  (testing "negative and early years"
+    (is (= -1 (:year (date/of -1 1 1))))
+    (is (= 0 (:year (date/of 0 6 1)))))
+  (testing "bad arguments"
+    (expect-exception (apply date/of [2026 1]) "date/of")
+    (expect-exception (date/of {:year 2026 :month 1}) "requires")
+    (expect-exception (date/of {:year 2026 :month 1 :day 1 :hour 1}) "unknown field")
+    (expect-exception (date/of 2026 "1" 1) "integer")
+    (expect-exception (date/of 2026 1.5 1) "integer")
+    (expect-exception (apply dateTime/of [2026 1]) "dateTime/of")
+    (expect-exception (apply dateTime/of [2026 1 1 1 1 1 1 1]) "dateTime/of")
+    (expect-exception (dateTime/of {:year 2026 :month 1 :day 1 :zone 5}) "zone")
+    (expect-exception (dateTime/of {:year 2026 :month 1 :day 1 :zone "Mars/Base"}) "unknown time zone")))
+
+(deftest datetime-from-string
+  (testing "date/from-string"
+    (is (= (date/of 2026 3 8) (date/from-string "2026-03-08")))
+    (is (= (date/of 2026 3 8) (date/from-string "2026-3-8")))
+    (is (= nil (date/from-string "nope")))
+    (is (= nil (date/from-string "2026-13-01")))
+    (expect-exception (date/from-string 5) "string")))
+
+(deftest datetime-parse
+  (testing "ISO forms"
+    (is (= (dateTime/of 2026 12 16 21 40 17) (dateTime/parse "2026-12-16T21:40:17Z")))
+    (is (= (dateTime/of 2026 12 16 21 40 17) (dateTime/parse "2026-12-16T21:40:17")))
+    (is (= (dateTime/of 2026 12 16 21 40 17) (dateTime/parse "2026-12-16 21:40:17")))
+    (is (= (dateTime/of 2026 12 16 21 40) (dateTime/parse "2026-12-16T21:40")))
+    (is (= (dateTime/of 2026 12 16) (dateTime/parse "2026-12-16")))
+    (is (= (dateTime/of 2026 12 16 21 40 17 500000000)
+           (dateTime/parse "2026-12-16T21:40:17.5Z"))))
+  (testing "offsets in the string win and keep their fixed zone"
+    (let [dt (dateTime/parse "2026-12-16T21:40:17-07:00")]
+      (is (= (dateTime/of 2026 12 17 4 40 17) dt))
+      (is (= 21 (:hour dt)))
+      (is (= "-07:00" (:zone dt)))))
+  (testing ":zone reads wall-clock input there and converts offsets"
+    (let [dt (dateTime/parse "2026-12-16T21:40:17" :zone "America/Denver")]
+      (is (= "America/Denver" (:zone dt)))
+      (is (= 21 (:hour dt)))
+      (is (= (dateTime/of 2026 12 17 4 40 17) dt)))
+    (let [dt (dateTime/parse "2026-12-16T21:40:17Z" :zone "Asia/Tokyo")]
+      (is (= 6 (:hour dt)))
+      (is (= 17 (:day dt)))))
+  (testing ":format uses dateTime/formatter patterns"
+    (let [layout (dateTime/formatter "yyyy/MM/dd HH:mm")]
+      (is (= (dateTime/of 2026 3 8 14 5) (dateTime/parse "2026/03/08 14:05" :format layout)))
+      (expect-exception (dateTime/parse "2026-03-08" :format layout) "cannot parse")))
+  (testing "bad input"
+    (expect-exception (dateTime/parse "nope") "cannot parse")
+    (expect-exception (dateTime/parse "") "cannot parse")
+    (expect-exception (dateTime/parse 5) "string")
+    (expect-exception (apply dateTime/parse []) "dateTime/parse")
+    (expect-exception (dateTime/parse "2026-01-01" :bogus 1) "unknown option")
+    (expect-exception (dateTime/parse "2026-01-01" :zone) "even")))
+
+(deftest datetime-map-behaviour
+  (let [d (date/of 2026 12 16)
+        dt (dateTime/of 2026 12 16 21 40 17)]
+    (testing "get, keyword call, default, apply"
+      (is (= 2026 (get d :year)))
+      (is (= :none (get d :hour :none)))
+      (is (= nil (get d :bogus)))
+      (is (= nil (get d "year")))
+      (is (= 12 (d :month)))
+      (is (= 21 (dt :hour)))
+      (is (= :none (dt :bogus :none))))
+    (testing "keys, vals, count, seq, find, contains?"
+      (is (= [:year :month :day] (keys d)))
+      (is (= [2026 12 16] (vals d)))
+      (is (= 3 (count d)))
+      (is (= 8 (count dt)))
+      (is (= [:year 2026] (find d :year)))
+      (is (= nil (find d :hour)))
+      (is (contains? dt :nano))
+      (is (= false (contains? d :nano)))
+      (is (= [[:year 2026] [:month 12] [:day 16]] (vec (map vec (seq d))))))
+    (testing "derived weekday and yearday work with get and keyword call"
+      (is (= :wednesday (:weekday d)))
+      (is (= :wednesday (get dt :weekday)))
+      (is (= 350 (:yearday d)))
+      (is (= 1 (:yearday (date/of 2026 1 1))))
+      (is (= 366 (:yearday (date/of 2024 12 31))))
+      (is (= 365 (:yearday (date/of 2026 12 31))))
+      (is (= :sunday (:weekday (date/of 2026 12 20))))
+      (is (= :saturday (:weekday (date/of 2026 12 19))))
+      (is (= [:year :month :day] (keys d)))
+      (is (= 3 (count d))))
+    (testing "destructuring and update"
+      (let [{:keys [year month]} d]
+        (is (= [2026 12] [year month])))
+      (is (= (date/of 2026 12 17) (update d :day inc)))
+      (is (= (date/of 2027 1 1) (update d :day + 16))))
+    (testing "assoc returns a new value and leaves the original alone"
+      (is (= (date/of 2026 12 1) (assoc d :day 1)))
+      (is (= 16 (:day d)))
+      (is (= (date/of 1999 1 2) (assoc d :year 1999 :month 1 :day 2)))
+      (is (= (dateTime/of 2026 12 16 8 40 17) (assoc dt :hour 8)))
+      (is (= dt (assoc dt :hour 21))))
+    (testing "assoc normalises out-of-range values"
+      (is (= (date/of 2026 3 3) (assoc (date/of 2026 1 31) :month 2)))
+      (is (= (date/of 2027 1 1) (assoc d :month 13 :day 1)))
+      (is (= (dateTime/of 2026 12 17 0 0 17) (assoc dt :hour 24 :minute 0))))
+    (testing "conj with maps and pairs"
+      (is (= (date/of 2026 6 1) (conj d {:month 6 :day 1})))
+      (is (= (date/of 2026 12 9) (conj d [:day 9])))
+      (is (= (date/of 2026 6 9) (conj d [:month 6] [:day 9])))
+      (is (= (date/of 2000 12 16) (conj d (date/of 2000 1 1) [:month 12] [:day 16])))
+      (expect-exception (conj d [:day]) "pair")
+      (expect-exception (conj d [:day 1 2]) "pair"))
+    (testing "zone assoc keeps the wall clock, in-zone keeps the instant"
+      (let [tokyo (assoc dt :zone "Asia/Tokyo")]
+        (is (= 21 (:hour tokyo)))
+        (is (= "Asia/Tokyo" (:zone tokyo)))
+        (is (not (= dt tokyo))))
+      (let [tokyo (t/in-zone dt "Asia/Tokyo")]
+        (is (= dt tokyo))
+        (is (= 6 (:hour tokyo)))
+        (is (= 17 (:day tokyo)))))
+    (testing "invalid assoc"
+      (expect-exception (assoc d :hour 1) "no field :hour")
+      (expect-exception (assoc dt :bogus 1) "no field :bogus")
+      (expect-exception (assoc d :weekday :monday) "read-only")
+      (expect-exception (assoc d :yearday 5) "read-only")
+      (expect-exception (assoc d :day "x") "integer")
+      (expect-exception (assoc d :day 1.5) "integer")
+      (expect-exception (assoc d "day" 1) "keywords")
+      (expect-exception (assoc dt :zone 5) "zone")
+      (expect-exception (assoc dt :zone "Mars/Base") "unknown time zone")
+      (expect-exception (apply assoc [d :day]) "key/value")
+      (expect-exception (dissoc d :day) "cannot be removed")
+      (expect-exception (dissoc dt :zone) "cannot be removed"))
+    (testing "not a plain map"
+      (is (= false (map? d)))
+      (is (= {:year 2026 :month 12 :day 16} (into {} d)))
+      (is (= false (= d {:year 2026 :month 12 :day 16}))))))
+
+(deftest datetime-equality-hash-order
+  (testing "equality is by instant, not by zone"
+    (let [utc (dateTime/of 2026 12 16 12 0 0)
+          den (t/in-zone utc "America/Denver")
+          tok (t/in-zone utc "Asia/Tokyo")]
+      (is (= utc den))
+      (is (= den tok))
+      (is (= (hash utc) (hash den)))
+      (is (= (hash utc) (hash tok)))
+      (is (= 1 (count (set [utc den tok]))))
+      (is (= :x (get {utc :x} tok)))))
+  (testing "a date is never equal to a datetime"
+    (is (= false (= (date/of 2026 1 1) (dateTime/of 2026 1 1))))
+    (is (= 2 (count (set [(date/of 2026 1 1) (dateTime/of 2026 1 1)])))))
+  (testing "dates are equal by value and usable as map keys and set members"
+    (is (= (date/of 2026 1 1) (date/of 2026 1 1)))
+    (is (= (hash (date/of 2026 1 1)) (hash (date/of 2026 1 1))))
+    (is (= 1 (count (set [(date/of 2026 1 1) (date/from-string "2026-01-01")]))))
+    (is (= :a (get {(date/of 2026 1 1) :a} (date/of 2026 1 1)))))
+  (testing "a date never equals nil or other types"
+    (is (= false (= (date/of 2026 1 1) nil)))
+    (is (= false (= (date/of 2026 1 1) "2026-01-01")))
+    (is (= false (= (duration/of :hours 1) 3600000000000))))
+  (testing "ordering by instant"
+    (let [a (date/of 2025 3 1)
+          b (date/of 2026 3 1)]
+      (is (= -1 (compare a b)))
+      (is (= 1 (compare b a)))
+      (is (= 0 (compare a a)))
+      (is (< a b))
+      (is (> b a))
+      (is (<= a a))
+      (is (>= b a))
+      (is (= [a b] (sort [b a])))
+      (is (= a (first (sorted-set b a))))
+      (is (= [a b] (keys (sorted-map b 1 a 2)))))
+    (let [late (dateTime/of 2026 1 1 0 0 0)
+          early-in-tokyo (t/in-zone (dateTime/of 2025 12 31 23 0 0) "Asia/Tokyo")]
+      (is (< early-in-tokyo late))
+      (is (= [early-in-tokyo late] (sort [late early-in-tokyo]))))
+    (is (< (duration/of :minutes 1) (duration/of :hours 1)))
+    (is (= [(duration/of :seconds -1) (duration/of :seconds 1)]
+           (sort [(duration/of :seconds 1) (duration/of :seconds -1)]))))
+  (testing "mixed kinds do not compare"
+    (expect-exception (compare (date/of 2026 1 1) (dateTime/of 2026 1 1)) "mix")
+    (expect-exception (< (date/of 2026 1 1) 5) "comparison")
+    (expect-exception (< (duration/of :hours 1) 5) "comparison")))
+
+(deftest datetime-predicates-and-print
+  (testing "predicates and type-of"
+    (is (date? (date/of 2026 1 1)))
+    (is (= false (date? (dateTime/of 2026 1 1))))
+    (is (datetime? (dateTime/of 2026 1 1)))
+    (is (= false (datetime? (date/of 2026 1 1))))
+    (is (duration? (duration/of :hours 1)))
+    (is (= false (duration? 5)))
+    (is (= false (date? nil)))
+    (is (= :duration (type-of (duration/of))))
+    (is (= :datetime (type-of (dateTime/now))))
+    (is (= :date (type-of (date/today)))))
+  (testing "str and inspect forms are ISO"
+    (is (= "2026-12-16" (str (date/of 2026 12 16))))
+    (is (= "2026-12-16T21:40:17Z" (str (dateTime/of 2026 12 16 21 40 17))))
+    (is (= "2026-12-16T14:40:17-07:00" (str (t/in-zone (dateTime/of 2026 12 16 21 40 17) "America/Denver"))))
+    (is (= "2026-12-16T21:40:17+05:30" (str (assoc (dateTime/of 2026 12 16 21 40 17) :zone "+05:30"))))
+    (is (= "1h30m0s" (str (duration/of :hours 1 :minutes 30)))))
+  (testing "unparse formats a datetime in its own zone"
+    (let [layout (dateTime/formatter "yyyy-MM-dd HH:mm")
+          dt (dateTime/of 2026 12 16 21 40)]
+      (is (= "2026-12-16 21:40" (dateTime/unparse layout dt)))
+      (is (= "2026-12-17 06:40" (dateTime/unparse layout (t/in-zone dt "Asia/Tokyo"))))))
+  (testing "json"
+    (is (= "\"2026-03-08\"" (to-json (date/of 2026 3 8))))
+    (is (= "\"2026-03-08T01:02:03Z\"" (to-json (dateTime/of 2026 3 8 1 2 3))))
+    (is (= "\"1h0m0s\"" (to-json (duration/of :hours 1))))))
+
+(deftest datetime-zones
+  (testing "IANA names, UTC, and fixed offsets"
+    (is (= "Asia/Tokyo" (:zone (assoc (dateTime/of 2026 1 1) :zone "Asia/Tokyo"))))
+    (is (= "UTC" (:zone (assoc (dateTime/of 2026 1 1) :zone "UTC"))))
+    (is (= "UTC" (:zone (assoc (dateTime/of 2026 1 1) :zone "Z"))))
+    (is (= "+05:30" (:zone (assoc (dateTime/of 2026 1 1) :zone "+05:30"))))
+    (is (= "-03:00" (:zone (assoc (dateTime/of 2026 1 1) :zone "-0300"))))
+    (is (= (dateTime/of 2025 12 31 18 30) (assoc (dateTime/of 2026 1 1) :zone "+05:30"))))
+  (testing "DST: day arithmetic keeps wall clock, hour arithmetic keeps elapsed time"
+    (let [before (dateTime/of {:year 2026 :month 3 :day 7 :hour 12 :zone "America/Denver"})]
+      (is (= "2026-03-07T12:00:00-07:00" (str before)))
+      (is (= "2026-03-08T12:00:00-06:00" (str (t/plus before 1 :unit :days))))
+      (is (= "2026-03-08T13:00:00-06:00" (str (t/plus before 24 :unit :hours))))
+      (is (= "2026-03-08T13:00:00-06:00" (str (t/plus before (duration/of :hours 24)))))))
+  (testing "DST gap and overlap resolve like Go"
+    (is (contains? #{1 3} (:hour (dateTime/of {:year 2026 :month 3 :day 8 :hour 2 :minute 30 :zone "America/Denver"}))))
+    (is (= "-06:00" (subs (str (dateTime/of {:year 2026 :month 3 :day 8 :hour 12 :zone "America/Denver"})) 19)))
+    (is (= "-07:00" (subs (str (dateTime/of {:year 2026 :month 11 :day 1 :hour 12 :zone "America/Denver"})) 19))))
+  (testing "in-zone"
+    (is (= "Asia/Tokyo" (:zone (t/in-zone (dateTime/of 2026 1 1) "Asia/Tokyo"))))
+    (expect-exception (t/in-zone (date/of 2026 1 1) "UTC") "no zone")
+    (expect-exception (t/in-zone (dateTime/of 2026 1 1) "Mars/Base") "unknown time zone")
+    (expect-exception (t/in-zone (dateTime/of 2026 1 1) "") "empty")
+    (expect-exception (t/in-zone (dateTime/of 2026 1 1) "+25:00") "unknown time zone")
+    (expect-exception (t/in-zone (dateTime/of 2026 1 1) 5) "string"))
+  (testing "now and today"
+    (is (= "UTC" (:zone (dateTime/now))))
+    (is (= "Asia/Tokyo" (:zone (dateTime/now :zone "Asia/Tokyo"))))
+    (is (= "Asia/Tokyo" (:zone (dateTime/now & :zone "Asia/Tokyo"))))
+    (is (= "UTC" (:zone (t/now))))
+    (is (= :date (type-of (date/today :zone "Asia/Tokyo"))))
+    (expect-exception (dateTime/now :bogus 1) "unknown option")
+    (expect-exception (dateTime/now :zone) "even")
+    (expect-exception (dateTime/now :zone "Mars/Base") "unknown time zone")
+    (expect-exception (dateTime/now "zone" "UTC") "keywords")
+    (is (t/after? (dateTime/now) (dateTime/of 2020 1 1)))))
+
+(deftest datetime-epoch
+  (testing "seconds, millis, nanos"
+    (is (= 0 (dateTime/epoch (dateTime/of 1970 1 1))))
+    (is (= 1 (dateTime/epoch (dateTime/of 1970 1 1 0 0 1))))
+    (is (= 1500 (dateTime/epoch (dateTime/of 1970 1 1 0 0 1 500000000) :unit :millis)))
+    (is (= 1500000000 (dateTime/epoch (dateTime/of 1970 1 1 0 0 1 500000000) :unit :nanos)))
+    (is (= -86400 (dateTime/epoch (dateTime/of 1969 12 31))))
+    (is (= 86400 (dateTime/epoch (date/of 1970 1 2)))))
+  (testing "from-epoch"
+    (is (= (dateTime/of 1970 1 2) (dateTime/from-epoch 86400)))
+    (is (= (dateTime/of 1970 1 1 0 0 1 500000000) (dateTime/from-epoch 1500 :unit :millis)))
+    (is (= (dateTime/of 1970 1 1 0 0 0 7) (dateTime/from-epoch 7 :unit :nanos)))
+    (is (= (dateTime/of 1969 12 31) (dateTime/from-epoch -86400)))
+    (is (= "Asia/Tokyo" (:zone (dateTime/from-epoch 0 :zone "Asia/Tokyo"))))
+    (is (= 9 (:hour (dateTime/from-epoch 0 :zone "Asia/Tokyo"))))
+    (let [dt (dateTime/of 2026 12 16 21 40 17 123000000)]
+      (is (= dt (dateTime/from-epoch (dateTime/epoch dt :unit :millis) :unit :millis)))))
+  (testing "bad arguments"
+    (expect-exception (dateTime/from-epoch 1.5) "integer")
+    (expect-exception (dateTime/from-epoch "x") "integer")
+    (expect-exception (dateTime/from-epoch 1 :unit :days) ":unit")
+    (expect-exception (dateTime/epoch (dateTime/of 2026 1 1) :unit :hours) ":unit")
+    (expect-exception (dateTime/epoch 5) "date")
+    (expect-exception (apply dateTime/epoch []) "dateTime/epoch")
+    (expect-exception (apply dateTime/from-epoch []) "dateTime/from-epoch")))
+
+(deftest duration-values
+  (testing "construction and map view"
+    (let [d (duration/of :hours 1 :minutes 30)]
+      (is (= 5400 (:seconds d)))
+      (is (= 0 (:nanos d)))
+      (is (= [:seconds :nanos] (keys d)))
+      (is (= 2 (count d)))
+      (is (= 5400.0 (:total-seconds d)))
+      (is (= 90.0 (:total-minutes d)))
+      (is (= 1.5 (:total-hours d)))
+      (is (= 5400000 (:total-millis d)))
+      (is (= 5400000000000 (:total-nanos d)))
+      (is (= :none (get d :bogus :none))))
+    (is (= (duration/of :minutes 90) (duration/of :hours 1.5)))
+    (is (= (duration/of :millis 1000) (duration/of :seconds 1)))
+    (is (= (duration/of :minutes 60) (duration/of :hours 1)))
+    (is (= (duration/of :nanos 1500000000) (duration/of :seconds 1.5)))
+    (is (= 0 (:seconds (duration/of))))
+    (is (= (duration/of) (duration/of :hours 0)))
+    (is (= (duration/of :seconds 3) (duration/of :seconds 1 :seconds 3)))
+    (is (= (duration/of :minutes 61) (duration/of & :hours 1 :minutes 1))))
+  (testing "fractions and negatives keep one sign across the parts"
+    (let [d (duration/of :millis 1500)]
+      (is (= [1 500000000] [(:seconds d) (:nanos d)])))
+    (let [d (duration/of :millis -1500)]
+      (is (= [-1 -500000000] [(:seconds d) (:nanos d)]))
+      (is (= -1500 (:total-millis d))))
+    (is (= (duration/of :minutes -30) (duration/of :hours -0.5))))
+  (testing "assoc and conj rebuild from seconds and nanos"
+    (let [d (duration/of :seconds 10)]
+      (is (= (duration/of :seconds 5) (assoc d :seconds 5)))
+      (is (= (duration/of :millis 10500) (assoc d :nanos 500000000)))
+      (is (= (duration/of :seconds 7 :nanos 1) (assoc d :seconds 7 :nanos 1)))
+      (is (= (duration/of :seconds 1) (conj d {:seconds 1})))
+      (is (= (duration/of :seconds 2) (conj d [:seconds 2])))
+      (is (= (duration/of :seconds 12) (update d :seconds + 2)))
+      (is (= 10 (:seconds d)))
+      (expect-exception (assoc d :total-nanos 1) "read-only")
+      (expect-exception (assoc d :hours 1) "no field")
+      (expect-exception (assoc d :seconds 1.5) "integer")
+      (expect-exception (assoc d "seconds" 1) "keywords")
+      (expect-exception (assoc d :seconds 9223372036854775807) "out of range")
+      (expect-exception (dissoc d :seconds) "cannot be removed")
+      (expect-exception (conj d [:seconds]) "pair")))
+  (testing "parse"
+    (is (= (duration/of :hours 1 :minutes 30) (duration/parse "1h30m")))
+    (is (= (duration/of :millis 1500) (duration/parse "1.5s")))
+    (is (= (duration/of :seconds -2) (duration/parse "-2s")))
+    (is (= (duration/of) (duration/parse "0")))
+    (expect-exception (duration/parse "soon") "cannot parse")
+    (expect-exception (duration/parse "") "cannot parse")
+    (expect-exception (duration/parse 5) "string"))
+  (testing "bad options"
+    (expect-exception (duration/of :days 1) "unknown option")
+    (expect-exception (duration/of :hours "1") "number")
+    (expect-exception (duration/of :hours) "even")
+    (expect-exception (duration/of "hours" 1) "keywords")
+    (expect-exception (duration/of :hours 9999999999) "out of range")
+    (expect-exception (duration/of :hours -9999999999) "out of range")
+    (expect-exception (duration/of :hours 9.9e99) "out of range")))
+
+(deftest datetime-plus-minus
+  (testing "durations on datetimes"
+    (let [dt (dateTime/of 2026 12 16 21 40)]
+      (is (= (dateTime/of 2026 12 16 23 10) (t/plus dt (duration/of :hours 1 :minutes 30))))
+      (is (= (dateTime/of 2026 12 16 20 10) (t/minus dt (duration/of :hours 1 :minutes 30))))
+      (is (= dt (t/plus dt (duration/of))))
+      (is (= (dateTime/of 2026 12 16 21 39) (t/plus dt (duration/of :minutes -1))))))
+  (testing "units on datetimes"
+    (let [dt (dateTime/of 2026 12 16 21 40)]
+      (is (= (dateTime/of 2026 12 16 21 45) (t/plus dt 5 :unit :minutes)))
+      (is (= (dateTime/of 2026 12 16 21 40 3) (t/plus dt 3 :unit :seconds)))
+      (is (= (dateTime/of 2026 12 16 21 40 0 2000000) (t/plus dt 2 :unit :millis)))
+      (is (= (dateTime/of 2026 12 16 21 40 0 9) (t/plus dt 9 :unit :nanos)))
+      (is (= (dateTime/of 2026 12 17 1 40) (t/plus dt 4 :unit :hours)))
+      (is (= (dateTime/of 2026 12 23 21 40) (t/plus dt 1 :unit :weeks)))
+      (is (= (dateTime/of 2026 12 19 21 40) (t/plus dt 3 :unit :days)))
+      (is (= (dateTime/of 2027 3 16 21 40) (t/plus dt 3 :unit :months)))
+      (is (= (dateTime/of 2027 12 16 21 40) (t/plus dt 1 :unit :years)))
+      (is (= (dateTime/of 2026 12 16 21 40) (t/plus dt 0 :unit :days)))
+      (is (= (dateTime/of 2026 12 14 21 40) (t/plus dt -2 :unit :days)))
+      (is (= (dateTime/of 2026 12 14 21 40) (t/minus dt 2 :unit :days)))
+      (is (= (dateTime/of 2026 12 18 21 40) (t/minus dt -2 :unit :days)))))
+  (testing "calendar edge cases"
+    (is (= (date/of 2025 3 1) (t/plus (date/of 2024 2 29) 1 :unit :years)))
+    (is (= (date/of 2024 3 2) (t/plus (date/of 2024 1 31) 1 :unit :months)))
+    (is (= (date/of 2025 1 1) (t/plus (date/of 2024 12 31) 1 :unit :days)))
+    (is (= (date/of 2024 2 29) (t/plus (date/of 2024 2 28) 1 :unit :days)))
+    (is (= (date/of 2023 12 31) (t/minus (date/of 2024 1 1) 1 :unit :days))))
+  (testing "dates"
+    (let [d (date/of 2026 12 16)]
+      (is (= (date/of 2026 12 17) (t/plus d 1 :unit :days)))
+      (is (= (date/of 2026 12 17) (t/plus d (duration/of :hours 24))))
+      (is (= (date/of 2026 12 19) (t/plus d (duration/of :hours 72))))
+      (is (= :date (type-of (t/plus d 1 :unit :weeks))))
+      (expect-exception (t/plus d (duration/of :hours 1)) "whole days")
+      (expect-exception (t/plus d 5 :unit :hours) "no :hours")
+      (expect-exception (t/minus d 5 :unit :seconds) "no :seconds")))
+  (testing "default unit is years, matching t/years"
+    (is (= (date/of 2025 3 8) (t/minus (date/of 2026 3 8) 1)))
+    (is (= (date/of 2027 3 8) (t/plus (date/of 2026 3 8) 1)))
+    (is (= (date/of 2025 3 8) (t/minus (date/of 2026 3 8) (t/years 1))))
+    (is (t/after? (t/now) (t/minus (t/now) (t/years 1)))))
+  (testing "zones are preserved"
+    (let [dt (dateTime/of {:year 2026 :month 1 :day 1 :zone "Asia/Tokyo"})]
+      (is (= "Asia/Tokyo" (:zone (t/plus dt 1 :unit :days))))
+      (is (= "Asia/Tokyo" (:zone (t/minus dt (duration/of :hours 1)))))))
+  (testing "errors"
+    (expect-exception (t/plus 5 1) "date or datetime")
+    (expect-exception (t/plus (date/of 2026 1 1) "x") "duration or an integer")
+    (expect-exception (t/plus (date/of 2026 1 1) 1.5) "duration or an integer")
+    (expect-exception (t/plus (date/of 2026 1 1) 1 :unit :fortnights) "unknown :unit")
+    (expect-exception (t/plus (date/of 2026 1 1) 1 :unit "days") "unknown :unit")
+    (expect-exception (t/plus (date/of 2026 1 1) 1 :bogus 1) "unknown option")
+    (expect-exception (t/plus (date/of 2026 1 1) (duration/of :hours 24) :unit :days) "not allowed")
+    (expect-exception (t/plus (dateTime/of 2026 1 1) 9223372036854775 :unit :hours) "out of range")
+    (expect-exception (apply t/plus [(date/of 2026 1 1)]) "t/plus")
+    (expect-exception (apply t/minus [(date/of 2026 1 1)]) "t/minus")))
+
+(deftest datetime-between
+  (testing "durations"
+    (is (= (duration/of :hours 36)
+           (t/between (dateTime/of 2026 1 1) (dateTime/of 2026 1 2 12 0 0))))
+    (is (= (duration/of :hours -36)
+           (t/between (dateTime/of 2026 1 2 12 0 0) (dateTime/of 2026 1 1))))
+    (is (= (duration/of) (t/between (date/of 2026 1 1) (date/of 2026 1 1))))
+    (is (= (duration/of :hours 24) (t/between (date/of 2026 1 1) (date/of 2026 1 2))))
+    (is (= (duration/of :hours 24)
+           (t/between (date/of 2026 1 1) (dateTime/of 2026 1 2))))
+    (is (= (duration/of) (t/between (dateTime/of 2026 1 1 12) (t/in-zone (dateTime/of 2026 1 1 12) "Asia/Tokyo")))))
+  (testing "exact units truncate toward zero"
+    (let [a (dateTime/of 2026 1 1)
+          b (dateTime/of 2026 1 3 5 30 15)]
+      (is (= 2 (t/between a b :unit :days)))
+      (is (= -2 (t/between b a :unit :days)))
+      (is (= 0 (t/between a b :unit :weeks)))
+      (is (= 53 (t/between a b :unit :hours)))
+      (is (= 3210 (t/between a (dateTime/of 2026 1 1 53 30 0) :unit :minutes)))
+      (is (= 192615 (t/between a b :unit :seconds)))
+      (is (= 192615000 (t/between a b :unit :millis)))
+      (is (= 192615000000000 (t/between a b :unit :nanos)))
+      (is (= 1 (t/between a (dateTime/of 2026 1 8) :unit :weeks)))))
+  (testing "calendar months and years"
+    (is (= 11 (t/between (date/of 2026 1 1) (date/of 2026 12 31) :unit :months)))
+    (is (= 12 (t/between (date/of 2026 1 1) (date/of 2027 1 1) :unit :months)))
+    (is (= 1 (t/between (date/of 2026 1 1) (date/of 2027 1 1) :unit :years)))
+    (is (= 0 (t/between (date/of 2026 1 1) (date/of 2026 12 31) :unit :years)))
+    (is (= 0 (t/between (date/of 2026 1 31) (date/of 2026 2 28) :unit :months)))
+    (is (= 0 (t/between (date/of 2020 2 29) (date/of 2021 2 28) :unit :years)))
+    (is (= 1 (t/between (date/of 2020 2 29) (date/of 2021 3 1) :unit :years)))
+    (is (= -1 (t/between (date/of 2027 1 1) (date/of 2026 1 1) :unit :years)))
+    (is (= -11 (t/between (date/of 2026 12 31) (date/of 2026 1 1) :unit :months)))
+    (is (= 0 (t/between (date/of 2026 5 5) (date/of 2026 5 5) :unit :months)))
+    (is (= 25 (t/between (date/of 1999 12 15) (date/of 2002 1 15) :unit :months)))
+    (is (= 2 (t/between (date/of 1999 12 15) (date/of 2002 1 14) :unit :years)))
+    (is (= 24 (t/between (date/of 1999 12 15) (date/of 2002 1 14) :unit :months))))
+  (testing "round trip with plus"
+    (let [a (dateTime/of 2026 12 16 21 40 17)]
+      (is (= (dateTime/of 2030 1 1) (t/plus a (t/between a (dateTime/of 2030 1 1)))))))
+  (testing "before? and after?"
+    (is (t/before? (date/of 2026 1 1) (date/of 2026 1 2)))
+    (is (= false (t/before? (date/of 2026 1 2) (date/of 2026 1 1))))
+    (is (= false (t/before? (date/of 2026 1 1) (date/of 2026 1 1))))
+    (is (t/after? (date/of 2026 1 2) (date/of 2026 1 1)))
+    (is (= false (t/after? (date/of 2026 1 1) (date/of 2026 1 1))))
+    (is (t/before? (dateTime/of 2026 1 1 0 0 0 1) (dateTime/of 2026 1 1 0 0 0 2)))
+    (expect-exception (t/before? 1 (date/of 2026 1 1)) "date or datetime")
+    (expect-exception (t/after? (date/of 2026 1 1) nil) "date or datetime"))
+  (testing "errors"
+    (expect-exception (t/between 1 (date/of 2026 1 1)) "date or datetime")
+    (expect-exception (t/between (date/of 2026 1 1) "x") "date or datetime")
+    (expect-exception (t/between (date/of 2026 1 1) (date/of 2026 1 2) :unit :eons) "unknown :unit")
+    (expect-exception (t/between (date/of 2026 1 1) (date/of 2026 1 2) :bogus 1) "unknown option")
+    (expect-exception (apply t/between [(date/of 2026 1 1)]) "t/between")))
+
+(deftest assoc-general-keys
+  (testing "any value with equality and hash can be a key"
+    (let [m (assoc {} "k" 1 5 2 [1 2] 3 (date/of 2026 1 1) 4 nil 5 1.5 6 'sym 8 \c 9 #{1} 10 {:x 1} 11 true 12)]
+      (is (= 11 (count m)))
+      (is (= 1 (get m "k")))
+      (is (= 2 (get m 5)))
+      (is (= 3 (get m [1 2])))
+      (is (= 4 (get m (date/of 2026 1 1))))
+      (is (= 5 (get m nil)))
+      (is (= 6 (get m 1.5)))
+      (is (= 8 (get m 'sym)))
+      (is (= 9 (get m \c)))
+      (is (= 10 (get m #{1})))
+      (is (= 11 (get m {:x 1})))
+      (is (= 12 (get m true)))
+      (is (= nil (get m "missing")))))
+  (testing "string literal values and keys, replace, sorted-map"
+    (is (= {"a" "x"} (assoc {} "a" "x")))
+    (is (= {"a" 2} (assoc {"a" 1} "a" 2)))
+    (is (= 2 (get (assoc (sorted-map) "b" 1 "a" 2) "a")))))

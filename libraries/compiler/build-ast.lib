@@ -267,7 +267,7 @@
                           (= token "|") "missing closing \"|\""
                           true "missing closing \"}\"")
                 open (next-tok p)]
-            (loop [elements []]
+            (loop [elements | |]
               (let [cur (peek-tok p)]
                 (if (= :eof cur)
                   (parse-error (token-line open) (token-col open) missing)
@@ -284,7 +284,7 @@
 
           (= token "#(")
           (let [open (next-tok p)]
-            (loop [elements []]
+            (loop [elements | |]
               (let [cur (peek-tok p)]
                 (if (= :eof cur)
                   (parse-error (token-line open) (token-col open) "missing closing \")\"")

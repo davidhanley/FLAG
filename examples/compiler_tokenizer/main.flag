@@ -15,11 +15,11 @@
   (let [token (channel-receive ch)]
     (if (nil? token)
       acc
-      (drain-tokens-into ch (conj acc token)))))
+      (drain-tokens-into ch (conj! acc token)))))
 
 (defn drain-tokens
   [ch]
-  (drain-tokens-into ch []))
+  (persistent! (drain-tokens-into ch (transient []))))
 
 (defn tokenize-file-to-array
   [path]

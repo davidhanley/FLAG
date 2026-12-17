@@ -114,6 +114,8 @@ func BuiltinFunction(name string) Value {
 		return NewFunction(FnUnreduced)
 	case "group-by":
 		return NewFunction(FnGroupBy)
+	case "memoize":
+		return NewFunction(FnMemoize)
 	case "juxt":
 		return NewFunction(FnJuxt)
 	case "not-empty":
@@ -206,6 +208,22 @@ func BuiltinFunction(name string) Value {
 		return NewFunction(FnHash)
 	case "hash-map":
 		return NewFunction(FnHashMap)
+	case "sorted-map":
+		return NewFunction(FnSortedMap)
+	case "sorted-map-by":
+		return NewFunction(FnSortedMapBy)
+	case "sorted-set":
+		return NewFunction(FnSortedSet)
+	case "sorted-set-by":
+		return NewFunction(FnSortedSetBy)
+	case "sorted?":
+		return NewFunction(FnSortedQ)
+	case "ordered-map":
+		return NewFunction(FnOrderedMap)
+	case "ordered-set":
+		return NewFunction(FnOrderedSet)
+	case "ordered?":
+		return NewFunction(FnOrderedQ)
 	case "list":
 		return NewFunction(FnList)
 	case "array":
@@ -272,6 +290,16 @@ func BuiltinFunction(name string) Value {
 		return NewFunction(FnPartitionAll)
 	case "partition-by":
 		return NewFunction(FnPartitionBy)
+	case "doc":
+		return NewFunction(FnDoc)
+	case "source":
+		return NewFunction(FnSource)
+	case "apropos":
+		return NewFunction(FnApropos)
+	case "doc-info":
+		return NewFunction(FnDocInfo)
+	case "stacktrace-frames":
+		return NewFunction(FnStacktraceFrames)
 	default:
 		panic("unknown builtin function: " + name)
 	}

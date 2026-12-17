@@ -247,7 +247,7 @@
 
 (defn split-lines
   [source]
-  (loop [chars (seq source) line "" lines []]
+  (loop [chars (seq source) line "" lines | |]
     (if (empty? chars)
       (if (empty? line)
         lines

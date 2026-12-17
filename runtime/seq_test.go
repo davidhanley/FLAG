@@ -800,9 +800,10 @@ func TestConjAcrossCollectionTypes(t *testing.T) {
 		t.Fatalf("unexpected list conj result: %q", got)
 	}
 
-	array := Conj(NewArray(NewLong(1), NewLong(2)), NewLong(3), NewLong(4))
+	assertPanics(t, func() { Conj(NewArray(NewLong(1), NewLong(2)), NewLong(3), NewLong(4)) })
+	array := PersistentBang(ConjBang(Transient(NewArray(NewLong(1), NewLong(2))), NewLong(3), NewLong(4)))
 	if got := array.String(); got != "[1 2 3 4]" {
-		t.Fatalf("unexpected array conj result: %q", got)
+		t.Fatalf("unexpected array conj! result: %q", got)
 	}
 
 	set := Conj(NewSet(NewLong(1)), NewLong(2), NewLong(2))
@@ -1250,12 +1251,13 @@ func TestPeekPopArrayAndVectorEnd(t *testing.T) {
 	if arr.ArrayLen() != 3 || ArrayGet(arr, 2).Long() != 3 {
 		t.Fatal("array pop must not mutate original")
 	}
-	grown := Conj(arrPop, NewLong(99))
+	assertPanics(t, func() { Conj(arrPop, NewLong(99)) })
+	grown := PersistentBang(ConjBang(Transient(arrPop), NewLong(99)))
 	if ArrayGet(arr, 2).Long() != 3 {
-		t.Fatalf("conj on popped array mutated original: %#v", arr)
+		t.Fatalf("conj! on popped array mutated original: %#v", arr)
 	}
 	if ArrayGet(grown, 2).Long() != 99 {
-		t.Fatalf("conj on popped array: %#v", grown)
+		t.Fatalf("conj! on popped array: %#v", grown)
 	}
 	if Peek(NewArray()) != NilValue || Peek(NewVector()) != NilValue {
 		t.Fatal("empty array/vector peek should be nil")

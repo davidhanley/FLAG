@@ -39,7 +39,9 @@ package-mode emit. Interned constants are prefixed per file (`flag*`,
 package. Tokenizer keeps referenced helpers (`inc`, `stdlib__second` /
 `stdlib__third`), the `SourceToken` / `TokenState` / `ParseToken` records, and
 renames Go-predeclared prelude names (`close` → `prologue_close`) so they do
-not shadow builtins.
+not shadow builtins. `tokengen` drops decls already emitted in the other
+`*_flag_gen.go` files (same package), so `with-open` → `prologue__close` does
+not collide with `lowergen`.
 
 ## `expand-macros`
 
@@ -169,8 +171,10 @@ Form errors without ` at ` get `form-at-suffix` (`str-contains?` / `annotate-for
 `quotedLiteralToIR` calls this; quoted lists are interned as `List` and are
 ordinary seqs at runtime. Odd-length maps error.
 
-`call-to-ir` builds `flagrt.Call(callee, args...)` from IR maps. That is
-only for unknown callees (locals, maps, sets, `apply`). Keyword literals
+`call-to-ir` builds `flagrt.Call1` / `Call2` / `Call3` (or variadic `Call`
+for other arities) from IR maps. That is only for unknown callees (locals,
+maps, sets, `apply`). Fixed-arity `CallN` avoids a variadic slice; a bound
+keyword `(sex race)` uses `KeywordGet` inside `Call1`. Keyword literals
 `(:name m)` / `(:name m default)` lower through `keyword-invoke-to-ir` to
 `flagrt.KeywordGet` / `KeywordGetDefault`.
 `known-call-fun` picks a direct Go call when the head is a known function:
@@ -180,6 +184,12 @@ FLAG defns use `pkg.Name_arity_N` the same way. `GoBind_*` hosts use `flagrt.GoB
 go-exports (e.g. async `select`) or a `def` of a function Value use
 `goIdent.Fn(...)`. A `flagrt.Value` is a struct, so `translate_name(x)`
 is not valid Go; `.Fn` is the direct invoke (no `FunctionObject()` hop).
+Before lowering a direct call whose `defn` signature is already registered in
+this compilation unit, FLAG warns about wrong positional arity, an unknown
+literal keyword argument, and uneven literal kwargs. Compilation continues.
+Warnings carry file/line/column and are emitted to stderr by the CLI and REPL.
+Calls through locals, `apply`, computed heads, forward references, and
+unknown/imported signatures retain runtime dispatch and checks.
 These are not stolen by a same-named builtin. `builtin-call-fun` /
 `builtin-fn-ident` map FLAG builtins onto `flagrt.FnX` pointers
 (`FnMax`, `FnGet`, …) unless the name is a local or `:module` binding.
@@ -397,7 +407,8 @@ single and multi-arity, `& rest` on single-arity, recursive self-names),
 like Go. `go-interface` looks up the target in `:module` and emits `name_go` with
 `:go-signature` / `:body-source`. `defrecord` / `defrecord*` emit a Go
 struct (`exported-record-field-name`, `eof` → `EOF`, reserved param `_`
-suffix), `->Name` / `map->Name` ctors, and interned field keywords.
+suffix) plus `RecordAccess` methods (`RecordGet` / `RecordWith` switch on
+FLAG names), `->Name` / `map->Name` ctors, and interned field keywords.
 Top-level `println` is `fmt.Println(flagrt.Str(...))` with `needs-fmt`;
 `print` is variadic `flagrt.Print(...)` (no `fmt` import). Other
 top-level exprs compile via `compile-form-to-ir` and require

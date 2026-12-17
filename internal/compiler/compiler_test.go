@@ -123,6 +123,100 @@ func TestCompileMixedRestKeywordArgs(t *testing.T) {
 	}
 }
 
+func TestCompileChecksKnownCallSignatures(t *testing.T) {
+	failures := []struct {
+		name string
+		src  string
+		want string
+	}{
+		{
+			"fixed arity",
+			`(defn add2 [a b] (+ a b))
+(add2 1)`,
+			"expects exactly 2 arguments",
+		},
+		{
+			"multiple arities",
+			`(defn pick ([x] x) ([x y] y))
+(pick 1 2 3)`,
+			"expects 1 or 2 arguments",
+		},
+		{
+			"rest minimum",
+			`(defn rest-call [a b & xs] xs)
+(rest-call 1)`,
+			"expects at least 2 arguments",
+		},
+		{
+			"kwargs minimum",
+			`(defn kwargs-call [a b & {:keys [c]}] c)
+(kwargs-call 1)`,
+			"expects at least 2 arguments",
+		},
+		{
+			"unknown literal keyword",
+			`(defn kwargs-call [a & {:keys [known]}] known)
+(kwargs-call 1 :other 2)`,
+			"kwargs-call unknown keyword argument :other",
+		},
+		{
+			"odd kwargs",
+			`(defn kwargs-call [a & {:keys [known]}] known)
+(kwargs-call 1 :known)`,
+			"keyword arguments expect even key/value pairs",
+		},
+		{
+			"mixed unknown keyword",
+			`(defn mixed-call [a & xs & {:keys [known]}] known)
+(mixed-call 1 2 & :other 3)`,
+			"mixed-call unknown keyword argument :other",
+		},
+		{
+			"mixed odd kwargs",
+			`(defn mixed-call [a & xs & {:keys [known]}] known)
+(mixed-call 1 2 & :known)`,
+			"keyword arguments expect even key/value pairs",
+		},
+	}
+	for _, tc := range failures {
+		t.Run(tc.name, func(t *testing.T) {
+			_, warnings, err := CompileWithWarnings(tc.src)
+			if err != nil {
+				t.Fatalf("Compile returned error for warning: %v", err)
+			}
+			joined := strings.Join(warnings, "\n")
+			if !strings.Contains(joined, tc.want) {
+				t.Fatalf("warnings %q did not contain %q", joined, tc.want)
+			}
+		})
+	}
+}
+
+func TestCompileKnownCallSignatureHappyPaths(t *testing.T) {
+	src := `(defn add2 [a b] (+ a b))
+(defn kwargs-call [a & {:keys [known]}] known)
+(defn mixed-call [a & xs & {:keys [known]}] [xs known])
+(declare later)
+(defn forward-caller [] (later 1 2 3))
+(defn later [a] a)
+(add2 1 2)
+(kwargs-call 1 :known 2)
+(kwargs-call 1 (keyword "computed") 2)
+(kwargs-call 1 & :known 2)
+(mixed-call 1 2 3 :trailing 4)
+(mixed-call 1 2 3 & :known 4)
+(apply kwargs-call [1 :ignored 2])
+(let [kwargs-call (fn [& xs] xs)]
+  (kwargs-call :unchecked 1))`
+	_, warnings, err := CompileWithWarnings(src)
+	if err != nil {
+		t.Fatalf("Compile returned error for valid or dynamic calls: %v", err)
+	}
+	if len(warnings) != 0 {
+		t.Fatalf("unexpected warnings: %v", warnings)
+	}
+}
+
 func TestCompileThreadLastEmptyCall(t *testing.T) {
 	output, err := Compile(`
 (defn drop-heads [groups]
@@ -1147,7 +1241,7 @@ func TestCompileGoFunctionInteropForms(t *testing.T) {
 
 	got := string(output)
 	for _, want := range []string{
-		`var f = flagrt.GoFunction("fmt.Sprintf")`,
+		`var f = flagrt.RegisterDoc(flagrt.GoFunction("fmt.Sprintf")`,
 		`_ = f.Fn(flagStr_dave_is__d_years_old, flagLong_23)`,
 		`fmt.Println(flagrt.Str(flagrt.GoFunctionArgs("fmt.Sprintf")))`,
 	} {
@@ -1388,7 +1482,7 @@ func TestReplCompilerDefBinding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CompileLine def returned error: %v", err)
 	}
-	if first.Setup != "var x flagrt.Value;;x = flagrt.NewLong(1)" {
+	if first.Setup != `var x flagrt.Value;;x = flagrt.RegisterDoc(flagrt.NewLong(1), "x", "", "", 1, "(def x 1)")` {
 		t.Fatalf("unexpected setup for first def: %s", first.Setup)
 	}
 	if first.ResultExpr != "flagrt.ValueToAny(x)" {
@@ -1399,7 +1493,7 @@ func TestReplCompilerDefBinding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CompileLine redef returned error: %v", err)
 	}
-	if second.Setup != "x = flagrt.NewLong(2)" {
+	if second.Setup != `x = flagrt.RegisterDoc(flagrt.NewLong(2), "x", "", "", 1, "(def x 2)")` {
 		t.Fatalf("unexpected setup for redef: %s", second.Setup)
 	}
 
@@ -1430,7 +1524,7 @@ func TestReplCompilerDefnBinding(t *testing.T) {
 		`panic("sq expects exactly 1 arguments")`,
 		"return sq_arity_1(args[0])",
 		"return flagrt.Mul(x, x)",
-		"sq = flagrt.NewFunction(sq_variadic)",
+		"sq = flagrt.RegisterDoc(flagrt.NewFunction(sq_variadic)",
 	} {
 		if !strings.Contains(defn.Setup, want) {
 			t.Fatalf("defn setup did not contain %q:\n%s", want, defn.Setup)
@@ -1533,7 +1627,7 @@ func TestReplCompilerDefLambdaBinding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CompileLine def lambda returned error: %v", err)
 	}
-	if !strings.Contains(def.Setup, "var triple flagrt.Value;;triple = flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value {") {
+	if !strings.Contains(def.Setup, "var triple flagrt.Value;;triple = flagrt.RegisterDoc(flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value {") {
 		t.Fatalf("unexpected lambda setup: %s", def.Setup)
 	}
 	if def.ResultExpr != "flagrt.ValueToAny(triple)" {
@@ -1562,7 +1656,7 @@ func TestReplCompilerDefrecordBinding(t *testing.T) {
 		"`flag:\"calories\"`",
 		"flagrt.NewRecord(Food{",
 		"var __gtFood_arity_2 func(flagrt.Value, flagrt.Value) flagrt.Value",
-		"__gtFood = flagrt.NewFunction(__gtFood_variadic)",
+		"__gtFood = flagrt.RegisterDoc(flagrt.NewFunction(__gtFood_variadic)",
 	} {
 		if !strings.Contains(rec.Setup, want) {
 			t.Fatalf("defrecord setup did not contain %q:\n%s", want, rec.Setup)

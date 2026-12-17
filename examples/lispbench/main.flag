@@ -1,9 +1,18 @@
 {:namespace "lispbench"
- :imports [["work.flag" :refer [eager-range-sum lazy-range-sum lazy-map-inc
+ :imports [["work.flag" :refer [loop-sum eager-range-sum lazy-range-sum lazy-map-inc
                                 ratio-scores keyword-gets nested-keyword
                                 assoc-scores group-by-name mapcat-filter
                                 sort-by-points juxt-keys string-pipeline
-                                apply-max frs-score-shape]]]}
+                                apply-max frs-score-shape
+                                keyword-call nth-loop mod-loop
+                                sorted-map-assoc sorted-set-conj
+                                group-by-nested sort-by-desc
+                                max-key-groups athlete-row group-by-vals
+                                partition-ages array-conj-grow
+                                str-nested-maps frs-sex-results
+                                frs-partition-athlete frs-distinct-race
+                                frs-create-row frs-add-row-ranks
+                                frs-compute-sex frs-overall-12]]]}
 
 (defn run-bench [name f]
   (f)
@@ -12,6 +21,7 @@
         t1 (time/nano-time)]
     (println (str "BENCH " name " " (- t1 t0) " " checksum))))
 
+(run-bench "loop-sum" (fn [] (loop-sum 200000)))
 (run-bench "eager-range-sum" (fn [] (eager-range-sum 20000)))
 (run-bench "lazy-range-sum" (fn [] (lazy-range-sum 4000)))
 (run-bench "lazy-map-inc" (fn [] (lazy-map-inc 4000)))
@@ -26,3 +36,23 @@
 (run-bench "string-pipeline" (fn [] (string-pipeline 20000)))
 (run-bench "apply-max" (fn [] (apply-max 20000)))
 (run-bench "frs-score-shape" (fn [] (frs-score-shape 1500)))
+(run-bench "keyword-call" (fn [] (keyword-call 200000)))
+(run-bench "nth-loop" (fn [] (nth-loop 200000)))
+(run-bench "mod-loop" (fn [] (mod-loop 200000)))
+(run-bench "sorted-map-assoc" (fn [] (sorted-map-assoc 4000)))
+(run-bench "sorted-set-conj" (fn [] (sorted-set-conj 4000)))
+(run-bench "group-by-nested" (fn [] (group-by-nested 4000)))
+(run-bench "sort-by-desc" (fn [] (sort-by-desc 4000)))
+(run-bench "max-key-groups" (fn [] (max-key-groups 4000)))
+(run-bench "athlete-row" (fn [] (athlete-row 4000)))
+(run-bench "group-by-vals" (fn [] (group-by-vals 4000)))
+(run-bench "partition-ages" (fn [] (partition-ages 4000)))
+(run-bench "array-conj-grow" (fn [] (array-conj-grow 8000)))
+(run-bench "str-nested-maps" (fn [] (str-nested-maps 400)))
+(run-bench "frs-sex-results" (fn [] (frs-sex-results 1500)))
+(run-bench "frs-partition-athlete" (fn [] (frs-partition-athlete 4000)))
+(run-bench "frs-distinct-race" (fn [] (frs-distinct-race 4000)))
+(run-bench "frs-create-row" (fn [] (frs-create-row 4000)))
+(run-bench "frs-add-row-ranks" (fn [] (frs-add-row-ranks 4000)))
+(run-bench "frs-compute-sex" (fn [] (frs-compute-sex 1500)))
+(run-bench "frs-overall-12" (fn [] (frs-overall-12 800)))

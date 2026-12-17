@@ -822,6 +822,58 @@ func FnHashMap(args ...Value) Value {
 	return NewMap(args...)
 }
 
+// FnSortedMap implements builtin sorted-map.
+func FnSortedMap(args ...Value) Value {
+	return NewSortedMap(args...)
+}
+
+// FnSortedMapBy implements builtin sorted-map-by.
+func FnSortedMapBy(args ...Value) Value {
+	if len(args) == 0 {
+		panic("sorted-map-by expects a comparator")
+	}
+	return NewSortedMapBy(args[0], args[1:]...)
+}
+
+// FnSortedSet implements builtin sorted-set.
+func FnSortedSet(args ...Value) Value {
+	return NewSortedSet(args...)
+}
+
+// FnSortedSetBy implements builtin sorted-set-by.
+func FnSortedSetBy(args ...Value) Value {
+	if len(args) == 0 {
+		panic("sorted-set-by expects a comparator")
+	}
+	return NewSortedSetBy(args[0], args[1:]...)
+}
+
+// FnSortedQ implements builtin sorted?.
+func FnSortedQ(args ...Value) Value {
+	if len(args) != 1 {
+		panic("sorted? expects 1 argument")
+	}
+	return NewBool(isSorted(args[0]))
+}
+
+// FnOrderedMap implements builtin ordered-map.
+func FnOrderedMap(args ...Value) Value {
+	return NewOrderedMap(args...)
+}
+
+// FnOrderedSet implements builtin ordered-set.
+func FnOrderedSet(args ...Value) Value {
+	return NewOrderedSet(args...)
+}
+
+// FnOrderedQ implements builtin ordered?.
+func FnOrderedQ(args ...Value) Value {
+	if len(args) != 1 {
+		panic("ordered? expects 1 argument")
+	}
+	return NewBool(isOrdered(args[0]))
+}
+
 // FnList implements builtin list.
 func FnList(args ...Value) Value {
 	return NewList(args...)
@@ -968,6 +1020,46 @@ func FnPrintStackTrace(args ...Value) Value {
 		panic("print-stack-trace expects an exception and a file or channel")
 	}
 	return PrintStackTrace(args[0], args[1])
+}
+
+// FnDoc implements builtin doc.
+func FnDoc(args ...Value) Value {
+	if len(args) != 1 {
+		panic("doc expects exactly one argument")
+	}
+	return DocOf(args[0], "")
+}
+
+// FnSource implements builtin source.
+func FnSource(args ...Value) Value {
+	if len(args) != 1 {
+		panic("source expects exactly one argument")
+	}
+	return SourceOf(args[0], "")
+}
+
+// FnDocInfo implements builtin doc-info.
+func FnDocInfo(args ...Value) Value {
+	if len(args) != 1 {
+		panic("doc-info expects exactly one argument")
+	}
+	return DocInfoOf(args[0], "")
+}
+
+// FnApropos implements builtin apropos.
+func FnApropos(args ...Value) Value {
+	if len(args) != 1 {
+		panic("apropos expects exactly one argument")
+	}
+	return Apropos(args[0])
+}
+
+// FnStacktraceFrames implements builtin stacktrace-frames.
+func FnStacktraceFrames(args ...Value) Value {
+	if len(args) != 1 {
+		panic("stacktrace-frames expects exactly one argument")
+	}
+	return StacktraceFrames(args[0])
 }
 
 func FnTakeWhile(args ...Value) Value {

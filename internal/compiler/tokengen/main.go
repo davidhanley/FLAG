@@ -22,13 +22,29 @@ func main() {
 	}
 	lib := filepath.Join(root, "libraries", "compiler", "tokenizer.lib")
 	outFile := filepath.Join(root, "internal", "compiler", "tokenizer_flag_gen.go")
+	existingFiles := []string{
+		filepath.Join(root, "internal", "compiler", "build_ast_flag_gen.go"),
+		filepath.Join(root, "internal", "compiler", "expand_macros_flag_gen.go"),
+		filepath.Join(root, "internal", "compiler", "lower_flag_gen.go"),
+	}
 
 	src, err := compiler.CompileProgram(lib)
 	if err != nil {
 		fail(fmt.Errorf("compile tokenizer.lib: %w", err))
 	}
 
-	filtered, err := filterGenerated(src)
+	existing := map[string]bool{}
+	for _, path := range existingFiles {
+		names, err := topLevelNames(path)
+		if err != nil {
+			fail(err)
+		}
+		for name := range names {
+			existing[name] = true
+		}
+	}
+
+	filtered, err := filterGenerated(src, existing)
 	if err != nil {
 		fail(err)
 	}
@@ -37,7 +53,7 @@ func main() {
 	}
 }
 
-func filterGenerated(src []byte) ([]byte, error) {
+func filterGenerated(src []byte, existing map[string]bool) ([]byte, error) {
 	src = compiler.StripGoLineDirectives(src)
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, "tokenizer.go", src, 0)
@@ -63,7 +79,7 @@ func filterGenerated(src []byte) ([]byte, error) {
 			kept = append(kept, gen)
 			continue
 		}
-		if keepDecl(decl, keepNames) {
+		if keepDecl(decl, keepNames, existing) {
 			kept = append(kept, decl)
 		}
 	}
@@ -160,18 +176,24 @@ func seedVar(name string) bool {
 	return strings.HasPrefix(name, "flag") || strings.HasPrefix(name, "compiler__") || strings.HasPrefix(name, "stdlib__")
 }
 
-func keepDecl(decl ast.Decl, keepNames map[string]bool) bool {
+func keepDecl(decl ast.Decl, keepNames, existing map[string]bool) bool {
 	switch d := decl.(type) {
 	case *ast.FuncDecl:
 		if d.Recv != nil {
 			return false
 		}
-		return keepNames[d.Name.Name]
+		return keepNames[d.Name.Name] && !existing[d.Name.Name]
 	case *ast.GenDecl:
 		if d.Tok != token.VAR && d.Tok != token.CONST && d.Tok != token.TYPE {
 			return false
 		}
-		for _, name := range declNames(decl) {
+		names := declNames(decl)
+		for _, name := range names {
+			if existing[name] {
+				return false
+			}
+		}
+		for _, name := range names {
 			if keepNames[name] {
 				return true
 			}
@@ -213,6 +235,21 @@ func importPath(imp *ast.ImportSpec) string {
 		return s[1 : len(s)-1]
 	}
 	return s
+}
+
+func topLevelNames(path string) (map[string]bool, error) {
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, path, nil, 0)
+	if err != nil {
+		return nil, fmt.Errorf("parse %s: %w", path, err)
+	}
+	out := map[string]bool{}
+	for _, decl := range file.Decls {
+		for _, name := range declNames(decl) {
+			out[name] = true
+		}
+	}
+	return out, nil
 }
 
 func findRepoRoot() (string, error) {

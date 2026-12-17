@@ -174,14 +174,14 @@
     (let [a (make-channel 1)
           b (make-channel 1)
           empty (make-channel 1)
-          ^{:volatile true} seen []]
+          ^{:volatile true} seen | |]
       (channel-send a 1)
       (channel-send b 2)
       (let [n (select a (fn [v] (update! seen (conj seen v)))
                       empty (fn [v] (update! seen (conj seen v)))
                       b (fn [v] (update! seen (conj seen v))))]
         (is (= 2 n))
-        (is (= [1 2] seen))))))
+        (is (= | 1 2 | seen))))))
 
 (deftest select-returns-zero-when-none-ready
   (testing "select does not block on empty channels"

@@ -8,7 +8,7 @@ func TestDatePackageFunctionsAreRegistered(t *testing.T) {
 		if !isType[*dateImpl](got) {
 			t.Fatalf("expected date result from %s, got %#v", name, got)
 		}
-		if got.String() != "{:year 2026 :month 3 :day 8}" {
+		if got.String() != "2026-03-08" {
 			t.Fatalf("unexpected date rendering from %s: %q", name, got.String())
 		}
 	}

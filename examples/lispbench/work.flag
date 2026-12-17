@@ -1,8 +1,15 @@
 {:namespace "lispbench.work"
- :exports [athlete athletes eager-range-sum lazy-range-sum lazy-map-inc
+ :exports [athlete athletes scored-athlete scored-athletes
+           loop-sum eager-range-sum lazy-range-sum lazy-map-inc
            ratio-scores keyword-gets nested-keyword assoc-scores
            group-by-name mapcat-filter sort-by-points juxt-keys
-           string-pipeline apply-max frs-score-shape]}
+           string-pipeline apply-max frs-score-shape
+           keyword-call nth-loop mod-loop sorted-map-assoc sorted-set-conj
+           group-by-nested sort-by-desc max-key-groups
+           athlete-row group-by-vals partition-ages array-conj-grow
+           str-nested-maps frs-sex-results
+           frs-partition-athlete frs-distinct-race frs-create-row
+           frs-add-row-ranks frs-compute-sex frs-overall-12]}
 
 ;; FRS-shaped workloads: range seq, ratios, keyword maps, group-by, assoc.
 
@@ -14,6 +21,12 @@
 
 (defn athletes [n]
   (map athlete (range n)))
+
+(defn loop-sum [n]
+  (loop [i 0 acc 0]
+    (if (>= i n)
+      acc
+      (recur (inc i) (+ acc i)))))
 
 (defn eager-range-sum [n]
   (reduce + 0 (range n)))
@@ -84,3 +97,282 @@
                     scores
                     (range))]
     (count (group-by :name scored))))
+
+;; --- FRS compute-sex-results / make-sheets (post races-considered) ---
+
+(defn scored-athlete [i]
+  (assoc (athlete i)
+         :header {:race-name (str "R" (mod i 20)) :race-points 100}
+         :points-scored (mod i 17)
+         :overall-rank (inc (mod i 30))))
+
+(defn scored-athletes [n]
+  (map scored-athlete (range n)))
+
+(defn keyword-call [n]
+  ;; (sex race) — bound keyword invoke, not (:male m)
+  (let [m {:male 1 :female 2}
+        sex :male]
+    (loop [i 0 acc 0]
+      (if (>= i n)
+        acc
+        (recur (inc i) (+ acc (sex m)))))))
+
+(defn nth-loop [n]
+  (let [xs [10 20 30]]
+    (loop [i 0 acc 0]
+      (if (>= i n)
+        acc
+        (recur (inc i) (+ acc (nth xs 1)))))))
+
+(defn sorted-map-assoc [n]
+  (loop [i 0 m (sorted-map)]
+    (if (>= i n)
+      (count m)
+      (recur (inc i) (assoc m i i)))))
+
+(defn sorted-set-conj [n]
+  (loop [i 0 s (sorted-set)]
+    (if (>= i n)
+      (count s)
+      (recur (inc i) (conj s i)))))
+
+(defn mod-loop [n]
+  (loop [i 0 acc 0]
+    (if (>= i n)
+      acc
+      (recur (inc i) (+ acc (mod i 2))))))
+
+(defn group-by-nested [n]
+  ;; distinct-by-race-max-points: (group-by (fn [r] (:race-name (:header r))))
+  (count (group-by (fn [a] (:race-name (:header a))) (scored-athletes n))))
+
+(defn sort-by-desc [n]
+  ;; (sort-by :points-scored >) / (sort-by :total >)
+  (count (sort-by :points-scored > (scored-athletes n))))
+
+(defn max-key-groups [n]
+  ;; (map (comp (partial apply max-key :points-scored) val) grouped)
+  (count (map (fn [g] (apply max-key :points-scored (val g)))
+              (group-by (fn [a] (:race-name (:header a))) (scored-athletes n)))))
+
+(defn athlete-row [n]
+  ;; create-athlete-row: select-keys, merge, reduce +, take, apply max
+  (let [xs (vec (scored-athletes n))]
+    (:total (merge (select-keys (first xs) [:name :sex])
+                   {:total (reduce + (map :points-scored (take 5 xs)))
+                    :age (apply max (keep :age xs))}))))
+
+(defn group-by-vals [n]
+  ;; (mapcat rest (group-by :name …)) yields the groups
+  (count (mapcat rest (group-by :name (athletes n)))))
+
+(defn partition-ages [n]
+  ;; FRS partition-when: transient arrays (persistent array conj is an error)
+  (let [xs (sort-by :age (athletes n))]
+    (if (empty? xs)
+      0
+      (count
+       (loop [more (next xs)
+              group (transient [(first xs)])
+              acc (transient [])]
+         (if (or (nil? more) (empty? more))
+           (persistent! (conj! acc (persistent! group)))
+           (let [x (first more)
+                 prev (nth group (dec (count group)))]
+             (if (<= (- (:age x) (:age prev)) 1)
+               (recur (next more) (conj! group x) acc)
+               (recur (next more)
+                      (transient [x])
+                      (conj! acc (persistent! group)))))))))))
+
+(defn array-conj-grow [n]
+  ;; Grow an array via transients (persistent array conj panics)
+  (count (persistent! (reduce conj! (transient []) (range n)))))
+
+(defn str-nested-maps [n]
+  ;; (println races) after load-recent-races — stringify nested maps
+  (let [s (str (vec (scored-athletes n)))]
+    (if (pos? (count s)) n 0)))
+
+(defn add-scores [athletes header]
+  (map (fn [a s r]
+         (assoc a :header header :points-scored s :overall-rank (inc r)))
+       athletes
+       (map (fn [x] (* 100 (/ 5 (+ 5 x)))) (range))
+       (range)))
+
+(defn frs-sex-results [n]
+  ;; compute-sex-results without I/O: mapcat add-scores, group-by name,
+  ;; mapcat rest, per-group nested group-by + max-key + sort-by >
+  (let [n-races 20
+        per-race (max 1 (quot n n-races))
+        races (map (fn [r]
+                     (let [xs (map (fn [i] (athlete (+ i (* r per-race))))
+                                   (range per-race))]
+                       {:header {:race-name (str "R" r) :race-points 100}
+                        :all xs}))
+                   (range n-races))]
+    (reduce +
+            (map (fn [results]
+                   (reduce + (map :points-scored (take 5 results))))
+                 (->> races
+                      (mapcat (fn [race] (add-scores (:all race) (:header race))))
+                      (group-by :name)
+                      (mapcat rest)
+                      (map (fn [ath-list]
+                             (->> ath-list
+                                  (group-by (fn [a] (:race-name (:header a))))
+                                  (map (fn [g] (apply max-key :points-scored (val g))))
+                                  (sort-by :points-scored >)))))))))
+
+;; --- Faithful FRS compute path (examples/FRS/frs.flag), no I/O ---
+
+(def fractions
+  (map (fn [x] (/ 5 (+ 5 x))) (range)))
+
+(defn get-scores-list [base]
+  (map (fn [f] (* f base)) fractions))
+
+(defn add-scores-and-rank [athletes header]
+  (map (fn [a s r]
+         (assoc a :header header :points-scored s :overall-rank (inc r)))
+       athletes
+       (get-scores-list (:race-points header))
+       (range)))
+
+(defn partition-when
+  [should-continue? coll]
+  (if (seq coll)
+    (loop [xs (next coll)
+           group (transient [(first coll)])
+           acc (transient [])]
+      (if (or (nil? xs) (empty? xs))
+        (persistent! (conj! acc (persistent! group)))
+        (let [x (first xs)
+              prev (nth group (dec (count group)))]
+          (if (should-continue? prev x)
+            (recur (next xs) (conj! group x) acc)
+            (recur (next xs)
+                   (transient [x])
+                   (conj! acc (persistent! group)))))))
+    []))
+
+(defn ages-compatible? [athlete1 athlete2]
+  (let [age1 (:age athlete1)
+        age2 (:age athlete2)]
+    (or (nil? age1)
+        (nil? age2)
+        (<= (let [d (- age1 age2)] (if (neg? d) (- 0 d) d)) 1))))
+
+(defn partition-athlete [ath-list]
+  (partition-when ages-compatible? (sort-by :age ath-list)))
+
+(defn create-athlete-row [races num-races-to-count]
+  (merge (select-keys (first races) [:name :sex :foreign])
+         {:total (reduce + (map :points-scored (take num-races-to-count races)))
+          :age   (let [ages (keep :age races)]
+                   (when (seq ages) (apply max ages)))
+          :events races}))
+
+(defn distinct-by-race-max-points [results]
+  (->> results
+       (group-by (fn [result] (:race-name (:header result))))
+       (map (fn [g] (apply max-key :points-scored (val g))))
+       (sort-by :points-scored >)))
+
+(defn compute-sex-results [races sex category-rules]
+  (let [include-foreign? (:include-foreign? category-rules)
+        min-race-points (:min-race-points category-rules)
+        races-to-count (:races-to-count category-rules)]
+    (->> races
+         (mapcat (fn [race]
+                   (let [header (:header race)
+                         points (:race-points header)]
+                     (when (>= points min-race-points)
+                       (let [race-athletes (->> (sex race)
+                                                (filter (fn [a]
+                                                          (or include-foreign?
+                                                              (not (:foreign a))))))]
+                         (add-scores-and-rank race-athletes header))))))
+         (group-by :name)
+         (mapcat rest)
+         (mapcat partition-athlete)
+         (map distinct-by-race-max-points)
+         (map (fn [rs] (create-athlete-row rs races-to-count)))
+         (vec))))
+
+(defn add-row-ranks [sorted-athletes]
+  (let [c1 "#d8dbff"
+        c2 "#fdf4f8"]
+    (loop [xs sorted-athletes
+           i 1
+           prev-total nil
+           prev-index 1
+           color c2
+           acc (transient [])]
+      (if (empty? xs)
+        (persistent! acc)
+        (let [ath (first xs)
+              total (:total ath)
+              same? (= total prev-total)
+              idx (if same? prev-index i)
+              col (if same? color (if (= color c1) c2 c1))
+              row (assoc ath :index idx :color col)]
+          (recur (rest xs) (inc i) total idx col (conj! acc row)))))))
+
+(defn make-frs-races [n]
+  (if (<= n 0)
+    []
+    (let [n-races 20
+          per (max 1 (quot n n-races))]
+    (map (fn [r]
+           (let [xs (map (fn [i]
+                           (let [id (+ i (* r per))]
+                             {:name (str "A" (mod id 50))
+                              :age (when (not (zero? (mod id 23)))
+                                     (+ 20 (mod id 40)))
+                              :sex (nth [:male :female :non-binary] (mod id 3))
+                              :foreign (zero? (mod id 17))}))
+                         (range per))
+                 header {:race-name (str "R" r)
+                         :race-points (if (zero? (mod r 3)) 200 100)}]
+             {:header header
+              :male (filter (fn [a] (= :male (:sex a))) xs)
+              :female (filter (fn [a] (= :female (:sex a))) xs)
+              :non-binary (filter (fn [a] (= :non-binary (:sex a))) xs)
+              :all xs}))
+         (range n-races)))))
+
+(def frs-categories
+  {:all {:include-foreign? true :min-race-points 0 :races-to-count 5}
+   :us-only {:include-foreign? false :min-race-points 0 :races-to-count 5}
+   :cup-championship {:include-foreign? false :min-race-points 150 :races-to-count 3}})
+
+(defn frs-partition-athlete [n]
+  (count (mapcat partition-athlete (mapcat rest (group-by :name (athletes n))))))
+
+(defn frs-distinct-race [n]
+  (count (distinct-by-race-max-points (vec (scored-athletes n)))))
+
+(defn frs-create-row [n]
+  (:total (create-athlete-row (vec (scored-athletes n)) 5)))
+
+(defn frs-add-row-ranks [n]
+  (count (add-row-ranks (sort-by :total >
+                                 (map (fn [a] {:name (:name a) :total (:points a)})
+                                      (athletes n))))))
+
+(defn frs-compute-sex [n]
+  (count (compute-sex-results (make-frs-races n) :all (:all frs-categories))))
+
+(defn frs-overall-12 [n]
+  (let [races (make-frs-races n)]
+    (reduce +
+            (map (fn [rules]
+                   (reduce + (map (fn [sex]
+                                    (count (compute-sex-results races sex rules)))
+                                  [:male :female :non-binary :all])))
+                 [(:all frs-categories)
+                  (:us-only frs-categories)
+                  (:cup-championship frs-categories)]))))
