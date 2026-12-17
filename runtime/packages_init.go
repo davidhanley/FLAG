@@ -44,7 +44,23 @@ func init() {
 	RegisterGoFunction("time/nano-time", TimeNanoTime)
 	RegisterGoFunction("t/years", TimeYears)
 	RegisterGoFunction("t/minus", TimeMinus)
+	RegisterGoFunction("t/plus", TimePlus)
+	RegisterGoFunction("t/between", TimeBetween)
 	RegisterGoFunction("t/after?", TimeAfter)
+	RegisterGoFunction("t/before?", TimeBefore)
+	RegisterGoFunction("t/in-zone", TimeInZone)
+	RegisterGoFunction("date/of", DateOf)
+	RegisterGoFunction("date/today", DateToday)
+	RegisterGoFunction("date/from-string", DateFromString)
+	RegisterGoFunction("c/from-string", DateFromString)
+	for _, name := range []string{"dateTime", "datetime"} {
+		RegisterGoFunction(name+"/of", DateTimeOf)
+		RegisterGoFunction(name+"/parse", DateTimeParse)
+		RegisterGoFunction(name+"/from-epoch", DateTimeFromEpoch)
+		RegisterGoFunction(name+"/epoch", DateTimeEpoch)
+	}
+	RegisterGoFunction("duration/of", DurationOf)
+	RegisterGoFunction("duration/parse", DurationParse)
 	RegisterGoFunction("datetime/now", TimeNow)
 	RegisterGoFunction("dateTime/now", TimeNow)
 }

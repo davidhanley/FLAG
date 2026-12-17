@@ -2155,10 +2155,7 @@
     (is (= "[1,2]" (to-json [1 2])))
     (is (= "[1,2]" (to-json (list 1 2))))
     (is (= 1 (get (from-json (to-json {:a 1})) :a)))
-    (let [parsed (from-json (to-json (date/from-string "2026-03-08")))]
-      (is (= 2026 (:year parsed)))
-      (is (= 3 (:month parsed)))
-      (is (= 8 (:day parsed))))
+    (is (= "\"2026-03-08\"" (to-json (date/from-string "2026-03-08"))))
     (is (= "\"#<fn>\"" (to-json identity)))
     (is (= "\"#<range>\"" (to-json (range))))
     (is (= "\"#<range>\"" (to-json (range 4))))
@@ -2207,8 +2204,8 @@
     (is (= 42 (long/parse "42"))))
   (testing "dates"
     (is (= :date (type-of (date/from-string "2026-03-08"))))
-    (is (= :date (type-of (t/now))))
-    (is (= :date (type-of (dateTime/now))))
+    (is (= :datetime (type-of (t/now))))
+    (is (= :datetime (type-of (dateTime/now))))
     (let [now (t/now)
           past (t/minus now (t/years 1))]
       (is (t/after? now past)))
@@ -2586,3 +2583,481 @@
     (expect-exception (memoize inc :ttl 0) "positive")
     (expect-exception (memoize inc :ttl -5) "positive")
     (expect-exception (memoize inc :ttl :x) "positive")))
+
+(deftest datetime-constructors
+  (testing "date/of positional and map forms"
+    (let [d (date/of 1972 1 5)]
+      (is (= :date (type-of d)))
+      (is (= 1972 (:year d)))
+      (is (= 1 (:month d)))
+      (is (= 5 (:day d)))
+      (is (= d (date/of {:year 1972 :month 1 :day 5})))
+      (is (= "1972-01-05" (str d)))))
+  (testing "dateTime/of defaults to UTC with zero time fields"
+    (let [dt (dateTime/of 2026 12 16)]
+      (is (= :datetime (type-of dt)))
+      (is (= [2026 12 16 0 0 0 0 "UTC"] (vals dt)))
+      (is (= "2026-12-16T00:00:00Z" (str dt))))
+    (is (= [21 40 17 5] [(:hour (dateTime/of 2026 12 16 21 40 17 5))
+                         (:minute (dateTime/of 2026 12 16 21 40 17 5))
+                         (:second (dateTime/of 2026 12 16 21 40 17 5))
+                         (:nano (dateTime/of 2026 12 16 21 40 17 5))]))
+    (is (= "2026-01-01T00:00:00.000000005Z" (str (dateTime/of 2026 1 1 0 0 0 5))))
+    (is (= "UTC" (:zone (dateTime/of {:year 2026 :month 1 :day 1}))))
+    (is (= "Asia/Tokyo" (:zone (dateTime/of {:year 2026 :month 1 :day 1 :zone "Asia/Tokyo"})))))
+  (testing "out-of-range fields normalise like Go's time.Date"
+    (is (= (date/of 2027 2 1) (date/of 2026 14 1)))
+    (is (= (date/of 2025 12 31) (date/of 2026 1 0)))
+    (is (= (date/of 2026 3 1) (date/of 2026 2 29)))
+    (is (= (date/of 2024 2 29) (date/of 2024 2 29)))
+    (is (= (dateTime/of 2026 1 2) (dateTime/of 2026 1 1 24 0 0))))
+  (testing "negative and early years"
+    (is (= -1 (:year (date/of -1 1 1))))
+    (is (= 0 (:year (date/of 0 6 1)))))
+  (testing "bad arguments"
+    (expect-exception (apply date/of [2026 1]) "date/of")
+    (expect-exception (date/of {:year 2026 :month 1}) "requires")
+    (expect-exception (date/of {:year 2026 :month 1 :day 1 :hour 1}) "unknown field")
+    (expect-exception (date/of 2026 "1" 1) "integer")
+    (expect-exception (date/of 2026 1.5 1) "integer")
+    (expect-exception (apply dateTime/of [2026 1]) "dateTime/of")
+    (expect-exception (apply dateTime/of [2026 1 1 1 1 1 1 1]) "dateTime/of")
+    (expect-exception (dateTime/of {:year 2026 :month 1 :day 1 :zone 5}) "zone")
+    (expect-exception (dateTime/of {:year 2026 :month 1 :day 1 :zone "Mars/Base"}) "unknown time zone")))
+
+(deftest datetime-from-string
+  (testing "date/from-string"
+    (is (= (date/of 2026 3 8) (date/from-string "2026-03-08")))
+    (is (= (date/of 2026 3 8) (date/from-string "2026-3-8")))
+    (is (= nil (date/from-string "nope")))
+    (is (= nil (date/from-string "2026-13-01")))
+    (expect-exception (date/from-string 5) "string")))
+
+(deftest datetime-parse
+  (testing "ISO forms"
+    (is (= (dateTime/of 2026 12 16 21 40 17) (dateTime/parse "2026-12-16T21:40:17Z")))
+    (is (= (dateTime/of 2026 12 16 21 40 17) (dateTime/parse "2026-12-16T21:40:17")))
+    (is (= (dateTime/of 2026 12 16 21 40 17) (dateTime/parse "2026-12-16 21:40:17")))
+    (is (= (dateTime/of 2026 12 16 21 40) (dateTime/parse "2026-12-16T21:40")))
+    (is (= (dateTime/of 2026 12 16) (dateTime/parse "2026-12-16")))
+    (is (= (dateTime/of 2026 12 16 21 40 17 500000000)
+           (dateTime/parse "2026-12-16T21:40:17.5Z"))))
+  (testing "offsets in the string win and keep their fixed zone"
+    (let [dt (dateTime/parse "2026-12-16T21:40:17-07:00")]
+      (is (= (dateTime/of 2026 12 17 4 40 17) dt))
+      (is (= 21 (:hour dt)))
+      (is (= "-07:00" (:zone dt)))))
+  (testing ":zone reads wall-clock input there and converts offsets"
+    (let [dt (dateTime/parse "2026-12-16T21:40:17" :zone "America/Denver")]
+      (is (= "America/Denver" (:zone dt)))
+      (is (= 21 (:hour dt)))
+      (is (= (dateTime/of 2026 12 17 4 40 17) dt)))
+    (let [dt (dateTime/parse "2026-12-16T21:40:17Z" :zone "Asia/Tokyo")]
+      (is (= 6 (:hour dt)))
+      (is (= 17 (:day dt)))))
+  (testing ":format uses dateTime/formatter patterns"
+    (let [layout (dateTime/formatter "yyyy/MM/dd HH:mm")]
+      (is (= (dateTime/of 2026 3 8 14 5) (dateTime/parse "2026/03/08 14:05" :format layout)))
+      (expect-exception (dateTime/parse "2026-03-08" :format layout) "cannot parse")))
+  (testing "bad input"
+    (expect-exception (dateTime/parse "nope") "cannot parse")
+    (expect-exception (dateTime/parse "") "cannot parse")
+    (expect-exception (dateTime/parse 5) "string")
+    (expect-exception (apply dateTime/parse []) "dateTime/parse")
+    (expect-exception (dateTime/parse "2026-01-01" :bogus 1) "unknown option")
+    (expect-exception (dateTime/parse "2026-01-01" :zone) "even")))
+
+(deftest datetime-map-behaviour
+  (let [d (date/of 2026 12 16)
+        dt (dateTime/of 2026 12 16 21 40 17)]
+    (testing "get, keyword call, default, apply"
+      (is (= 2026 (get d :year)))
+      (is (= :none (get d :hour :none)))
+      (is (= nil (get d :bogus)))
+      (is (= nil (get d "year")))
+      (is (= 12 (d :month)))
+      (is (= 21 (dt :hour)))
+      (is (= :none (dt :bogus :none))))
+    (testing "keys, vals, count, seq, find, contains?"
+      (is (= [:year :month :day] (keys d)))
+      (is (= [2026 12 16] (vals d)))
+      (is (= 3 (count d)))
+      (is (= 8 (count dt)))
+      (is (= [:year 2026] (find d :year)))
+      (is (= nil (find d :hour)))
+      (is (contains? dt :nano))
+      (is (= false (contains? d :nano)))
+      (is (= [[:year 2026] [:month 12] [:day 16]] (vec (map vec (seq d))))))
+    (testing "derived weekday and yearday work with get and keyword call"
+      (is (= :wednesday (:weekday d)))
+      (is (= :wednesday (get dt :weekday)))
+      (is (= 350 (:yearday d)))
+      (is (= 1 (:yearday (date/of 2026 1 1))))
+      (is (= 366 (:yearday (date/of 2024 12 31))))
+      (is (= 365 (:yearday (date/of 2026 12 31))))
+      (is (= :sunday (:weekday (date/of 2026 12 20))))
+      (is (= :saturday (:weekday (date/of 2026 12 19))))
+      (is (= [:year :month :day] (keys d)))
+      (is (= 3 (count d))))
+    (testing "destructuring and update"
+      (let [{:keys [year month]} d]
+        (is (= [2026 12] [year month])))
+      (is (= (date/of 2026 12 17) (update d :day inc)))
+      (is (= (date/of 2027 1 1) (update d :day + 16))))
+    (testing "assoc returns a new value and leaves the original alone"
+      (is (= (date/of 2026 12 1) (assoc d :day 1)))
+      (is (= 16 (:day d)))
+      (is (= (date/of 1999 1 2) (assoc d :year 1999 :month 1 :day 2)))
+      (is (= (dateTime/of 2026 12 16 8 40 17) (assoc dt :hour 8)))
+      (is (= dt (assoc dt :hour 21))))
+    (testing "assoc normalises out-of-range values"
+      (is (= (date/of 2026 3 3) (assoc (date/of 2026 1 31) :month 2)))
+      (is (= (date/of 2027 1 1) (assoc d :month 13 :day 1)))
+      (is (= (dateTime/of 2026 12 17 0 0 17) (assoc dt :hour 24 :minute 0))))
+    (testing "conj with maps and pairs"
+      (is (= (date/of 2026 6 1) (conj d {:month 6 :day 1})))
+      (is (= (date/of 2026 12 9) (conj d [:day 9])))
+      (is (= (date/of 2026 6 9) (conj d [:month 6] [:day 9])))
+      (is (= (date/of 2000 12 16) (conj d (date/of 2000 1 1) [:month 12] [:day 16])))
+      (expect-exception (conj d [:day]) "pair")
+      (expect-exception (conj d [:day 1 2]) "pair"))
+    (testing "zone assoc keeps the wall clock, in-zone keeps the instant"
+      (let [tokyo (assoc dt :zone "Asia/Tokyo")]
+        (is (= 21 (:hour tokyo)))
+        (is (= "Asia/Tokyo" (:zone tokyo)))
+        (is (not (= dt tokyo))))
+      (let [tokyo (t/in-zone dt "Asia/Tokyo")]
+        (is (= dt tokyo))
+        (is (= 6 (:hour tokyo)))
+        (is (= 17 (:day tokyo)))))
+    (testing "invalid assoc"
+      (expect-exception (assoc d :hour 1) "no field :hour")
+      (expect-exception (assoc dt :bogus 1) "no field :bogus")
+      (expect-exception (assoc d :weekday :monday) "read-only")
+      (expect-exception (assoc d :yearday 5) "read-only")
+      (expect-exception (assoc d :day "x") "integer")
+      (expect-exception (assoc d :day 1.5) "integer")
+      (expect-exception (assoc d "day" 1) "keywords")
+      (expect-exception (assoc dt :zone 5) "zone")
+      (expect-exception (assoc dt :zone "Mars/Base") "unknown time zone")
+      (expect-exception (apply assoc [d :day]) "key/value")
+      (expect-exception (dissoc d :day) "cannot be removed")
+      (expect-exception (dissoc dt :zone) "cannot be removed"))
+    (testing "not a plain map"
+      (is (= false (map? d)))
+      (is (= {:year 2026 :month 12 :day 16} (into {} d)))
+      (is (= false (= d {:year 2026 :month 12 :day 16}))))))
+
+(deftest datetime-equality-hash-order
+  (testing "equality is by instant, not by zone"
+    (let [utc (dateTime/of 2026 12 16 12 0 0)
+          den (t/in-zone utc "America/Denver")
+          tok (t/in-zone utc "Asia/Tokyo")]
+      (is (= utc den))
+      (is (= den tok))
+      (is (= (hash utc) (hash den)))
+      (is (= (hash utc) (hash tok)))
+      (is (= 1 (count (set [utc den tok]))))
+      (is (= :x (get {utc :x} tok)))))
+  (testing "a date is never equal to a datetime"
+    (is (= false (= (date/of 2026 1 1) (dateTime/of 2026 1 1))))
+    (is (= 2 (count (set [(date/of 2026 1 1) (dateTime/of 2026 1 1)])))))
+  (testing "dates are equal by value and usable as map keys and set members"
+    (is (= (date/of 2026 1 1) (date/of 2026 1 1)))
+    (is (= (hash (date/of 2026 1 1)) (hash (date/of 2026 1 1))))
+    (is (= 1 (count (set [(date/of 2026 1 1) (date/from-string "2026-01-01")]))))
+    (is (= :a (get {(date/of 2026 1 1) :a} (date/of 2026 1 1)))))
+  (testing "a date never equals nil or other types"
+    (is (= false (= (date/of 2026 1 1) nil)))
+    (is (= false (= (date/of 2026 1 1) "2026-01-01")))
+    (is (= false (= (duration/of :hours 1) 3600000000000))))
+  (testing "ordering by instant"
+    (let [a (date/of 2025 3 1)
+          b (date/of 2026 3 1)]
+      (is (= -1 (compare a b)))
+      (is (= 1 (compare b a)))
+      (is (= 0 (compare a a)))
+      (is (< a b))
+      (is (> b a))
+      (is (<= a a))
+      (is (>= b a))
+      (is (= [a b] (sort [b a])))
+      (is (= a (first (sorted-set b a))))
+      (is (= [a b] (keys (sorted-map b 1 a 2)))))
+    (let [late (dateTime/of 2026 1 1 0 0 0)
+          early-in-tokyo (t/in-zone (dateTime/of 2025 12 31 23 0 0) "Asia/Tokyo")]
+      (is (< early-in-tokyo late))
+      (is (= [early-in-tokyo late] (sort [late early-in-tokyo]))))
+    (is (< (duration/of :minutes 1) (duration/of :hours 1)))
+    (is (= [(duration/of :seconds -1) (duration/of :seconds 1)]
+           (sort [(duration/of :seconds 1) (duration/of :seconds -1)]))))
+  (testing "mixed kinds do not compare"
+    (expect-exception (compare (date/of 2026 1 1) (dateTime/of 2026 1 1)) "mix")
+    (expect-exception (< (date/of 2026 1 1) 5) "comparison")
+    (expect-exception (< (duration/of :hours 1) 5) "comparison")))
+
+(deftest datetime-predicates-and-print
+  (testing "predicates and type-of"
+    (is (date? (date/of 2026 1 1)))
+    (is (= false (date? (dateTime/of 2026 1 1))))
+    (is (datetime? (dateTime/of 2026 1 1)))
+    (is (= false (datetime? (date/of 2026 1 1))))
+    (is (duration? (duration/of :hours 1)))
+    (is (= false (duration? 5)))
+    (is (= false (date? nil)))
+    (is (= :duration (type-of (duration/of))))
+    (is (= :datetime (type-of (dateTime/now))))
+    (is (= :date (type-of (date/today)))))
+  (testing "str and inspect forms are ISO"
+    (is (= "2026-12-16" (str (date/of 2026 12 16))))
+    (is (= "2026-12-16T21:40:17Z" (str (dateTime/of 2026 12 16 21 40 17))))
+    (is (= "2026-12-16T14:40:17-07:00" (str (t/in-zone (dateTime/of 2026 12 16 21 40 17) "America/Denver"))))
+    (is (= "2026-12-16T21:40:17+05:30" (str (assoc (dateTime/of 2026 12 16 21 40 17) :zone "+05:30"))))
+    (is (= "1h30m0s" (str (duration/of :hours 1 :minutes 30)))))
+  (testing "unparse formats a datetime in its own zone"
+    (let [layout (dateTime/formatter "yyyy-MM-dd HH:mm")
+          dt (dateTime/of 2026 12 16 21 40)]
+      (is (= "2026-12-16 21:40" (dateTime/unparse layout dt)))
+      (is (= "2026-12-17 06:40" (dateTime/unparse layout (t/in-zone dt "Asia/Tokyo"))))))
+  (testing "json"
+    (is (= "\"2026-03-08\"" (to-json (date/of 2026 3 8))))
+    (is (= "\"2026-03-08T01:02:03Z\"" (to-json (dateTime/of 2026 3 8 1 2 3))))
+    (is (= "\"1h0m0s\"" (to-json (duration/of :hours 1))))))
+
+(deftest datetime-zones
+  (testing "IANA names, UTC, and fixed offsets"
+    (is (= "Asia/Tokyo" (:zone (assoc (dateTime/of 2026 1 1) :zone "Asia/Tokyo"))))
+    (is (= "UTC" (:zone (assoc (dateTime/of 2026 1 1) :zone "UTC"))))
+    (is (= "UTC" (:zone (assoc (dateTime/of 2026 1 1) :zone "Z"))))
+    (is (= "+05:30" (:zone (assoc (dateTime/of 2026 1 1) :zone "+05:30"))))
+    (is (= "-03:00" (:zone (assoc (dateTime/of 2026 1 1) :zone "-0300"))))
+    (is (= (dateTime/of 2025 12 31 18 30) (assoc (dateTime/of 2026 1 1) :zone "+05:30"))))
+  (testing "DST: day arithmetic keeps wall clock, hour arithmetic keeps elapsed time"
+    (let [before (dateTime/of {:year 2026 :month 3 :day 7 :hour 12 :zone "America/Denver"})]
+      (is (= "2026-03-07T12:00:00-07:00" (str before)))
+      (is (= "2026-03-08T12:00:00-06:00" (str (t/plus before 1 :unit :days))))
+      (is (= "2026-03-08T13:00:00-06:00" (str (t/plus before 24 :unit :hours))))
+      (is (= "2026-03-08T13:00:00-06:00" (str (t/plus before (duration/of :hours 24)))))))
+  (testing "DST gap and overlap resolve like Go"
+    (is (contains? #{1 3} (:hour (dateTime/of {:year 2026 :month 3 :day 8 :hour 2 :minute 30 :zone "America/Denver"}))))
+    (is (= "-06:00" (subs (str (dateTime/of {:year 2026 :month 3 :day 8 :hour 12 :zone "America/Denver"})) 19)))
+    (is (= "-07:00" (subs (str (dateTime/of {:year 2026 :month 11 :day 1 :hour 12 :zone "America/Denver"})) 19))))
+  (testing "in-zone"
+    (is (= "Asia/Tokyo" (:zone (t/in-zone (dateTime/of 2026 1 1) "Asia/Tokyo"))))
+    (expect-exception (t/in-zone (date/of 2026 1 1) "UTC") "no zone")
+    (expect-exception (t/in-zone (dateTime/of 2026 1 1) "Mars/Base") "unknown time zone")
+    (expect-exception (t/in-zone (dateTime/of 2026 1 1) "") "empty")
+    (expect-exception (t/in-zone (dateTime/of 2026 1 1) "+25:00") "unknown time zone")
+    (expect-exception (t/in-zone (dateTime/of 2026 1 1) 5) "string"))
+  (testing "now and today"
+    (is (= "UTC" (:zone (dateTime/now))))
+    (is (= "Asia/Tokyo" (:zone (dateTime/now :zone "Asia/Tokyo"))))
+    (is (= "Asia/Tokyo" (:zone (dateTime/now & :zone "Asia/Tokyo"))))
+    (is (= "UTC" (:zone (t/now))))
+    (is (= :date (type-of (date/today :zone "Asia/Tokyo"))))
+    (expect-exception (dateTime/now :bogus 1) "unknown option")
+    (expect-exception (dateTime/now :zone) "even")
+    (expect-exception (dateTime/now :zone "Mars/Base") "unknown time zone")
+    (expect-exception (dateTime/now "zone" "UTC") "keywords")
+    (is (t/after? (dateTime/now) (dateTime/of 2020 1 1)))))
+
+(deftest datetime-epoch
+  (testing "seconds, millis, nanos"
+    (is (= 0 (dateTime/epoch (dateTime/of 1970 1 1))))
+    (is (= 1 (dateTime/epoch (dateTime/of 1970 1 1 0 0 1))))
+    (is (= 1500 (dateTime/epoch (dateTime/of 1970 1 1 0 0 1 500000000) :unit :millis)))
+    (is (= 1500000000 (dateTime/epoch (dateTime/of 1970 1 1 0 0 1 500000000) :unit :nanos)))
+    (is (= -86400 (dateTime/epoch (dateTime/of 1969 12 31))))
+    (is (= 86400 (dateTime/epoch (date/of 1970 1 2)))))
+  (testing "from-epoch"
+    (is (= (dateTime/of 1970 1 2) (dateTime/from-epoch 86400)))
+    (is (= (dateTime/of 1970 1 1 0 0 1 500000000) (dateTime/from-epoch 1500 :unit :millis)))
+    (is (= (dateTime/of 1970 1 1 0 0 0 7) (dateTime/from-epoch 7 :unit :nanos)))
+    (is (= (dateTime/of 1969 12 31) (dateTime/from-epoch -86400)))
+    (is (= "Asia/Tokyo" (:zone (dateTime/from-epoch 0 :zone "Asia/Tokyo"))))
+    (is (= 9 (:hour (dateTime/from-epoch 0 :zone "Asia/Tokyo"))))
+    (let [dt (dateTime/of 2026 12 16 21 40 17 123000000)]
+      (is (= dt (dateTime/from-epoch (dateTime/epoch dt :unit :millis) :unit :millis)))))
+  (testing "bad arguments"
+    (expect-exception (dateTime/from-epoch 1.5) "integer")
+    (expect-exception (dateTime/from-epoch "x") "integer")
+    (expect-exception (dateTime/from-epoch 1 :unit :days) ":unit")
+    (expect-exception (dateTime/epoch (dateTime/of 2026 1 1) :unit :hours) ":unit")
+    (expect-exception (dateTime/epoch 5) "date")
+    (expect-exception (apply dateTime/epoch []) "dateTime/epoch")
+    (expect-exception (apply dateTime/from-epoch []) "dateTime/from-epoch")))
+
+(deftest duration-values
+  (testing "construction and map view"
+    (let [d (duration/of :hours 1 :minutes 30)]
+      (is (= 5400 (:seconds d)))
+      (is (= 0 (:nanos d)))
+      (is (= [:seconds :nanos] (keys d)))
+      (is (= 2 (count d)))
+      (is (= 5400.0 (:total-seconds d)))
+      (is (= 90.0 (:total-minutes d)))
+      (is (= 1.5 (:total-hours d)))
+      (is (= 5400000 (:total-millis d)))
+      (is (= 5400000000000 (:total-nanos d)))
+      (is (= :none (get d :bogus :none))))
+    (is (= (duration/of :minutes 90) (duration/of :hours 1.5)))
+    (is (= (duration/of :millis 1000) (duration/of :seconds 1)))
+    (is (= (duration/of :minutes 60) (duration/of :hours 1)))
+    (is (= (duration/of :nanos 1500000000) (duration/of :seconds 1.5)))
+    (is (= 0 (:seconds (duration/of))))
+    (is (= (duration/of) (duration/of :hours 0)))
+    (is (= (duration/of :seconds 3) (duration/of :seconds 1 :seconds 3)))
+    (is (= (duration/of :minutes 61) (duration/of & :hours 1 :minutes 1))))
+  (testing "fractions and negatives keep one sign across the parts"
+    (let [d (duration/of :millis 1500)]
+      (is (= [1 500000000] [(:seconds d) (:nanos d)])))
+    (let [d (duration/of :millis -1500)]
+      (is (= [-1 -500000000] [(:seconds d) (:nanos d)]))
+      (is (= -1500 (:total-millis d))))
+    (is (= (duration/of :minutes -30) (duration/of :hours -0.5))))
+  (testing "assoc and conj rebuild from seconds and nanos"
+    (let [d (duration/of :seconds 10)]
+      (is (= (duration/of :seconds 5) (assoc d :seconds 5)))
+      (is (= (duration/of :millis 10500) (assoc d :nanos 500000000)))
+      (is (= (duration/of :seconds 7 :nanos 1) (assoc d :seconds 7 :nanos 1)))
+      (is (= (duration/of :seconds 1) (conj d {:seconds 1})))
+      (is (= (duration/of :seconds 2) (conj d [:seconds 2])))
+      (is (= (duration/of :seconds 12) (update d :seconds + 2)))
+      (is (= 10 (:seconds d)))
+      (expect-exception (assoc d :total-nanos 1) "read-only")
+      (expect-exception (assoc d :hours 1) "no field")
+      (expect-exception (assoc d :seconds 1.5) "integer")
+      (expect-exception (assoc d "seconds" 1) "keywords")
+      (expect-exception (assoc d :seconds 9223372036854775807) "out of range")
+      (expect-exception (dissoc d :seconds) "cannot be removed")
+      (expect-exception (conj d [:seconds]) "pair")))
+  (testing "parse"
+    (is (= (duration/of :hours 1 :minutes 30) (duration/parse "1h30m")))
+    (is (= (duration/of :millis 1500) (duration/parse "1.5s")))
+    (is (= (duration/of :seconds -2) (duration/parse "-2s")))
+    (is (= (duration/of) (duration/parse "0")))
+    (expect-exception (duration/parse "soon") "cannot parse")
+    (expect-exception (duration/parse "") "cannot parse")
+    (expect-exception (duration/parse 5) "string"))
+  (testing "bad options"
+    (expect-exception (duration/of :days 1) "unknown option")
+    (expect-exception (duration/of :hours "1") "number")
+    (expect-exception (duration/of :hours) "even")
+    (expect-exception (duration/of "hours" 1) "keywords")
+    (expect-exception (duration/of :hours 9999999999) "out of range")
+    (expect-exception (duration/of :hours -9999999999) "out of range")
+    (expect-exception (duration/of :hours 9.9e99) "out of range")))
+
+(deftest datetime-plus-minus
+  (testing "durations on datetimes"
+    (let [dt (dateTime/of 2026 12 16 21 40)]
+      (is (= (dateTime/of 2026 12 16 23 10) (t/plus dt (duration/of :hours 1 :minutes 30))))
+      (is (= (dateTime/of 2026 12 16 20 10) (t/minus dt (duration/of :hours 1 :minutes 30))))
+      (is (= dt (t/plus dt (duration/of))))
+      (is (= (dateTime/of 2026 12 16 21 39) (t/plus dt (duration/of :minutes -1))))))
+  (testing "units on datetimes"
+    (let [dt (dateTime/of 2026 12 16 21 40)]
+      (is (= (dateTime/of 2026 12 16 21 45) (t/plus dt 5 :unit :minutes)))
+      (is (= (dateTime/of 2026 12 16 21 40 3) (t/plus dt 3 :unit :seconds)))
+      (is (= (dateTime/of 2026 12 16 21 40 0 2000000) (t/plus dt 2 :unit :millis)))
+      (is (= (dateTime/of 2026 12 16 21 40 0 9) (t/plus dt 9 :unit :nanos)))
+      (is (= (dateTime/of 2026 12 17 1 40) (t/plus dt 4 :unit :hours)))
+      (is (= (dateTime/of 2026 12 23 21 40) (t/plus dt 1 :unit :weeks)))
+      (is (= (dateTime/of 2026 12 19 21 40) (t/plus dt 3 :unit :days)))
+      (is (= (dateTime/of 2027 3 16 21 40) (t/plus dt 3 :unit :months)))
+      (is (= (dateTime/of 2027 12 16 21 40) (t/plus dt 1 :unit :years)))
+      (is (= (dateTime/of 2026 12 16 21 40) (t/plus dt 0 :unit :days)))
+      (is (= (dateTime/of 2026 12 14 21 40) (t/plus dt -2 :unit :days)))
+      (is (= (dateTime/of 2026 12 14 21 40) (t/minus dt 2 :unit :days)))
+      (is (= (dateTime/of 2026 12 18 21 40) (t/minus dt -2 :unit :days)))))
+  (testing "calendar edge cases"
+    (is (= (date/of 2025 3 1) (t/plus (date/of 2024 2 29) 1 :unit :years)))
+    (is (= (date/of 2024 3 2) (t/plus (date/of 2024 1 31) 1 :unit :months)))
+    (is (= (date/of 2025 1 1) (t/plus (date/of 2024 12 31) 1 :unit :days)))
+    (is (= (date/of 2024 2 29) (t/plus (date/of 2024 2 28) 1 :unit :days)))
+    (is (= (date/of 2023 12 31) (t/minus (date/of 2024 1 1) 1 :unit :days))))
+  (testing "dates"
+    (let [d (date/of 2026 12 16)]
+      (is (= (date/of 2026 12 17) (t/plus d 1 :unit :days)))
+      (is (= (date/of 2026 12 17) (t/plus d (duration/of :hours 24))))
+      (is (= (date/of 2026 12 19) (t/plus d (duration/of :hours 72))))
+      (is (= :date (type-of (t/plus d 1 :unit :weeks))))
+      (expect-exception (t/plus d (duration/of :hours 1)) "whole days")
+      (expect-exception (t/plus d 5 :unit :hours) "no :hours")
+      (expect-exception (t/minus d 5 :unit :seconds) "no :seconds")))
+  (testing "default unit is years, matching t/years"
+    (is (= (date/of 2025 3 8) (t/minus (date/of 2026 3 8) 1)))
+    (is (= (date/of 2027 3 8) (t/plus (date/of 2026 3 8) 1)))
+    (is (= (date/of 2025 3 8) (t/minus (date/of 2026 3 8) (t/years 1))))
+    (is (t/after? (t/now) (t/minus (t/now) (t/years 1)))))
+  (testing "zones are preserved"
+    (let [dt (dateTime/of {:year 2026 :month 1 :day 1 :zone "Asia/Tokyo"})]
+      (is (= "Asia/Tokyo" (:zone (t/plus dt 1 :unit :days))))
+      (is (= "Asia/Tokyo" (:zone (t/minus dt (duration/of :hours 1)))))))
+  (testing "errors"
+    (expect-exception (t/plus 5 1) "date or datetime")
+    (expect-exception (t/plus (date/of 2026 1 1) "x") "duration or an integer")
+    (expect-exception (t/plus (date/of 2026 1 1) 1.5) "duration or an integer")
+    (expect-exception (t/plus (date/of 2026 1 1) 1 :unit :fortnights) "unknown :unit")
+    (expect-exception (t/plus (date/of 2026 1 1) 1 :unit "days") "unknown :unit")
+    (expect-exception (t/plus (date/of 2026 1 1) 1 :bogus 1) "unknown option")
+    (expect-exception (t/plus (date/of 2026 1 1) (duration/of :hours 24) :unit :days) "not allowed")
+    (expect-exception (t/plus (dateTime/of 2026 1 1) 9223372036854775 :unit :hours) "out of range")
+    (expect-exception (apply t/plus [(date/of 2026 1 1)]) "t/plus")
+    (expect-exception (apply t/minus [(date/of 2026 1 1)]) "t/minus")))
+
+(deftest datetime-between
+  (testing "durations"
+    (is (= (duration/of :hours 36)
+           (t/between (dateTime/of 2026 1 1) (dateTime/of 2026 1 2 12 0 0))))
+    (is (= (duration/of :hours -36)
+           (t/between (dateTime/of 2026 1 2 12 0 0) (dateTime/of 2026 1 1))))
+    (is (= (duration/of) (t/between (date/of 2026 1 1) (date/of 2026 1 1))))
+    (is (= (duration/of :hours 24) (t/between (date/of 2026 1 1) (date/of 2026 1 2))))
+    (is (= (duration/of :hours 24)
+           (t/between (date/of 2026 1 1) (dateTime/of 2026 1 2))))
+    (is (= (duration/of) (t/between (dateTime/of 2026 1 1 12) (t/in-zone (dateTime/of 2026 1 1 12) "Asia/Tokyo")))))
+  (testing "exact units truncate toward zero"
+    (let [a (dateTime/of 2026 1 1)
+          b (dateTime/of 2026 1 3 5 30 15)]
+      (is (= 2 (t/between a b :unit :days)))
+      (is (= -2 (t/between b a :unit :days)))
+      (is (= 0 (t/between a b :unit :weeks)))
+      (is (= 53 (t/between a b :unit :hours)))
+      (is (= 3210 (t/between a (dateTime/of 2026 1 1 53 30 0) :unit :minutes)))
+      (is (= 192615 (t/between a b :unit :seconds)))
+      (is (= 192615000 (t/between a b :unit :millis)))
+      (is (= 192615000000000 (t/between a b :unit :nanos)))
+      (is (= 1 (t/between a (dateTime/of 2026 1 8) :unit :weeks)))))
+  (testing "calendar months and years"
+    (is (= 11 (t/between (date/of 2026 1 1) (date/of 2026 12 31) :unit :months)))
+    (is (= 12 (t/between (date/of 2026 1 1) (date/of 2027 1 1) :unit :months)))
+    (is (= 1 (t/between (date/of 2026 1 1) (date/of 2027 1 1) :unit :years)))
+    (is (= 0 (t/between (date/of 2026 1 1) (date/of 2026 12 31) :unit :years)))
+    (is (= 0 (t/between (date/of 2026 1 31) (date/of 2026 2 28) :unit :months)))
+    (is (= 0 (t/between (date/of 2020 2 29) (date/of 2021 2 28) :unit :years)))
+    (is (= 1 (t/between (date/of 2020 2 29) (date/of 2021 3 1) :unit :years)))
+    (is (= -1 (t/between (date/of 2027 1 1) (date/of 2026 1 1) :unit :years)))
+    (is (= -11 (t/between (date/of 2026 12 31) (date/of 2026 1 1) :unit :months)))
+    (is (= 0 (t/between (date/of 2026 5 5) (date/of 2026 5 5) :unit :months)))
+    (is (= 25 (t/between (date/of 1999 12 15) (date/of 2002 1 15) :unit :months)))
+    (is (= 2 (t/between (date/of 1999 12 15) (date/of 2002 1 14) :unit :years)))
+    (is (= 24 (t/between (date/of 1999 12 15) (date/of 2002 1 14) :unit :months))))
+  (testing "round trip with plus"
+    (let [a (dateTime/of 2026 12 16 21 40 17)]
+      (is (= (dateTime/of 2030 1 1) (t/plus a (t/between a (dateTime/of 2030 1 1)))))))
+  (testing "before? and after?"
+    (is (t/before? (date/of 2026 1 1) (date/of 2026 1 2)))
+    (is (= false (t/before? (date/of 2026 1 2) (date/of 2026 1 1))))
+    (is (= false (t/before? (date/of 2026 1 1) (date/of 2026 1 1))))
+    (is (t/after? (date/of 2026 1 2) (date/of 2026 1 1)))
+    (is (= false (t/after? (date/of 2026 1 1) (date/of 2026 1 1))))
+    (is (t/before? (dateTime/of 2026 1 1 0 0 0 1) (dateTime/of 2026 1 1 0 0 0 2)))
+    (expect-exception (t/before? 1 (date/of 2026 1 1)) "date or datetime")
+    (expect-exception (t/after? (date/of 2026 1 1) nil) "date or datetime"))
+  (testing "errors"
+    (expect-exception (t/between 1 (date/of 2026 1 1)) "date or datetime")
+    (expect-exception (t/between (date/of 2026 1 1) "x") "date or datetime")
+    (expect-exception (t/between (date/of 2026 1 1) (date/of 2026 1 2) :unit :eons) "unknown :unit")
+    (expect-exception (t/between (date/of 2026 1 1) (date/of 2026 1 2) :bogus 1) "unknown option")
+    (expect-exception (apply t/between [(date/of 2026 1 1)]) "t/between")))

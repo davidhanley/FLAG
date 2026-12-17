@@ -3385,7 +3385,7 @@
               (recur (rest remaining)
                      (:ctx part)
                      (concat-stmts stmts (:stmts part))
-                     (conj irs (wrap-value-arg-ir part false "assoc arguments must evaluate to Value"))))))))
+                     (conj irs (wrap-value-arg-ir part true "assoc arguments must evaluate to Value"))))))))
 
     (= mode :conj)
     (if (or (nil? node) (empty? node) (empty? (rest node)))

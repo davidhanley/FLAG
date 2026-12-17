@@ -319,6 +319,15 @@
   (or (= (type-of x) :map)
       (= (type-of x) :record)))
 
+(defn date? [x]
+  (= (type-of x) :date))
+
+(defn datetime? [x]
+  (= (type-of x) :datetime))
+
+(defn duration? [x]
+  (= (type-of x) :duration))
+
 (defn vector? [x]
   (= (type-of x) :vector))
 

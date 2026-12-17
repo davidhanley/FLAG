@@ -314,7 +314,10 @@ func compareOrdered(lhs, rhs Value) int {
 			return strings.Compare(ka.obj.Name, kb.obj.Name)
 		}
 	}
-	panic("comparison expects numeric, string, keyword, or symbol Value arguments")
+	if c, ok := compareTemporal(lhs, rhs); ok {
+		return c
+	}
+	panic("comparison expects numeric, string, keyword, symbol, date, or duration Value arguments")
 }
 
 func IsTruthy(v Value) bool {
@@ -394,7 +397,7 @@ func anyToString(arg any) string {
 	case nil:
 		return ""
 	case time.Time:
-		return dateString(NewDate(value))
+		return NewDateTime(value).String()
 	default:
 		return fmt.Sprint(value)
 	}

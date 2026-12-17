@@ -1727,8 +1727,8 @@ func TestFLAGCompileFormAssocConj(t *testing.T) {
 		StringExpr{Value: "k"},
 		IntExpr{Value: 1},
 	}}, ctx, map[string]exprKind{"m": exprKindValue})
-	if err == nil {
-		t.Fatal("expected assoc string error")
+	if err != nil {
+		t.Fatalf("assoc with string key should compile: %v", err)
 	}
 	_, err = flagCompileForm(ListExpr{Elements: []Expr{
 		SymbolExpr{Name: "assoc"},

@@ -21,6 +21,7 @@ binaries—not a JVM image with an always-on evaluator.
 | Sorted maps and sets (`sorted-map`, `sorted-set`) | [sorted.md](sorted.md) |
 | Insertion-ordered maps and sets (`ordered-map`, `ordered-set`) | [ordered.md](ordered.md) |
 | Function caching (`memoize`, `:max-size`, `:ttl`) | [memoize.md](memoize.md) |
+| Dates, times, durations (`date/of`, `dateTime/of`, `t/plus`, `duration/of`) | [datetime.md](datetime.md) |
 | Persistent vectors (`\| \|`) | [vectors.md](vectors.md) |
 | Sequence extras (`take-while`, `cycle`, `reduced`, `peek`/`pop`, …) | [seq.md](seq.md) |
 | Printing (`print`) | [print.md](print.md) |

@@ -15,7 +15,7 @@ func TestDateTimePackageFunctionsAreRegistered(t *testing.T) {
 
 	now := Call(GoFunction("datetime/now"))
 	if !isType[*dateImpl](now) {
-		t.Fatalf("expected datetime/now to return date, got %#v", now)
+		t.Fatalf("expected datetime/now to return a datetime, got %#v", now)
 	}
 }
 

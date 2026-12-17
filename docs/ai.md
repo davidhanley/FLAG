@@ -19,7 +19,7 @@ FLAG = Clojure-like Lisp → Go. Write Clojure **except** below. Source of truth
 - `rest`/`drop` of vector stay vector views (Clojure: seq).
 - `:strs` destructure looks up **symbol** keys, not strings.
 - `and`/`or`/`not=` macros (`not=` **2 args only**). `inc`/`dec` **fns** (ok in `map`/`swap!`).
-- Host ns (no import): `str/` `io/` `vector/` `json/` `math/` `regex/` `date/` `dateTime/` `t/` `character/` `long/`. Libs `burp.lib` `csv.lib` need `:imports`.
+- Host ns (no import): `str/` `io/` `vector/` `json/` `math/` `regex/` `date/` `dateTime/` `t/` `duration/` `character/` `long/`. Libs `burp.lib` `csv.lib` need `:imports`.
 - `print` no newline, returns `nil`; no `pr`. Nested strings may Go-quote.
 - Errors: `throw`/`ex-info`; `try`/`catch`/`finally`. Catch: `ExceptionInfo` | `Exception`|`Throwable`|`:default`. No Java. Uncaught: FLAG file/fn/line only.
 - Recur: tail of `loop`/`fn`/`defn`/`#()` including nested `if`/`let`/`do` last; **not** across `try`; not in call args.
@@ -69,6 +69,7 @@ Coll: `list array hash-map set vec conj into get assoc dissoc update get-in asso
 
 Preds: `nil? some? true? false? boolean string? symbol? keyword? map? vector? set? sequential? coll?`.
 
+Dates (docs/datetime.md): `date/of dateTime/of dateTime/parse t/plus t/minus t/between t/in-zone duration/of date? datetime? duration?`.
 Fn: `identity constantly partial memoize juxt comp complement fnil every-pred some-fn`.
 
 Str: `str subs name symbol keyword format print println` + `str/{trim,triml,trimr,trim-newline,replace,replace-first,escape,split,split-lines,join,blank?,includes?,index-of,last-index-of,starts-with?,ends-with?,upper-case,lower-case,capitalize,reverse}`. Regex: `re-pattern re-matches` (`regex/compile`).

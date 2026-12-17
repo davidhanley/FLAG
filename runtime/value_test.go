@@ -565,7 +565,7 @@ func TestDateValues(t *testing.T) {
 	if !isType[*dateImpl](got) {
 		t.Fatalf("expected date tag, got %v", TypeOf(got))
 	}
-	if got.String() != "{:year 2026 :month 3 :day 8}" {
+	if got.String() != "2026-03-08" {
 		t.Fatalf("unexpected date string: %q", got.String())
 	}
 	if year := Get(got, NewKeyword("year")); year.Long() != 2026 {
