@@ -3061,3 +3061,24 @@
     (expect-exception (t/between (date/of 2026 1 1) (date/of 2026 1 2) :unit :eons) "unknown :unit")
     (expect-exception (t/between (date/of 2026 1 1) (date/of 2026 1 2) :bogus 1) "unknown option")
     (expect-exception (apply t/between [(date/of 2026 1 1)]) "t/between")))
+
+(deftest assoc-general-keys
+  (testing "any value with equality and hash can be a key"
+    (let [m (assoc {} "k" 1 5 2 [1 2] 3 (date/of 2026 1 1) 4 nil 5 1.5 6 'sym 8 \c 9 #{1} 10 {:x 1} 11 true 12)]
+      (is (= 11 (count m)))
+      (is (= 1 (get m "k")))
+      (is (= 2 (get m 5)))
+      (is (= 3 (get m [1 2])))
+      (is (= 4 (get m (date/of 2026 1 1))))
+      (is (= 5 (get m nil)))
+      (is (= 6 (get m 1.5)))
+      (is (= 8 (get m 'sym)))
+      (is (= 9 (get m \c)))
+      (is (= 10 (get m #{1})))
+      (is (= 11 (get m {:x 1})))
+      (is (= 12 (get m true)))
+      (is (= nil (get m "missing")))))
+  (testing "string literal values and keys, replace, sorted-map"
+    (is (= {"a" "x"} (assoc {} "a" "x")))
+    (is (= {"a" 2} (assoc {"a" 1} "a" 2)))
+    (is (= 2 (get (assoc (sorted-map) "b" 1 "a" 2) "a")))))
