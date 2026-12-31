@@ -34,7 +34,18 @@ func NewMap(entries ...Value) Value {
 	return newArrayMap(kvs)
 }
 
+// compactMapScanMax is the largest entry slice still scanned linearly.
+// Past that, an O(n²) Eq walk (group-by of many unique names) dominates.
+const compactMapScanMax = arrayMapSlots * 2
+
 func compactMapKVs(entries []Value) []Value {
+	if len(entries) <= compactMapScanMax {
+		return compactMapKVsScan(entries)
+	}
+	return compactMapKVsHashed(entries)
+}
+
+func compactMapKVsScan(entries []Value) []Value {
 	out := make([]Value, 0, len(entries))
 	for i := 0; i < len(entries); i += 2 {
 		k, val := entries[i], entries[i+1]
@@ -50,6 +61,38 @@ func compactMapKVs(entries []Value) []Value {
 			continue
 		}
 		out = append(out, k, val)
+	}
+	return out
+}
+
+func compactMapKVsHashed(entries []Value) []Value {
+	type pair struct {
+		key Value
+		val Value
+	}
+	pairs := make([]pair, 0, len(entries)/2)
+	byHash := make(map[uint64][]int, len(entries)/4)
+	for i := 0; i < len(entries); i += 2 {
+		k, val := entries[i], entries[i+1]
+		h := Hash(k)
+		found := -1
+		for _, gi := range byHash[h] {
+			if valueSlotEq(pairs[gi].key, k) || Eq(pairs[gi].key, k) {
+				found = gi
+				break
+			}
+		}
+		if found >= 0 {
+			pairs[found].val = val
+			continue
+		}
+		byHash[h] = append(byHash[h], len(pairs))
+		pairs = append(pairs, pair{key: k, val: val})
+	}
+	out := make([]Value, len(pairs)*2)
+	for i, p := range pairs {
+		out[i*2] = p.key
+		out[i*2+1] = p.val
 	}
 	return out
 }
@@ -509,6 +552,12 @@ func Get(coll Value, key Value, notFound ...Value) Value {
 }
 
 func fastGet(coll, key, missing Value) Value {
+	if kvs, ok := litPairs(coll); ok {
+		if value, found := arrayMapLookup(kvs, key); found {
+			return value
+		}
+		return missing
+	}
 	if m, ok := coll.impl.(*arrayMapImpl); ok {
 		if value, found := arrayMapLookup(m.pairs(), key); found {
 			return value
@@ -520,6 +569,9 @@ func fastGet(coll, key, missing Value) Value {
 			return value
 		}
 		return missing
+	}
+	if m, ok := coll.impl.(*stringMapImpl); ok {
+		return stringMapGet(m, key, missing)
 	}
 	return coll.impl.get(coll, key, missing)
 }
@@ -537,11 +589,17 @@ func MapDissoc(coll Value, keys ...Value) Value {
 }
 
 func (v Value) MapLen() int {
+	if kvs, ok := litPairs(v); ok {
+		return len(kvs) / 2
+	}
 	if isType[*arrayMapImpl](v) {
 		return asImpl[*arrayMapImpl](v, "MapLen").n / 2
 	}
 	if isType[*mapImpl](v) {
 		return v.mapPointer().items.Len()
+	}
+	if m, ok := v.impl.(*stringMapImpl); ok {
+		return len(m.data.items)
 	}
 	if sm, ok := v.impl.(*sortedMapImpl); ok {
 		return sortedN(sm.root)
@@ -555,7 +613,18 @@ func (v Value) MapLen() int {
 	panic("MapLen called on non-map Value")
 }
 
+func pairsToEntries(kvs []Value) []MapEntry {
+	entries := make([]MapEntry, len(kvs)/2)
+	for i := 0; i < len(kvs); i += 2 {
+		entries[i/2] = MapEntry{Key: kvs[i], Value: kvs[i+1]}
+	}
+	return entries
+}
+
 func unsortedMapEntries(v Value) []MapEntry {
+	if kvs, ok := litPairs(v); ok {
+		return pairsToEntries(kvs)
+	}
 	if am, ok := v.impl.(*arrayMapImpl); ok {
 		entries := make([]MapEntry, 0, am.n/2)
 		for i := 0; i < am.n; i += 2 {
@@ -568,6 +637,13 @@ func unsortedMapEntries(v Value) []MapEntry {
 	}
 	if om, ok := v.impl.(*orderedMapImpl); ok {
 		return om.links.entries()
+	}
+	if m, ok := v.impl.(*stringMapImpl); ok {
+		entries := make([]MapEntry, 0, len(m.data.items))
+		for _, entry := range m.data.items {
+			entries = append(entries, MapEntry{Key: entry.key, Value: entry.val})
+		}
+		return entries
 	}
 	entries := make([]MapEntry, 0, v.MapLen())
 	v.mapPointer().items.Range(func(key, value Value) bool {
@@ -584,10 +660,29 @@ func (v Value) MapEntries() []MapEntry {
 	if isType[*sortedMapImpl](v) || isType[*orderedMapImpl](v) {
 		return unsortedMapEntries(v)
 	}
+	if m, ok := v.impl.(*stringMapImpl); ok {
+		return stringMapSortedEntries(m)
+	}
 	entries := unsortedMapEntries(v)
 	sort.Slice(entries, func(i, j int) bool {
 		return valueLess(entries[i].Key, entries[j].Key)
 	})
+	return entries
+}
+
+// stringMapSortedEntries sorts raw Go strings. valueLess would quote each
+// key on every comparison, which dominated group-by consumption.
+func stringMapSortedEntries(m *stringMapImpl) []MapEntry {
+	keys := make([]string, 0, len(m.data.items))
+	for k := range m.data.items {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	entries := make([]MapEntry, len(keys))
+	for i, k := range keys {
+		entry := m.data.items[k]
+		entries[i] = MapEntry{Key: entry.key, Value: entry.val}
+	}
 	return entries
 }
 
@@ -627,6 +722,113 @@ func (v Value) SetValues() []Value {
 
 func newMapValue(items hamt.Map[Value, Value]) Value {
 	return Value{impl: &mapImpl{data: &mapData{items: items}}}
+}
+
+// stringMapImpl is a hash map whose keys are all strings. group-by of many
+// unique names builds this instead of a Value HAMT. Mutation converts to HAMT.
+type stringMapEntry struct {
+	key Value
+	val Value
+}
+
+type stringMapData struct {
+	items map[string]stringMapEntry
+}
+
+type stringMapImpl struct {
+	defaultImpl
+	data *stringMapData
+}
+
+func newStringMap(items map[string]stringMapEntry) Value {
+	return Value{impl: &stringMapImpl{data: &stringMapData{items: items}}}
+}
+
+func stringMapGet(m *stringMapImpl, key, missing Value) Value {
+	s, ok := key.impl.(*stringImpl)
+	if !ok {
+		return missing
+	}
+	entry, found := m.data.items[s.value]
+	if !found {
+		return missing
+	}
+	return entry.val
+}
+
+func stringMapToHAMT(v Value) Value {
+	data := asImpl[*stringMapImpl](v, "string map").data
+	tr := hamt.NewMap[Value, Value](Hash, valuesHamtEq).Transient()
+	for _, entry := range data.items {
+		tr.Assoc(entry.key, entry.val)
+	}
+	return newMapValue(tr.Persistent())
+}
+
+func (stringMapImpl) hashImpl(v Value) uint64 { return mapsHash(v) }
+func (stringMapImpl) eq(v Value, other Value) bool {
+	return mapsEq(v, other)
+}
+func (stringMapImpl) typ(Value) Value { return typeMap }
+func (stringMapImpl) String(v Value) string {
+	return mapString(v)
+}
+func (stringMapImpl) assoc(v Value, entries ...Value) Value {
+	return hashMapAssoc(stringMapToHAMT(v), entries...)
+}
+func (stringMapImpl) dissoc(v Value, keys ...Value) Value {
+	hamtMap := stringMapToHAMT(v)
+	return hamtMap.impl.dissoc(hamtMap, keys...)
+}
+func (stringMapImpl) get(v Value, key Value, missing Value) Value {
+	return stringMapGet(asImpl[*stringMapImpl](v, "string map"), key, missing)
+}
+func (stringMapImpl) contains(v Value, key Value) bool {
+	return stringMapHas(v, key)
+}
+func (stringMapImpl) find(v Value, key Value) Value {
+	m := asImpl[*stringMapImpl](v, "string map")
+	s, ok := key.impl.(*stringImpl)
+	if !ok {
+		return findEntry(key, Value{}, false)
+	}
+	entry, found := m.data.items[s.value]
+	return findEntry(key, entry.val, found)
+}
+func (stringMapImpl) keys(v Value) Value { return mapEntryKeys(v.MapEntries()) }
+func (stringMapImpl) vals(v Value) Value { return mapEntryVals(v.MapEntries()) }
+func (stringMapImpl) seqCursor(v Value) seqCursor {
+	return mapEntriesSeqCursor(v.MapEntries())
+}
+func (stringMapImpl) toNative(v Value) any { return nativeMap(v.MapEntries()) }
+func (stringMapImpl) toJSON(v Value) (any, error) {
+	return mapToJSONValue(v)
+}
+func (stringMapImpl) exMessage(v Value) Value {
+	if msg, ok := mapLookup(v, exMessageKey); ok {
+		return msg
+	}
+	return NilValue
+}
+func (stringMapImpl) count(v Value) int      { return v.MapLen() }
+func (stringMapImpl) isEmpty(v Value) bool   { return v.MapLen() == 0 }
+func (stringMapImpl) notEmpty(v Value) Value { return notEmptyIf(v, v.MapLen() == 0) }
+func (stringMapImpl) apply(v Value, args ...Value) Value {
+	return lookupApply(v, args, "map")
+}
+func (stringMapImpl) conj(v Value, entries ...Value) Value {
+	hamtMap := stringMapToHAMT(v)
+	return hamtMap.impl.conj(hamtMap, entries...)
+}
+
+func stringMapHas(v, key Value) bool {
+	m := asImpl[*stringMapImpl](v, "string map")
+	s, ok := key.impl.(*stringImpl)
+	if !ok {
+		return false
+	}
+	_, found := m.data.items[s.value]
+	return found
 }
 
 func newSetValue(items hamt.Set[Value]) Value {

@@ -412,7 +412,7 @@
          (ir/render-ir (lower/quoted-ast-to-ir
                          {:kind :set
                           :elements [{:kind :keyword :name "a"}]}))))
-  (is (= "flagrt.NewMap(flagrt.NewKeyword(\"a\"), flagrt.NewLong(1))"
+  (is (= "flagrt.NewMapLit1(flagrt.NewKeyword(\"a\"), flagrt.NewLong(1))"
          (ir/render-ir (lower/quoted-ast-to-ir
                          {:kind :map
                           :entries [{:kind :keyword :name "a"}
@@ -688,7 +688,7 @@
                                      {:kind :int :value 1}
                                      {:kind :int :value 2}]}]}
               {})]
-    (is (= "flagrt.NewMap(flagrt.NewKeyword(\"a\"), flagrt.NewBool(flagrt.Lt(flagrt.NewLong(1), flagrt.NewLong(2))))"
+    (is (= "flagrt.NewMapLit1(flagrt.NewKeyword(\"a\"), flagrt.NewBool(flagrt.Lt(flagrt.NewLong(1), flagrt.NewLong(2))))"
            (ir/render-ir (:expr out))))))
 
 (deftest lower-nil-empty-count-throw-loop
@@ -753,7 +753,7 @@
          (ir/render-ir (lower/str-to-ir []))))
   (is (= "flagrt.Str(\"a\", x)"
          (ir/render-ir (lower/str-to-ir [(ir/ir-string "a") (ir/ir-ident "x")]))))
-  (is (= "flagrt.NewMap(flagrt.NewKeyword(\"message\"), flagrt.NewString(\"boom\"), flagrt.NewKeyword(\"data\"), m)"
+  (is (= "flagrt.NewMapLit2(flagrt.NewKeyword(\"message\"), flagrt.NewString(\"boom\"), flagrt.NewKeyword(\"data\"), m)"
          (ir/render-ir (lower/ex-info-to-ir (ir/ir-string "boom") (ir/ir-ident "m") nil))))
   (is (= "flagrt.Assoc(m, k, v)"
          (ir/render-ir (lower/assoc-to-ir [(ir/ir-ident "m") (ir/ir-ident "k") (ir/ir-ident "v")]))))
@@ -774,7 +774,7 @@
                           {:kind :string :value "boom"}
                           {:kind :map :entries []}]}
               {})]
-    (is (= "flagrt.NewMap(flagrt.NewKeyword(\"message\"), flagrt.NewString(\"boom\"), flagrt.NewKeyword(\"data\"), flagrt.NewMap())"
+    (is (= "flagrt.NewMapLit2(flagrt.NewKeyword(\"message\"), flagrt.NewString(\"boom\"), flagrt.NewKeyword(\"data\"), flagrt.NewMapLit0())"
            (ir/render-ir (:expr out)))))
   (let [out (lower/compile-form-to-ir
               {:kind :list
@@ -886,7 +886,7 @@
                           {:kind :keyword :name "k"}
                           {:kind :int :value 1}]}
               {})]
-    (is (= "flagrt.NewMap(flagrt.NewKeyword(\"k\"), flagrt.NewLong(1))"
+    (is (= "flagrt.NewMapLit1(flagrt.NewKeyword(\"k\"), flagrt.NewLong(1))"
            (ir/render-ir (:expr out)))))
   (let [out (lower/compile-form-to-ir
               {:kind :list
@@ -1190,7 +1190,7 @@
                           (ir/ir-call (ir/ir-selector "flagrt" "NewLong") [(ir/ir-int 2)])
                           (ir/ir-call (ir/ir-selector "flagrt" "NewLong") [(ir/ir-int 3)])]))))
   (is (= "x" (ir/render-ir (:ir (lower/symbol-to-ir "x" "x" {:locals {"x" :value}})))))
-  (is (= "flagrt.NewFunction(flagrt.FnFirst)"
+  (is (= "flagrt.BuiltinFunction(\"first\")"
          (ir/render-ir (:ir (lower/symbol-to-ir "first" "first" {})))))
   (is (= "prologue.Identity"
          (ir/render-ir (:ir (lower/symbol-to-ir "identity" "identity"
@@ -1789,7 +1789,7 @@
                                      {:kind :int :value 1}
                                      {:kind :int :value 2}]}]}
               {})]
-    (is (= "flagrt.NewMap(flagrt.NewKeyword(\"a\"), flagrt.NewBool(flagrt.Lt(flagrt.NewLong(1), flagrt.NewLong(2))))"
+    (is (= "flagrt.NewMapLit1(flagrt.NewKeyword(\"a\"), flagrt.NewBool(flagrt.Lt(flagrt.NewLong(1), flagrt.NewLong(2))))"
            (ir/render-ir (:expr out))))))
 
 (deftest lower-render-ir-and-function-def

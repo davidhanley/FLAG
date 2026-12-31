@@ -295,6 +295,8 @@ func initGitRepo(t *testing.T, dir string) {
 	runGit(t, dir, "config", "user.name", "muse")
 	runGit(t, dir, "add", ".")
 	runGit(t, dir, "commit", "-qm", "lib")
+	// CI runners default to master; versioned fetches check out main.
+	runGit(t, dir, "branch", "-M", "main")
 }
 
 func runGit(t *testing.T, dir string, args ...string) {

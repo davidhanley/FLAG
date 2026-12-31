@@ -153,13 +153,13 @@ func compiler__map__gtParseToken_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__emit_token_bang_arity_4(out flagrt.Value, token flagrt.Value, line flagrt.Value, offset flagrt.Value) flagrt.Value {
 	for {
-		var if_result_171 flagrt.Value
+		var if_result_241 flagrt.Value
 		if flagrt.IsEmpty(token) {
-			if_result_171 = flagrt.NilValue
+			if_result_241 = flagrt.NilValue
 		} else {
-			if_result_171 = async__channel_send.Fn(out, compiler____gtSourceToken_arity_3(token, line, offset))
+			if_result_241 = async__channel_send.Fn(out, compiler____gtSourceToken_arity_3(token, line, offset))
 		}
-		return if_result_171
+		return if_result_241
 	}
 }
 func compiler__emit_token_bang_variadic(args ...flagrt.Value) flagrt.Value {
@@ -183,29 +183,29 @@ func compiler__make_state_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__starts_triple_quote_q_arity_1(chars flagrt.Value) flagrt.Value {
 	for {
-		var let_result_175 bool
+		var let_result_245 bool
 		{
 			var and_tmp = flagrt.Eq(flagrt.NewString("\""), flagrt.First(chars))
-			var if_result_174 bool
+			var if_result_244 bool
 			if and_tmp {
-				var let_result_173 bool
+				var let_result_243 bool
 				{
 					var and_tmp = flagrt.Eq(flagrt.NewString("\""), stdlib__second_arity_1(chars))
-					var if_result_172 bool
+					var if_result_242 bool
 					if and_tmp {
-						if_result_172 = flagrt.Eq(flagrt.NewString("\""), stdlib__third_arity_1(chars))
+						if_result_242 = flagrt.Eq(flagrt.NewString("\""), stdlib__third_arity_1(chars))
 					} else {
-						if_result_172 = and_tmp
+						if_result_242 = and_tmp
 					}
-					let_result_173 = if_result_172
+					let_result_243 = if_result_242
 				}
-				if_result_174 = let_result_173
+				if_result_244 = let_result_243
 			} else {
-				if_result_174 = and_tmp
+				if_result_244 = and_tmp
 			}
-			let_result_175 = if_result_174
+			let_result_245 = if_result_244
 		}
-		return flagrt.NewBool(let_result_175)
+		return flagrt.NewBool(let_result_245)
 	}
 }
 func compiler__starts_triple_quote_q_variadic(args ...flagrt.Value) flagrt.Value {
@@ -217,18 +217,18 @@ func compiler__starts_triple_quote_q_variadic(args ...flagrt.Value) flagrt.Value
 
 func compiler__starts_dispatch_set_q_arity_1(chars flagrt.Value) flagrt.Value {
 	for {
-		var let_result_177 bool
+		var let_result_247 bool
 		{
 			var and_tmp = flagrt.Eq(flagrt.NewString("#"), flagrt.First(chars))
-			var if_result_176 bool
+			var if_result_246 bool
 			if and_tmp {
-				if_result_176 = flagrt.Eq(flagrt.NewString("{"), stdlib__second_arity_1(chars))
+				if_result_246 = flagrt.Eq(flagrt.NewString("{"), stdlib__second_arity_1(chars))
 			} else {
-				if_result_176 = and_tmp
+				if_result_246 = and_tmp
 			}
-			let_result_177 = if_result_176
+			let_result_247 = if_result_246
 		}
-		return flagrt.NewBool(let_result_177)
+		return flagrt.NewBool(let_result_247)
 	}
 }
 func compiler__starts_dispatch_set_q_variadic(args ...flagrt.Value) flagrt.Value {
@@ -240,18 +240,18 @@ func compiler__starts_dispatch_set_q_variadic(args ...flagrt.Value) flagrt.Value
 
 func compiler__starts_dispatch_fn_q_arity_1(chars flagrt.Value) flagrt.Value {
 	for {
-		var let_result_179 bool
+		var let_result_249 bool
 		{
 			var and_tmp = flagrt.Eq(flagrt.NewString("#"), flagrt.First(chars))
-			var if_result_178 bool
+			var if_result_248 bool
 			if and_tmp {
-				if_result_178 = flagrt.Eq(flagrt.NewString("("), stdlib__second_arity_1(chars))
+				if_result_248 = flagrt.Eq(flagrt.NewString("("), stdlib__second_arity_1(chars))
 			} else {
-				if_result_178 = and_tmp
+				if_result_248 = and_tmp
 			}
-			let_result_179 = if_result_178
+			let_result_249 = if_result_248
 		}
-		return flagrt.NewBool(let_result_179)
+		return flagrt.NewBool(let_result_249)
 	}
 }
 func compiler__starts_dispatch_fn_q_variadic(args ...flagrt.Value) flagrt.Value {
@@ -263,36 +263,36 @@ func compiler__starts_dispatch_fn_q_variadic(args ...flagrt.Value) flagrt.Value 
 
 func compiler__strip_quoted_token_arity_3(token flagrt.Value, prefix flagrt.Value, suffix flagrt.Value) flagrt.Value {
 	for {
-		var let_result_184 flagrt.Value
+		var let_result_254 flagrt.Value
 		{
 			var chars = flagrt.Seq(token)
 			var total = flagrt.NewLong(int64(flagrt.Count(chars)))
-			var if_result_183 flagrt.Value
+			var if_result_253 flagrt.Value
 			if flagrt.Le(total, flagrt.Add(prefix, suffix)) {
-				if_result_183 = flagrt.NewString("")
+				if_result_253 = flagrt.NewString("")
 			} else {
-				if_result_183 = func() flagrt.Value {
+				if_result_253 = func() flagrt.Value {
 					var remaining = flagrt.Take(flagrt.Sub(flagrt.Sub(total, prefix), suffix), flagrt.Drop(prefix, chars))
 					var out = flagrt.NewString("")
 					for {
-						var if_result_182 flagrt.Value
+						var if_result_252 flagrt.Value
 						if flagrt.IsEmpty(remaining) {
-							if_result_182 = out
+							if_result_252 = out
 						} else {
-							var recur_180 = flagrt.Rest(remaining)
-							var recur_181 = flagrt.NewString(flagrt.Str(out, flagrt.First(remaining)))
-							remaining = recur_180
-							out = recur_181
+							var recur_250 = flagrt.Rest(remaining)
+							var recur_251 = flagrt.NewString(flagrt.Str(out, flagrt.First(remaining)))
+							remaining = recur_250
+							out = recur_251
 							continue
-							if_result_182 = flagrt.NilValue
+							if_result_252 = flagrt.NilValue
 						}
-						return if_result_182
+						return if_result_252
 					}
 				}()
 			}
-			let_result_184 = if_result_183
+			let_result_254 = if_result_253
 		}
-		return let_result_184
+		return let_result_254
 	}
 }
 func compiler__strip_quoted_token_variadic(args ...flagrt.Value) flagrt.Value {
@@ -304,97 +304,97 @@ func compiler__strip_quoted_token_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__token__gtstring_value_arity_1(token flagrt.Value) flagrt.Value {
 	for {
-		var let_result_200 flagrt.Value
+		var let_result_270 flagrt.Value
 		{
 			var chars = flagrt.Seq(token)
 			var n = flagrt.NewLong(int64(flagrt.Count(chars)))
-			var let_result_192 flagrt.Value
+			var let_result_262 flagrt.Value
 			{
 				var and_tmp = flagrt.Ge(n, flagLong_6)
-				var if_result_191 flagrt.Value
+				var if_result_261 flagrt.Value
 				if and_tmp {
-					var let_result_190 flagrt.Value
+					var let_result_260 flagrt.Value
 					{
 						var and_tmp = compiler__starts_triple_quote_q_arity_1(chars)
-						var if_result_189 flagrt.Value
+						var if_result_259 flagrt.Value
 						if flagrt.IsTruthy(and_tmp) {
-							var let_result_188 bool
+							var let_result_258 bool
 							{
 								var and_tmp = flagrt.Eq(flagrt.NewString("\""), flagrt.First(flagrt.Drop(flagrt.Sub(n, flagLong_3), chars)))
-								var if_result_187 bool
+								var if_result_257 bool
 								if and_tmp {
-									var let_result_186 bool
+									var let_result_256 bool
 									{
 										var and_tmp = flagrt.Eq(flagrt.NewString("\""), flagrt.First(flagrt.Drop(flagrt.Sub(n, flagLong_2), chars)))
-										var if_result_185 bool
+										var if_result_255 bool
 										if and_tmp {
-											if_result_185 = flagrt.Eq(flagrt.NewString("\""), flagrt.First(flagrt.Drop(flagrt.Sub(n, flagLong_1), chars)))
+											if_result_255 = flagrt.Eq(flagrt.NewString("\""), flagrt.First(flagrt.Drop(flagrt.Sub(n, flagLong_1), chars)))
 										} else {
-											if_result_185 = and_tmp
+											if_result_255 = and_tmp
 										}
-										let_result_186 = if_result_185
+										let_result_256 = if_result_255
 									}
-									if_result_187 = let_result_186
+									if_result_257 = let_result_256
 								} else {
-									if_result_187 = and_tmp
+									if_result_257 = and_tmp
 								}
-								let_result_188 = if_result_187
+								let_result_258 = if_result_257
 							}
-							if_result_189 = flagrt.NewBool(let_result_188)
+							if_result_259 = flagrt.NewBool(let_result_258)
 						} else {
-							if_result_189 = and_tmp
+							if_result_259 = and_tmp
 						}
-						let_result_190 = if_result_189
+						let_result_260 = if_result_259
 					}
-					if_result_191 = let_result_190
+					if_result_261 = let_result_260
 				} else {
-					if_result_191 = flagrt.NewBool(and_tmp)
+					if_result_261 = flagrt.NewBool(and_tmp)
 				}
-				let_result_192 = if_result_191
+				let_result_262 = if_result_261
 			}
-			var if_result_199 flagrt.Value
-			if flagrt.IsTruthy(let_result_192) {
-				if_result_199 = compiler__strip_quoted_token_arity_3(token, flagLong_3, flagLong_3)
+			var if_result_269 flagrt.Value
+			if flagrt.IsTruthy(let_result_262) {
+				if_result_269 = compiler__strip_quoted_token_arity_3(token, flagLong_3, flagLong_3)
 			} else {
-				var let_result_196 bool
+				var let_result_266 bool
 				{
 					var and_tmp = flagrt.Ge(n, flagLong_2)
-					var if_result_195 bool
+					var if_result_265 bool
 					if and_tmp {
-						var let_result_194 bool
+						var let_result_264 bool
 						{
 							var and_tmp = flagrt.Eq(flagrt.NewString("\""), flagrt.First(chars))
-							var if_result_193 bool
+							var if_result_263 bool
 							if and_tmp {
-								if_result_193 = flagrt.Eq(flagrt.NewString("\""), flagrt.First(flagrt.Drop(flagrt.Sub(n, flagLong_1), chars)))
+								if_result_263 = flagrt.Eq(flagrt.NewString("\""), flagrt.First(flagrt.Drop(flagrt.Sub(n, flagLong_1), chars)))
 							} else {
-								if_result_193 = and_tmp
+								if_result_263 = and_tmp
 							}
-							let_result_194 = if_result_193
+							let_result_264 = if_result_263
 						}
-						if_result_195 = let_result_194
+						if_result_265 = let_result_264
 					} else {
-						if_result_195 = and_tmp
+						if_result_265 = and_tmp
 					}
-					let_result_196 = if_result_195
+					let_result_266 = if_result_265
 				}
-				var if_result_198 flagrt.Value
-				if let_result_196 {
-					if_result_198 = compiler__strip_quoted_token_arity_3(token, flagLong_1, flagLong_1)
+				var if_result_268 flagrt.Value
+				if let_result_266 {
+					if_result_268 = compiler__strip_quoted_token_arity_3(token, flagLong_1, flagLong_1)
 				} else {
-					var if_result_197 flagrt.Value
+					var if_result_267 flagrt.Value
 					if true {
-						if_result_197 = token
+						if_result_267 = token
 					} else {
-						if_result_197 = flagrt.NilValue
+						if_result_267 = flagrt.NilValue
 					}
-					if_result_198 = if_result_197
+					if_result_268 = if_result_267
 				}
-				if_result_199 = if_result_198
+				if_result_269 = if_result_268
 			}
-			let_result_200 = if_result_199
+			let_result_270 = if_result_269
 		}
-		return let_result_200
+		return let_result_270
 	}
 }
 func compiler__token__gtstring_value_variadic(args ...flagrt.Value) flagrt.Value {
@@ -409,113 +409,113 @@ func compiler__source_token__gtparse_token_arity_1(__arg0 flagrt.Value) flagrt.V
 		var token = flagrt.Get(__arg0, flagrt.NewKeyword("token"))
 		var line = flagrt.Get(__arg0, flagrt.NewKeyword("line"))
 		var offset = flagrt.Get(__arg0, flagrt.NewKeyword("offset"))
-		var if_result_218 flagrt.Value
+		var if_result_288 flagrt.Value
 		if flagrt.Eq(token, flagrt.NewString("(")) {
-			if_result_218 = compiler____gtParseToken_arity_6(compiler__token_list_open, flagStr_, flagStr_, flagStr_, line, offset)
+			if_result_288 = compiler____gtParseToken_arity_6(compiler__token_list_open, flagStr_, flagStr_, flagStr_, line, offset)
 		} else {
-			var if_result_217 flagrt.Value
+			var if_result_287 flagrt.Value
 			if flagrt.Eq(token, flagrt.NewString(")")) {
-				if_result_217 = compiler____gtParseToken_arity_6(compiler__token_list_close, flagStr_, flagStr_, flagStr_, line, offset)
+				if_result_287 = compiler____gtParseToken_arity_6(compiler__token_list_close, flagStr_, flagStr_, flagStr_, line, offset)
 			} else {
-				var if_result_216 flagrt.Value
+				var if_result_286 flagrt.Value
 				if flagrt.Eq(token, flagrt.NewString("[")) {
-					if_result_216 = compiler____gtParseToken_arity_6(compiler__token_vector_open, flagStr_, flagStr_, flagStr_, line, offset)
+					if_result_286 = compiler____gtParseToken_arity_6(compiler__token_vector_open, flagStr_, flagStr_, flagStr_, line, offset)
 				} else {
-					var if_result_215 flagrt.Value
+					var if_result_285 flagrt.Value
 					if flagrt.Eq(token, flagrt.NewString("]")) {
-						if_result_215 = compiler____gtParseToken_arity_6(compiler__token_vector_close, flagStr_, flagStr_, flagStr_, line, offset)
+						if_result_285 = compiler____gtParseToken_arity_6(compiler__token_vector_close, flagStr_, flagStr_, flagStr_, line, offset)
 					} else {
-						var if_result_214 flagrt.Value
+						var if_result_284 flagrt.Value
 						if flagrt.Eq(token, flagrt.NewString("|")) {
-							if_result_214 = compiler____gtParseToken_arity_6(compiler__token_pipe, flagStr_, flagStr_, flagStr_, line, offset)
+							if_result_284 = compiler____gtParseToken_arity_6(compiler__token_pipe, flagStr_, flagStr_, flagStr_, line, offset)
 						} else {
-							var if_result_213 flagrt.Value
+							var if_result_283 flagrt.Value
 							if flagrt.Eq(token, flagrt.NewString("{")) {
-								if_result_213 = compiler____gtParseToken_arity_6(compiler__token_map_open, flagStr_, flagStr_, flagStr_, line, offset)
+								if_result_283 = compiler____gtParseToken_arity_6(compiler__token_map_open, flagStr_, flagStr_, flagStr_, line, offset)
 							} else {
-								var if_result_212 flagrt.Value
+								var if_result_282 flagrt.Value
 								if flagrt.Eq(token, flagrt.NewString("}")) {
-									if_result_212 = compiler____gtParseToken_arity_6(compiler__token_map_close, flagStr_, flagStr_, flagStr_, line, offset)
+									if_result_282 = compiler____gtParseToken_arity_6(compiler__token_map_close, flagStr_, flagStr_, flagStr_, line, offset)
 								} else {
-									var if_result_211 flagrt.Value
+									var if_result_281 flagrt.Value
 									if flagrt.Eq(token, flagrt.NewString("^")) {
-										if_result_211 = compiler____gtParseToken_arity_6(compiler__token_metadata, flagStr_, flagStr_, flagStr_, line, offset)
+										if_result_281 = compiler____gtParseToken_arity_6(compiler__token_metadata, flagStr_, flagStr_, flagStr_, line, offset)
 									} else {
-										var if_result_210 flagrt.Value
+										var if_result_280 flagrt.Value
 										if flagrt.Eq(token, flagrt.NewString("'")) {
-											if_result_210 = compiler____gtParseToken_arity_6(compiler__token_quote, flagStr_, flagStr_, flagStr_, line, offset)
+											if_result_280 = compiler____gtParseToken_arity_6(compiler__token_quote, flagStr_, flagStr_, flagStr_, line, offset)
 										} else {
-											var if_result_209 flagrt.Value
+											var if_result_279 flagrt.Value
 											if flagrt.Eq(token, flagrt.NewString("#{")) {
-												if_result_209 = compiler____gtParseToken_arity_6(compiler__token_dispatch_set_open, flagStr_, flagStr_, flagStr_, line, offset)
+												if_result_279 = compiler____gtParseToken_arity_6(compiler__token_dispatch_set_open, flagStr_, flagStr_, flagStr_, line, offset)
 											} else {
-												var if_result_208 flagrt.Value
+												var if_result_278 flagrt.Value
 												if flagrt.Eq(token, flagrt.NewString("#(")) {
-													if_result_208 = compiler____gtParseToken_arity_6(compiler__token_dispatch_fn_open, flagStr_, flagStr_, flagStr_, line, offset)
+													if_result_278 = compiler____gtParseToken_arity_6(compiler__token_dispatch_fn_open, flagStr_, flagStr_, flagStr_, line, offset)
 												} else {
-													var if_result_207 flagrt.Value
+													var if_result_277 flagrt.Value
 													if flagrt.Eq(token, flagrt.NewString("#")) {
-														if_result_207 = compiler____gtParseToken_arity_6(compiler__token_error, flagStr_, flagStr_, flagStr_unexpected_end_after__, line, offset)
+														if_result_277 = compiler____gtParseToken_arity_6(compiler__token_error, flagStr_, flagStr_, flagStr_unexpected_end_after__, line, offset)
 													} else {
-														var let_result_204 bool
+														var let_result_274 bool
 														{
 															var and_tmp = flagrt.Ge(flagrt.NewLong(int64(flagrt.Count(token))), flagLong_2)
-															var if_result_203 bool
+															var if_result_273 bool
 															if and_tmp {
-																var let_result_202 bool
+																var let_result_272 bool
 																{
 																	var and_tmp = flagrt.Eq(flagrt.NewString("\""), flagrt.First(flagrt.Seq(token)))
-																	var if_result_201 bool
+																	var if_result_271 bool
 																	if and_tmp {
-																		if_result_201 = flagrt.Eq(flagrt.NewString("\""), flagrt.Last(flagrt.Seq(token)))
+																		if_result_271 = flagrt.Eq(flagrt.NewString("\""), flagrt.Last(flagrt.Seq(token)))
 																	} else {
-																		if_result_201 = and_tmp
+																		if_result_271 = and_tmp
 																	}
-																	let_result_202 = if_result_201
+																	let_result_272 = if_result_271
 																}
-																if_result_203 = let_result_202
+																if_result_273 = let_result_272
 															} else {
-																if_result_203 = and_tmp
+																if_result_273 = and_tmp
 															}
-															let_result_204 = if_result_203
+															let_result_274 = if_result_273
 														}
-														var if_result_206 flagrt.Value
-														if let_result_204 {
-															if_result_206 = compiler____gtParseToken_arity_6(compiler__token_string, flagStr_, compiler__token__gtstring_value_arity_1(token), flagStr_, line, offset)
+														var if_result_276 flagrt.Value
+														if let_result_274 {
+															if_result_276 = compiler____gtParseToken_arity_6(compiler__token_string, flagStr_, compiler__token__gtstring_value_arity_1(token), flagStr_, line, offset)
 														} else {
-															var if_result_205 flagrt.Value
+															var if_result_275 flagrt.Value
 															if true {
-																if_result_205 = compiler____gtParseToken_arity_6(compiler__token_atom, token, flagStr_, flagStr_, line, offset)
+																if_result_275 = compiler____gtParseToken_arity_6(compiler__token_atom, token, flagStr_, flagStr_, line, offset)
 															} else {
-																if_result_205 = flagrt.NilValue
+																if_result_275 = flagrt.NilValue
 															}
-															if_result_206 = if_result_205
+															if_result_276 = if_result_275
 														}
-														if_result_207 = if_result_206
+														if_result_277 = if_result_276
 													}
-													if_result_208 = if_result_207
+													if_result_278 = if_result_277
 												}
-												if_result_209 = if_result_208
+												if_result_279 = if_result_278
 											}
-											if_result_210 = if_result_209
+											if_result_280 = if_result_279
 										}
-										if_result_211 = if_result_210
+										if_result_281 = if_result_280
 									}
-									if_result_212 = if_result_211
+									if_result_282 = if_result_281
 								}
-								if_result_213 = if_result_212
+								if_result_283 = if_result_282
 							}
-							if_result_214 = if_result_213
+							if_result_284 = if_result_283
 						}
-						if_result_215 = if_result_214
+						if_result_285 = if_result_284
 					}
-					if_result_216 = if_result_215
+					if_result_286 = if_result_285
 				}
-				if_result_217 = if_result_216
+				if_result_287 = if_result_286
 			}
-			if_result_218 = if_result_217
+			if_result_288 = if_result_287
 		}
-		return if_result_218
+		return if_result_288
 	}
 }
 func compiler__source_token__gtparse_token_variadic(args ...flagrt.Value) flagrt.Value {
@@ -544,241 +544,241 @@ func compiler__tokenize_line_step_bang_arity_5(out flagrt.Value, chars flagrt.Va
 			var col = column
 			var current = state
 			for {
-				var if_result_281 flagrt.Value
+				var if_result_351 flagrt.Value
 				if flagrt.IsEmpty(remaining) {
-					var if_result_219 flagrt.Value
+					var if_result_289 flagrt.Value
 					if flagrt.IsTruthy(flagrt.KeywordGet(current, flagKw_in_string)) {
-						if_result_219 = current
+						if_result_289 = current
 					} else {
 						_ = compiler__emit_token_bang_arity_4(out, flagrt.KeywordGet(current, flagKw_token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset))
-						if_result_219 = compiler__empty_token_state
+						if_result_289 = compiler__empty_token_state
 					}
-					if_result_281 = if_result_219
+					if_result_351 = if_result_289
 				} else {
-					var let_result_280 flagrt.Value
+					var let_result_350 flagrt.Value
 					{
 						var ch = flagrt.First(remaining)
-						var if_result_279 flagrt.Value
+						var if_result_349 flagrt.Value
 						if flagrt.IsTruthy(flagrt.KeywordGet(current, flagKw_in_string)) {
-							var if_result_245 flagrt.Value
+							var if_result_315 flagrt.Value
 							if flagrt.IsTruthy(flagrt.KeywordGet(current, flagKw_triple)) {
-								var if_result_227 flagrt.Value
+								var if_result_297 flagrt.Value
 								if flagrt.IsTruthy(compiler__starts_triple_quote_q_arity_1(remaining)) {
-									var let_result_223 flagrt.Value
+									var let_result_293 flagrt.Value
 									{
 										var token = flagrt.Str(flagrt.KeywordGet(current, flagKw_token), "\"\"\"")
 										_ = compiler__emit_token_bang_arity_4(out, flagrt.NewString(token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset))
-										var recur_220 = flagrt.Drop(flagLong_3, remaining)
-										var recur_221 = flagrt.Add(col, flagLong_3)
-										var recur_222 = compiler__empty_token_state
-										remaining = recur_220
-										col = recur_221
-										current = recur_222
+										var recur_290 = flagrt.Drop(flagLong_3, remaining)
+										var recur_291 = flagrt.Add(col, flagLong_3)
+										var recur_292 = compiler__empty_token_state
+										remaining = recur_290
+										col = recur_291
+										current = recur_292
 										continue
-										let_result_223 = flagrt.NilValue
+										let_result_293 = flagrt.NilValue
 									}
-									if_result_227 = let_result_223
+									if_result_297 = let_result_293
 								} else {
-									var recur_224 = flagrt.Rest(remaining)
-									var recur_225 = flagrt.Inc(col)
-									var recur_226 = compiler__make_state_arity_6(flagrt.NewString(flagrt.Str(flagrt.KeywordGet(current, flagKw_token), ch)), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset), flagrt.NewBool(true), flagrt.NewBool(true), flagrt.NewBool(false))
-									remaining = recur_224
-									col = recur_225
-									current = recur_226
+									var recur_294 = flagrt.Rest(remaining)
+									var recur_295 = flagrt.Inc(col)
+									var recur_296 = compiler__make_state_arity_6(flagrt.NewString(flagrt.Str(flagrt.KeywordGet(current, flagKw_token), ch)), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset), flagrt.NewBool(true), flagrt.NewBool(true), flagrt.NewBool(false))
+									remaining = recur_294
+									col = recur_295
+									current = recur_296
 									continue
-									if_result_227 = flagrt.NilValue
+									if_result_297 = flagrt.NilValue
 								}
-								if_result_245 = if_result_227
+								if_result_315 = if_result_297
 							} else {
-								var let_result_244 flagrt.Value
+								var let_result_314 flagrt.Value
 								{
 									var token = flagrt.Str(flagrt.KeywordGet(current, flagKw_token), ch)
-									var if_result_243 flagrt.Value
+									var if_result_313 flagrt.Value
 									if flagrt.IsTruthy(flagrt.KeywordGet(current, flagKw_escaped)) {
-										var recur_228 = flagrt.Rest(remaining)
-										var recur_229 = flagrt.Inc(col)
-										var recur_230 = compiler__make_state_arity_6(flagrt.NewString(token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset), flagrt.NewBool(true), flagrt.NewBool(false), flagrt.NewBool(false))
-										remaining = recur_228
-										col = recur_229
-										current = recur_230
+										var recur_298 = flagrt.Rest(remaining)
+										var recur_299 = flagrt.Inc(col)
+										var recur_300 = compiler__make_state_arity_6(flagrt.NewString(token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset), flagrt.NewBool(true), flagrt.NewBool(false), flagrt.NewBool(false))
+										remaining = recur_298
+										col = recur_299
+										current = recur_300
 										continue
-										if_result_243 = flagrt.NilValue
+										if_result_313 = flagrt.NilValue
 									} else {
-										var if_result_242 flagrt.Value
+										var if_result_312 flagrt.Value
 										if flagrt.Eq(flagrt.NewString("\\"), ch) {
-											var recur_231 = flagrt.Rest(remaining)
-											var recur_232 = flagrt.Inc(col)
-											var recur_233 = compiler__make_state_arity_6(flagrt.NewString(token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset), flagrt.NewBool(true), flagrt.NewBool(false), flagrt.NewBool(true))
-											remaining = recur_231
-											col = recur_232
-											current = recur_233
+											var recur_301 = flagrt.Rest(remaining)
+											var recur_302 = flagrt.Inc(col)
+											var recur_303 = compiler__make_state_arity_6(flagrt.NewString(token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset), flagrt.NewBool(true), flagrt.NewBool(false), flagrt.NewBool(true))
+											remaining = recur_301
+											col = recur_302
+											current = recur_303
 											continue
-											if_result_242 = flagrt.NilValue
+											if_result_312 = flagrt.NilValue
 										} else {
-											var if_result_241 flagrt.Value
+											var if_result_311 flagrt.Value
 											if flagrt.Eq(flagrt.NewString("\""), ch) {
 												_ = compiler__emit_token_bang_arity_4(out, flagrt.NewString(token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset))
-												var recur_234 = flagrt.Rest(remaining)
-												var recur_235 = flagrt.Inc(col)
-												var recur_236 = compiler__empty_token_state
-												remaining = recur_234
-												col = recur_235
-												current = recur_236
+												var recur_304 = flagrt.Rest(remaining)
+												var recur_305 = flagrt.Inc(col)
+												var recur_306 = compiler__empty_token_state
+												remaining = recur_304
+												col = recur_305
+												current = recur_306
 												continue
-												if_result_241 = flagrt.NilValue
+												if_result_311 = flagrt.NilValue
 											} else {
-												var if_result_240 flagrt.Value
+												var if_result_310 flagrt.Value
 												if true {
-													var recur_237 = flagrt.Rest(remaining)
-													var recur_238 = flagrt.Inc(col)
-													var recur_239 = compiler__make_state_arity_6(flagrt.NewString(token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset), flagrt.NewBool(true), flagrt.NewBool(false), flagrt.NewBool(false))
-													remaining = recur_237
-													col = recur_238
-													current = recur_239
+													var recur_307 = flagrt.Rest(remaining)
+													var recur_308 = flagrt.Inc(col)
+													var recur_309 = compiler__make_state_arity_6(flagrt.NewString(token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset), flagrt.NewBool(true), flagrt.NewBool(false), flagrt.NewBool(false))
+													remaining = recur_307
+													col = recur_308
+													current = recur_309
 													continue
-													if_result_240 = flagrt.NilValue
+													if_result_310 = flagrt.NilValue
 												} else {
-													if_result_240 = flagrt.NilValue
+													if_result_310 = flagrt.NilValue
 												}
-												if_result_241 = if_result_240
+												if_result_311 = if_result_310
 											}
-											if_result_242 = if_result_241
+											if_result_312 = if_result_311
 										}
-										if_result_243 = if_result_242
+										if_result_313 = if_result_312
 									}
-									let_result_244 = if_result_243
+									let_result_314 = if_result_313
 								}
-								if_result_245 = let_result_244
+								if_result_315 = let_result_314
 							}
-							if_result_279 = if_result_245
+							if_result_349 = if_result_315
 						} else {
-							var if_result_278 flagrt.Value
+							var if_result_348 flagrt.Value
 							if flagrt.Eq(flagrt.NewString(";"), ch) {
 								_ = compiler__emit_token_bang_arity_4(out, flagrt.KeywordGet(current, flagKw_token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset))
-								if_result_278 = compiler__empty_token_state
+								if_result_348 = compiler__empty_token_state
 							} else {
-								var if_result_277 flagrt.Value
+								var if_result_347 flagrt.Value
 								if flagrt.IsTruthy(compiler__whitespace_char_q_arity_1(ch)) {
 									_ = compiler__emit_token_bang_arity_4(out, flagrt.KeywordGet(current, flagKw_token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset))
-									var recur_246 = flagrt.Rest(remaining)
-									var recur_247 = flagrt.Inc(col)
-									var recur_248 = compiler__empty_token_state
-									remaining = recur_246
-									col = recur_247
-									current = recur_248
+									var recur_316 = flagrt.Rest(remaining)
+									var recur_317 = flagrt.Inc(col)
+									var recur_318 = compiler__empty_token_state
+									remaining = recur_316
+									col = recur_317
+									current = recur_318
 									continue
-									if_result_277 = flagrt.NilValue
+									if_result_347 = flagrt.NilValue
 								} else {
-									var if_result_276 flagrt.Value
+									var if_result_346 flagrt.Value
 									if flagrt.IsTruthy(compiler__delimiter_char_q_arity_1(ch)) {
 										_ = compiler__emit_token_bang_arity_4(out, flagrt.KeywordGet(current, flagKw_token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset))
 										_ = compiler__emit_token_bang_arity_4(out, ch, line, col)
-										var recur_249 = flagrt.Rest(remaining)
-										var recur_250 = flagrt.Inc(col)
-										var recur_251 = compiler__empty_token_state
-										remaining = recur_249
-										col = recur_250
-										current = recur_251
+										var recur_319 = flagrt.Rest(remaining)
+										var recur_320 = flagrt.Inc(col)
+										var recur_321 = compiler__empty_token_state
+										remaining = recur_319
+										col = recur_320
+										current = recur_321
 										continue
-										if_result_276 = flagrt.NilValue
+										if_result_346 = flagrt.NilValue
 									} else {
-										var if_result_275 flagrt.Value
+										var if_result_345 flagrt.Value
 										if flagrt.Eq(flagrt.NewString("\""), ch) {
-											var if_result_258 flagrt.Value
+											var if_result_328 flagrt.Value
 											if flagrt.IsTruthy(compiler__starts_triple_quote_q_arity_1(remaining)) {
 												_ = compiler__emit_token_bang_arity_4(out, flagrt.KeywordGet(current, flagKw_token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset))
-												var recur_252 = flagrt.Drop(flagLong_3, remaining)
-												var recur_253 = flagrt.Add(col, flagLong_3)
-												var recur_254 = compiler__make_state_arity_6(flagStr____, line, col, flagrt.NewBool(true), flagrt.NewBool(true), flagrt.NewBool(false))
-												remaining = recur_252
-												col = recur_253
-												current = recur_254
+												var recur_322 = flagrt.Drop(flagLong_3, remaining)
+												var recur_323 = flagrt.Add(col, flagLong_3)
+												var recur_324 = compiler__make_state_arity_6(flagStr____, line, col, flagrt.NewBool(true), flagrt.NewBool(true), flagrt.NewBool(false))
+												remaining = recur_322
+												col = recur_323
+												current = recur_324
 												continue
-												if_result_258 = flagrt.NilValue
+												if_result_328 = flagrt.NilValue
 											} else {
 												_ = compiler__emit_token_bang_arity_4(out, flagrt.KeywordGet(current, flagKw_token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset))
-												var recur_255 = flagrt.Rest(remaining)
-												var recur_256 = flagrt.Inc(col)
-												var recur_257 = compiler__make_state_arity_6(flagStr___14, line, col, flagrt.NewBool(true), flagrt.NewBool(false), flagrt.NewBool(false))
-												remaining = recur_255
-												col = recur_256
-												current = recur_257
+												var recur_325 = flagrt.Rest(remaining)
+												var recur_326 = flagrt.Inc(col)
+												var recur_327 = compiler__make_state_arity_6(flagStr___14, line, col, flagrt.NewBool(true), flagrt.NewBool(false), flagrt.NewBool(false))
+												remaining = recur_325
+												col = recur_326
+												current = recur_327
 												continue
-												if_result_258 = flagrt.NilValue
+												if_result_328 = flagrt.NilValue
 											}
-											if_result_275 = if_result_258
+											if_result_345 = if_result_328
 										} else {
-											var if_result_274 flagrt.Value
+											var if_result_344 flagrt.Value
 											if flagrt.IsTruthy(compiler__starts_dispatch_set_q_arity_1(remaining)) {
 												_ = compiler__emit_token_bang_arity_4(out, flagrt.KeywordGet(current, flagKw_token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset))
 												_ = compiler__emit_token_bang_arity_4(out, flagStr___, line, col)
-												var recur_259 = flagrt.Drop(flagLong_2, remaining)
-												var recur_260 = flagrt.Add(col, flagLong_2)
-												var recur_261 = compiler__empty_token_state
-												remaining = recur_259
-												col = recur_260
-												current = recur_261
+												var recur_329 = flagrt.Drop(flagLong_2, remaining)
+												var recur_330 = flagrt.Add(col, flagLong_2)
+												var recur_331 = compiler__empty_token_state
+												remaining = recur_329
+												col = recur_330
+												current = recur_331
 												continue
-												if_result_274 = flagrt.NilValue
+												if_result_344 = flagrt.NilValue
 											} else {
-												var if_result_273 flagrt.Value
+												var if_result_343 flagrt.Value
 												if flagrt.IsTruthy(compiler__starts_dispatch_fn_q_arity_1(remaining)) {
 													_ = compiler__emit_token_bang_arity_4(out, flagrt.KeywordGet(current, flagKw_token), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset))
 													_ = compiler__emit_token_bang_arity_4(out, flagStr____1, line, col)
-													var recur_262 = flagrt.Drop(flagLong_2, remaining)
-													var recur_263 = flagrt.Add(col, flagLong_2)
-													var recur_264 = compiler__empty_token_state
-													remaining = recur_262
-													col = recur_263
-													current = recur_264
+													var recur_332 = flagrt.Drop(flagLong_2, remaining)
+													var recur_333 = flagrt.Add(col, flagLong_2)
+													var recur_334 = compiler__empty_token_state
+													remaining = recur_332
+													col = recur_333
+													current = recur_334
 													continue
-													if_result_273 = flagrt.NilValue
+													if_result_343 = flagrt.NilValue
 												} else {
-													var if_result_272 flagrt.Value
+													var if_result_342 flagrt.Value
 													if true {
-														var if_result_271 flagrt.Value
+														var if_result_341 flagrt.Value
 														if flagrt.IsEmpty(flagrt.KeywordGet(current, flagKw_token)) {
-															var recur_265 = flagrt.Rest(remaining)
-															var recur_266 = flagrt.Inc(col)
-															var recur_267 = compiler__make_state_arity_6(ch, line, col, flagrt.NewBool(false), flagrt.NewBool(false), flagrt.NewBool(false))
-															remaining = recur_265
-															col = recur_266
-															current = recur_267
+															var recur_335 = flagrt.Rest(remaining)
+															var recur_336 = flagrt.Inc(col)
+															var recur_337 = compiler__make_state_arity_6(ch, line, col, flagrt.NewBool(false), flagrt.NewBool(false), flagrt.NewBool(false))
+															remaining = recur_335
+															col = recur_336
+															current = recur_337
 															continue
-															if_result_271 = flagrt.NilValue
+															if_result_341 = flagrt.NilValue
 														} else {
-															var recur_268 = flagrt.Rest(remaining)
-															var recur_269 = flagrt.Inc(col)
-															var recur_270 = compiler__make_state_arity_6(flagrt.NewString(flagrt.Str(flagrt.KeywordGet(current, flagKw_token), ch)), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset), flagrt.NewBool(false), flagrt.NewBool(false), flagrt.NewBool(false))
-															remaining = recur_268
-															col = recur_269
-															current = recur_270
+															var recur_338 = flagrt.Rest(remaining)
+															var recur_339 = flagrt.Inc(col)
+															var recur_340 = compiler__make_state_arity_6(flagrt.NewString(flagrt.Str(flagrt.KeywordGet(current, flagKw_token), ch)), flagrt.KeywordGet(current, flagKw_start_line), flagrt.KeywordGet(current, flagKw_start_offset), flagrt.NewBool(false), flagrt.NewBool(false), flagrt.NewBool(false))
+															remaining = recur_338
+															col = recur_339
+															current = recur_340
 															continue
-															if_result_271 = flagrt.NilValue
+															if_result_341 = flagrt.NilValue
 														}
-														if_result_272 = if_result_271
+														if_result_342 = if_result_341
 													} else {
-														if_result_272 = flagrt.NilValue
+														if_result_342 = flagrt.NilValue
 													}
-													if_result_273 = if_result_272
+													if_result_343 = if_result_342
 												}
-												if_result_274 = if_result_273
+												if_result_344 = if_result_343
 											}
-											if_result_275 = if_result_274
+											if_result_345 = if_result_344
 										}
-										if_result_276 = if_result_275
+										if_result_346 = if_result_345
 									}
-									if_result_277 = if_result_276
+									if_result_347 = if_result_346
 								}
-								if_result_278 = if_result_277
+								if_result_348 = if_result_347
 							}
-							if_result_279 = if_result_278
+							if_result_349 = if_result_348
 						}
-						let_result_280 = if_result_279
+						let_result_350 = if_result_349
 					}
-					if_result_281 = let_result_280
+					if_result_351 = let_result_350
 				}
-				return if_result_281
+				return if_result_351
 			}
 		}()
 	}
@@ -797,50 +797,50 @@ func compiler__tokenize_lines_bang_arity_3(out flagrt.Value, lines flagrt.Value,
 			var line = line_number
 			var state = compiler__empty_token_state
 			for {
-				var if_result_290 flagrt.Value
+				var if_result_360 flagrt.Value
 				if flagrt.IsEmpty(remaining) {
-					if_result_290 = compiler__emit_token_bang_arity_4(out, flagrt.KeywordGet(state, flagKw_token), flagrt.KeywordGet(state, flagKw_start_line), flagrt.KeywordGet(state, flagKw_start_offset))
+					if_result_360 = compiler__emit_token_bang_arity_4(out, flagrt.KeywordGet(state, flagKw_token), flagrt.KeywordGet(state, flagKw_start_line), flagrt.KeywordGet(state, flagKw_start_offset))
 				} else {
-					var let_result_289 flagrt.Value
+					var let_result_359 flagrt.Value
 					{
 						var next_state = compiler__tokenize_line_step_bang_arity_5(out, flagrt.Seq(flagrt.NewString(flagrt.Str(flagrt.First(remaining)))), line, flagLong_1, state)
-						var if_result_282 bool
+						var if_result_352 bool
 						if flagrt.IsEmpty(flagrt.Rest(remaining)) {
-							if_result_282 = false
+							if_result_352 = false
 						} else {
-							if_result_282 = true
+							if_result_352 = true
 						}
-						var has_more = if_result_282
-						var let_result_284 flagrt.Value
+						var has_more = if_result_352
+						var let_result_354 flagrt.Value
 						{
 							var and_tmp = has_more
-							var if_result_283 flagrt.Value
+							var if_result_353 flagrt.Value
 							if and_tmp {
-								if_result_283 = flagrt.KeywordGet(next_state, flagKw_in_string)
+								if_result_353 = flagrt.KeywordGet(next_state, flagKw_in_string)
 							} else {
-								if_result_283 = flagrt.NewBool(and_tmp)
+								if_result_353 = flagrt.NewBool(and_tmp)
 							}
-							let_result_284 = if_result_283
+							let_result_354 = if_result_353
 						}
-						var if_result_285 flagrt.Value
-						if flagrt.IsTruthy(let_result_284) {
-							if_result_285 = compiler__make_state_arity_6(flagrt.NewString(flagrt.Str(flagrt.KeywordGet(next_state, flagKw_token), "\n")), flagrt.KeywordGet(next_state, flagKw_start_line), flagrt.KeywordGet(next_state, flagKw_start_offset), flagrt.NewBool(true), flagrt.KeywordGet(next_state, flagKw_triple), flagrt.KeywordGet(next_state, flagKw_escaped))
+						var if_result_355 flagrt.Value
+						if flagrt.IsTruthy(let_result_354) {
+							if_result_355 = compiler__make_state_arity_6(flagrt.NewString(flagrt.Str(flagrt.KeywordGet(next_state, flagKw_token), "\n")), flagrt.KeywordGet(next_state, flagKw_start_line), flagrt.KeywordGet(next_state, flagKw_start_offset), flagrt.NewBool(true), flagrt.KeywordGet(next_state, flagKw_triple), flagrt.KeywordGet(next_state, flagKw_escaped))
 						} else {
-							if_result_285 = next_state
+							if_result_355 = next_state
 						}
-						var carry_state = if_result_285
-						var recur_286 = flagrt.Rest(remaining)
-						var recur_287 = flagrt.Add(line, flagLong_1)
-						var recur_288 = carry_state
-						remaining = recur_286
-						line = recur_287
-						state = recur_288
+						var carry_state = if_result_355
+						var recur_356 = flagrt.Rest(remaining)
+						var recur_357 = flagrt.Add(line, flagLong_1)
+						var recur_358 = carry_state
+						remaining = recur_356
+						line = recur_357
+						state = recur_358
 						continue
-						let_result_289 = flagrt.NilValue
+						let_result_359 = flagrt.NilValue
 					}
-					if_result_290 = let_result_289
+					if_result_360 = let_result_359
 				}
-				return if_result_290
+				return if_result_360
 			}
 		}()
 	}
@@ -859,44 +859,44 @@ func compiler__split_lines_arity_1(source flagrt.Value) flagrt.Value {
 			var line = flagrt.NewString("")
 			var lines = flagPipeVec
 			for {
-				var if_result_300 flagrt.Value
+				var if_result_370 flagrt.Value
 				if flagrt.IsEmpty(chars) {
-					var if_result_291 flagrt.Value
+					var if_result_361 flagrt.Value
 					if flagrt.IsEmpty(line) {
-						if_result_291 = lines
+						if_result_361 = lines
 					} else {
-						if_result_291 = flagrt.Conj(lines, line)
+						if_result_361 = flagrt.Conj(lines, line)
 					}
-					if_result_300 = if_result_291
+					if_result_370 = if_result_361
 				} else {
-					var let_result_299 flagrt.Value
+					var let_result_369 flagrt.Value
 					{
 						var ch = flagrt.First(chars)
-						var if_result_298 flagrt.Value
+						var if_result_368 flagrt.Value
 						if flagrt.Eq(flagrt.NewString("\n"), ch) {
-							var recur_292 = flagrt.Rest(chars)
-							var recur_293 = flagStr_
-							var recur_294 = flagrt.Conj(lines, line)
-							chars = recur_292
-							line = recur_293
-							lines = recur_294
+							var recur_362 = flagrt.Rest(chars)
+							var recur_363 = flagStr_
+							var recur_364 = flagrt.Conj(lines, line)
+							chars = recur_362
+							line = recur_363
+							lines = recur_364
 							continue
-							if_result_298 = flagrt.NilValue
+							if_result_368 = flagrt.NilValue
 						} else {
-							var recur_295 = flagrt.Rest(chars)
-							var recur_296 = flagrt.NewString(flagrt.Str(line, ch))
-							var recur_297 = lines
-							chars = recur_295
-							line = recur_296
-							lines = recur_297
+							var recur_365 = flagrt.Rest(chars)
+							var recur_366 = flagrt.NewString(flagrt.Str(line, ch))
+							var recur_367 = lines
+							chars = recur_365
+							line = recur_366
+							lines = recur_367
 							continue
-							if_result_298 = flagrt.NilValue
+							if_result_368 = flagrt.NilValue
 						}
-						let_result_299 = if_result_298
+						let_result_369 = if_result_368
 					}
-					if_result_300 = let_result_299
+					if_result_370 = let_result_369
 				}
-				return if_result_300
+				return if_result_370
 			}
 		}()
 	}
@@ -910,7 +910,7 @@ func compiler__split_lines_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__tokenize_source_arity_1(source flagrt.Value) flagrt.Value {
 	for {
-		var let_result_301 flagrt.Value
+		var let_result_371 flagrt.Value
 		{
 			var out = async__make_channel.Fn(flagLong_64)
 			_ = async__go_run.Fn(flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value {
@@ -922,9 +922,9 @@ func compiler__tokenize_source_arity_1(source flagrt.Value) flagrt.Value {
 					return async__channel_close.Fn(out)
 				}
 			}))
-			let_result_301 = out
+			let_result_371 = out
 		}
-		return let_result_301
+		return let_result_371
 	}
 }
 func compiler__tokenize_source_variadic(args ...flagrt.Value) flagrt.Value {
@@ -936,7 +936,7 @@ func compiler__tokenize_source_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__tokenize_file_arity_1(path flagrt.Value) flagrt.Value {
 	for {
-		var let_result_303 flagrt.Value
+		var let_result_373 flagrt.Value
 		{
 			var out = async__make_channel.Fn(flagLong_64)
 			_ = async__go_run.Fn(flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value {
@@ -944,10 +944,10 @@ func compiler__tokenize_file_arity_1(path flagrt.Value) flagrt.Value {
 					panic("fn expects exactly 0 arguments")
 				}
 				for {
-					var let_result_302 flagrt.Value
+					var let_result_372 flagrt.Value
 					{
 						var rdr = flagrt.GoBind_runtime_OpenFile.Fn(path)
-						let_result_302 = func() flagrt.Value {
+						let_result_372 = func() flagrt.Value {
 							defer flagrt.Call(flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value {
 								if len(args) != 0 {
 									panic("fn expects exactly 0 arguments")
@@ -960,12 +960,12 @@ func compiler__tokenize_file_arity_1(path flagrt.Value) flagrt.Value {
 							return async__channel_close.Fn(out)
 						}()
 					}
-					return let_result_302
+					return let_result_372
 				}
 			}))
-			let_result_303 = out
+			let_result_373 = out
 		}
-		return let_result_303
+		return let_result_373
 	}
 }
 func compiler__tokenize_file_variadic(args ...flagrt.Value) flagrt.Value {
@@ -977,7 +977,7 @@ func compiler__tokenize_file_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__tokenize_file_parse_tokens_arity_1(path flagrt.Value) flagrt.Value {
 	for {
-		var let_result_310 flagrt.Value
+		var let_result_380 flagrt.Value
 		{
 			var out = async__make_channel.Fn(flagLong_64)
 			var in = compiler__tokenize_file_arity_1(path)
@@ -989,48 +989,48 @@ func compiler__tokenize_file_parse_tokens_arity_1(path flagrt.Value) flagrt.Valu
 					return func() flagrt.Value {
 						var last_token = flagrt.NilValue
 						for {
-							var let_result_309 flagrt.Value
+							var let_result_379 flagrt.Value
 							{
 								var source_token = async__channel_receive.Fn(in)
-								var if_result_308 flagrt.Value
+								var if_result_378 flagrt.Value
 								if flagrt.IsNil(source_token) {
-									var let_result_306 flagrt.Value
+									var let_result_376 flagrt.Value
 									{
-										var if_result_304 flagrt.Value
+										var if_result_374 flagrt.Value
 										if flagrt.IsNil(last_token) {
-											if_result_304 = flagLong_1
+											if_result_374 = flagLong_1
 										} else {
-											if_result_304 = flagrt.KeywordGet(last_token, flagKw_line)
+											if_result_374 = flagrt.KeywordGet(last_token, flagKw_line)
 										}
-										var eof_line = if_result_304
-										var if_result_305 flagrt.Value
+										var eof_line = if_result_374
+										var if_result_375 flagrt.Value
 										if flagrt.IsNil(last_token) {
-											if_result_305 = flagLong_1
+											if_result_375 = flagLong_1
 										} else {
-											if_result_305 = compiler__token_end_col_arity_1(last_token)
+											if_result_375 = compiler__token_end_col_arity_1(last_token)
 										}
-										var eof_col = if_result_305
+										var eof_col = if_result_375
 										_ = async__channel_send.Fn(out, compiler____gtParseToken_arity_6(compiler__token_eof, flagStr_, flagStr_, flagStr_, eof_line, eof_col))
-										let_result_306 = async__channel_close.Fn(out)
+										let_result_376 = async__channel_close.Fn(out)
 									}
-									if_result_308 = let_result_306
+									if_result_378 = let_result_376
 								} else {
 									_ = async__channel_send.Fn(out, compiler__source_token__gtparse_token_arity_1(source_token))
-									var recur_307 = source_token
-									last_token = recur_307
+									var recur_377 = source_token
+									last_token = recur_377
 									continue
-									if_result_308 = flagrt.NilValue
+									if_result_378 = flagrt.NilValue
 								}
-								let_result_309 = if_result_308
+								let_result_379 = if_result_378
 							}
-							return let_result_309
+							return let_result_379
 						}
 					}()
 				}
 			}))
-			let_result_310 = out
+			let_result_380 = out
 		}
-		return let_result_310
+		return let_result_380
 	}
 }
 func compiler__tokenize_file_parse_tokens_variadic(args ...flagrt.Value) flagrt.Value {
@@ -1128,9 +1128,20 @@ var flagKw_lazy_list = flagrt.NewKeyword("lazy-list")
 var flagKw_range = flagrt.NewKeyword("range")
 var flagVec = flagrt.NewArray()
 var flagPipeVec = flagrt.NewVector()
-var flagMap = flagrt.NewMap()
+var flagMap = flagrt.NewMapLit(0)
 var flagSet = flagrt.NewSet()
 var flagLong_0 = flagrt.NewLong(0)
+var flagKw_node = flagrt.NewKeyword("node")
+var flagKw_path = flagrt.NewKeyword("path")
+var flagKw_branch_ = flagrt.NewKeyword("branch?")
+var flagKw_children = flagrt.NewKeyword("children")
+var flagKw_make_node = flagrt.NewKeyword("make-node")
+var flagKw_end_ = flagrt.NewKeyword("end?")
+var flagKw_l = flagrt.NewKeyword("l")
+var flagKw_r = flagrt.NewKeyword("r")
+var flagKw_changed_ = flagrt.NewKeyword("changed?")
+var flagKw_pnodes = flagrt.NewKeyword("pnodes")
+var flagKw_ppath = flagrt.NewKeyword("ppath")
 var flagStr__ = flagrt.NewString(" ")
 var flagStr___1 = flagrt.NewString("\t")
 var flagStr___2 = flagrt.NewString("\n")

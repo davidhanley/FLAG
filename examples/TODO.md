@@ -340,7 +340,7 @@ Positioning line: *a practical Lisp that compiles to Go. Millisecond start,
 - [ ] **WASM target** (`GOOS=js GOARCH=wasm` or WASI) for edge/CLI-in-browser
       playground.
 - [ ] **`//line` completeness**: macros, inlined calls, generated helpers.
-- [ ] **pprof / trace / race detector** wrapped as `flag test -race`,
+- [x] **pprof / trace / race detector** wrapped as `flag test -race`,
       `flag profile`.
 - [ ] **Go fuzz** exposed as `flag fuzz`.
 - [ ] `flag test -fuzz` parity with Go fuzz workflow (seed corpus, reproduce,
@@ -481,6 +481,42 @@ Pick 2–3 and make them famous:
 - [ ] **ETL jobs** on cron/k8s: CSV/JSON/SQL, one binary.
 - [ ] Advent of Code + 4clojure-style problem set solved in FLAG (teaching +
       SEO + AI training data).
+
+#### Rewrite targets (Clojure apps people already run)
+
+Skip anything that already ships a Graal or Babashka binary. Those users
+already have the non-JVM story, and the code is full of Java interop. No JDBC
+or Java interop yet, so database-backed apps are not easy ports.
+
+Start here:
+
+- [ ] **antq** (and depot / ancient). People run `clojure -M:outdated`; almost
+      all of the wait is JVM startup. Parse `deps.edn` / `project.clj`, HTTP
+      to Clojars or Maven, print a table. FLAG already has HTTP, JSON, and
+      files. A static `flag-antq` is something Clojure users will run without
+      writing FLAG.
+- [ ] **Small Ring / Compojure JSON services.** Not one famous repo, but the
+      common company app: a webhook or JSON API in a Temurin image of a few
+      hundred MB, slow to start. `http.lib` plus `json/` covers it. Publish
+      one before/after image size; that is the adoption demo.
+- [ ] **Batch reports like FRS.** `lein run` over files, maps, and CSV, then
+      write output. Internal tools, not GitHub stars, but the users feel it
+      every night.
+
+Named, but not the first port:
+
+- [ ] **Riemann.** Ops people still run it, and a static binary on a
+      monitoring box is a real pitch. The core is streams of maps. The edges
+      are Netty, protobuf, and Java. Second wave.
+- [ ] **Metabase.** Proof the pitch works: BI users, a large Docker image,
+      slow start, and they do not care that it is Clojure. Not a starter.
+      JDBC, viz, and Java.
+
+Do not start here:
+
+- [ ] clj-kondo, clojure-lsp, Babashka, and jet — already native.
+- [ ] Logseq and Penpot’s UI — ClojureScript, not a JVM distribution problem.
+- [ ] Formatters and linters that need a real Clojure reader. FLAG is not that.
 
 ### 9. AI-native (2026’s language war)
 

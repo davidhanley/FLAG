@@ -1301,7 +1301,11 @@
     (is (= 6 ((comp) 6)))
     (is (= 6 ((comp +) 1 2 3)))
     (is (= 7 ((comp add1 *) 2 3)))
-    (is (= "7" ((comp (fn [x] (str x)) add1 *) 2 3)))))
+    (is (= "7" ((comp (fn [x] (str x)) add1 *) 2 3)))
+    (is (= 6 ((partial + 1) 2 3)))
+    (is (= {:n 4} ((partial apply max-key :n) [{:n 1} {:n 4}])))
+    (is (= {:n 4} ((comp (partial apply max-key :n) val) [:race [{:n 1} {:n 4} {:n 2}]])))
+    (is (= {:n 1} ((partial apply max-key :n) [{:n 1}])))))
 
 (deftest group-sort-max
   (testing "group-by sort-by sort max-key val"
@@ -1324,6 +1328,12 @@
     (is (= 3 (max 1 3 2)))
     (is (= 1 (min 1 3 2)))
     (is (= {:n 9} (max-key :n {:n 1} {:n 9})))
+    (is (= {:n 2} (max-key :n {:n 2} {:n 2} {:n 1})))
+    (is (= {:n 9} (apply max-key :n [{:n 1} {:n 9} {:n 3}])))
+    (is (= {:n 1} (apply max-key :n [{:n 1}])))
+    (is (= [1] (sort-by identity > [1])))
+    (is (= [] (sort-by identity [])))
+    (expect-exception (max-key :n) "at least one")
     (is (= 2 (val [:k 2])))))
 
 (deftest set-operations

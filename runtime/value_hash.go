@@ -146,5 +146,19 @@ func (valueHasher) Equal(a, b Value) bool {
 }
 
 func valueLess(a, b Value) bool {
+	// String() quotes strings and prefixes keywords with ":". Same-kind
+	// compares use the raw text so map/set key order stays put without an
+	// allocation per comparison. Mixed kinds still use String() (":name"
+	// vs a symbol name is not the same order as the bare names).
+	if _, ok := a.impl.(*stringImpl); ok {
+		if _, ok := b.impl.(*stringImpl); ok {
+			return a.StringValue() < b.StringValue()
+		}
+	}
+	if ak, ok := a.impl.(*symbolImpl); ok {
+		if bk, ok := b.impl.(*symbolImpl); ok && ak.obj.IsKeyword == bk.obj.IsKeyword {
+			return ak.obj.Name < bk.obj.Name
+		}
+	}
 	return a.String() < b.String()
 }

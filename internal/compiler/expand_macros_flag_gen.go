@@ -117,13 +117,13 @@ func compiler__string_node_q_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__unwrap_meta_arity_1(expr flagrt.Value) flagrt.Value {
 	for {
-		var if_result_171 flagrt.Value
+		var if_result_241 flagrt.Value
 		if flagrt.IsTruthy(compiler__meta_node_q_arity_1(expr)) {
-			if_result_171 = flagrt.KeywordGet(expr, macflagKw_target)
+			if_result_241 = flagrt.KeywordGet(expr, macflagKw_target)
 		} else {
-			if_result_171 = expr
+			if_result_241 = expr
 		}
-		return if_result_171
+		return if_result_241
 	}
 }
 func compiler__unwrap_meta_variadic(args ...flagrt.Value) flagrt.Value {
@@ -135,13 +135,13 @@ func compiler__unwrap_meta_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__node_children_arity_1(expr flagrt.Value) flagrt.Value {
 	for {
-		var if_result_172 flagrt.Value
+		var if_result_242 flagrt.Value
 		if flagrt.IsTruthy(compiler__map_node_q_arity_1(expr)) {
-			if_result_172 = flagrt.KeywordGet(expr, macflagKw_entries)
+			if_result_242 = flagrt.KeywordGet(expr, macflagKw_entries)
 		} else {
-			if_result_172 = flagrt.KeywordGet(expr, macflagKw_elements)
+			if_result_242 = flagrt.KeywordGet(expr, macflagKw_elements)
 		}
-		return if_result_172
+		return if_result_242
 	}
 }
 func compiler__node_children_variadic(args ...flagrt.Value) flagrt.Value {
@@ -153,13 +153,13 @@ func compiler__node_children_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__with_children_arity_2(expr flagrt.Value, children flagrt.Value) flagrt.Value {
 	for {
-		var if_result_173 flagrt.Value
+		var if_result_243 flagrt.Value
 		if flagrt.IsTruthy(compiler__map_node_q_arity_1(expr)) {
-			if_result_173 = flagrt.Assoc(expr, macflagKw_entries, children)
+			if_result_243 = flagrt.Assoc(expr, macflagKw_entries, children)
 		} else {
-			if_result_173 = flagrt.Assoc(expr, macflagKw_elements, children)
+			if_result_243 = flagrt.Assoc(expr, macflagKw_elements, children)
 		}
-		return if_result_173
+		return if_result_243
 	}
 }
 func compiler__with_children_variadic(args ...flagrt.Value) flagrt.Value {
@@ -171,29 +171,29 @@ func compiler__with_children_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__splice_node_q_arity_1(expr flagrt.Value) flagrt.Value {
 	for {
-		var let_result_177 flagrt.Value
+		var let_result_247 flagrt.Value
 		{
 			var or_tmp = compiler__list_node_q_arity_1(expr)
-			var if_result_176 flagrt.Value
+			var if_result_246 flagrt.Value
 			if flagrt.IsTruthy(or_tmp) {
-				if_result_176 = or_tmp
+				if_result_246 = or_tmp
 			} else {
-				var let_result_175 flagrt.Value
+				var let_result_245 flagrt.Value
 				{
 					var or_tmp = compiler__vector_node_q_arity_1(expr)
-					var if_result_174 flagrt.Value
+					var if_result_244 flagrt.Value
 					if flagrt.IsTruthy(or_tmp) {
-						if_result_174 = or_tmp
+						if_result_244 = or_tmp
 					} else {
-						if_result_174 = compiler__pipe_vector_node_q_arity_1(expr)
+						if_result_244 = compiler__pipe_vector_node_q_arity_1(expr)
 					}
-					let_result_175 = if_result_174
+					let_result_245 = if_result_244
 				}
-				if_result_176 = let_result_175
+				if_result_246 = let_result_245
 			}
-			let_result_177 = if_result_176
+			let_result_247 = if_result_246
 		}
-		return let_result_177
+		return let_result_247
 	}
 }
 func compiler__splice_node_q_variadic(args ...flagrt.Value) flagrt.Value {
@@ -205,29 +205,29 @@ func compiler__splice_node_q_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__walk_node_q_arity_1(expr flagrt.Value) flagrt.Value {
 	for {
-		var let_result_181 flagrt.Value
+		var let_result_251 flagrt.Value
 		{
 			var or_tmp = compiler__splice_node_q_arity_1(expr)
-			var if_result_180 flagrt.Value
+			var if_result_250 flagrt.Value
 			if flagrt.IsTruthy(or_tmp) {
-				if_result_180 = or_tmp
+				if_result_250 = or_tmp
 			} else {
-				var let_result_179 flagrt.Value
+				var let_result_249 flagrt.Value
 				{
 					var or_tmp = compiler__map_node_q_arity_1(expr)
-					var if_result_178 flagrt.Value
+					var if_result_248 flagrt.Value
 					if flagrt.IsTruthy(or_tmp) {
-						if_result_178 = or_tmp
+						if_result_248 = or_tmp
 					} else {
-						if_result_178 = compiler__set_node_q_arity_1(expr)
+						if_result_248 = compiler__set_node_q_arity_1(expr)
 					}
-					let_result_179 = if_result_178
+					let_result_249 = if_result_248
 				}
-				if_result_180 = let_result_179
+				if_result_250 = let_result_249
 			}
-			let_result_181 = if_result_180
+			let_result_251 = if_result_250
 		}
-		return let_result_181
+		return let_result_251
 	}
 }
 func compiler__walk_node_q_variadic(args ...flagrt.Value) flagrt.Value {
@@ -239,7 +239,7 @@ func compiler__walk_node_q_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__make_symbol_arity_1(name flagrt.Value) flagrt.Value {
 	for {
-		return flagrt.NewMap(macflagKw_kind, macflagKw_symbol, macflagKw_name, name)
+		return flagrt.NewMapLit(2, macflagKw_kind, macflagKw_symbol, macflagKw_name, name)
 	}
 }
 func compiler__make_symbol_variadic(args ...flagrt.Value) flagrt.Value {
@@ -251,7 +251,7 @@ func compiler__make_symbol_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__make_list_arity_1(elements flagrt.Value) flagrt.Value {
 	for {
-		return flagrt.NewMap(macflagKw_kind, macflagKw_list, macflagKw_elements, elements)
+		return flagrt.NewMapLit(2, macflagKw_kind, macflagKw_list, macflagKw_elements, elements)
 	}
 }
 func compiler__make_list_variadic(args ...flagrt.Value) flagrt.Value {
@@ -263,7 +263,7 @@ func compiler__make_list_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__wrap_literal_arity_1(expr flagrt.Value) flagrt.Value {
 	for {
-		return flagrt.NewMap(macflagKw_kind, macflagKw_macro_literal, macflagKw_inner, expr)
+		return flagrt.NewMapLit(2, macflagKw_kind, macflagKw_macro_literal, macflagKw_inner, expr)
 	}
 }
 func compiler__wrap_literal_variadic(args ...flagrt.Value) flagrt.Value {
@@ -275,13 +275,13 @@ func compiler__wrap_literal_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__unwrap_literal_arity_1(expr flagrt.Value) flagrt.Value {
 	for {
-		var if_result_182 flagrt.Value
+		var if_result_252 flagrt.Value
 		if flagrt.Eq(macflagKw_macro_literal, flagrt.KeywordGet(expr, macflagKw_kind)) {
-			if_result_182 = compiler__unwrap_literal_arity_1(flagrt.KeywordGet(expr, macflagKw_inner))
+			if_result_252 = compiler__unwrap_literal_arity_1(flagrt.KeywordGet(expr, macflagKw_inner))
 		} else {
-			if_result_182 = expr
+			if_result_252 = expr
 		}
-		return if_result_182
+		return if_result_252
 	}
 }
 func compiler__unwrap_literal_variadic(args ...flagrt.Value) flagrt.Value {
@@ -293,47 +293,47 @@ func compiler__unwrap_literal_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__unwrap_literal_tree_arity_1(expr flagrt.Value) flagrt.Value {
 	for {
-		var let_result_189 flagrt.Value
+		var let_result_259 flagrt.Value
 		{
 			var expr = compiler__unwrap_literal_arity_1(expr)
-			var if_result_188 flagrt.Value
+			var if_result_258 flagrt.Value
 			if flagrt.IsTruthy(compiler__walk_node_q_arity_1(expr)) {
-				if_result_188 = compiler__with_children_arity_2(expr, func() flagrt.Value {
+				if_result_258 = compiler__with_children_arity_2(expr, func() flagrt.Value {
 					var remaining = compiler__node_children_arity_1(expr)
 					var acc = macflagPipeVec
 					for {
-						var if_result_185 flagrt.Value
+						var if_result_255 flagrt.Value
 						if flagrt.IsEmpty(remaining) {
-							if_result_185 = acc
+							if_result_255 = acc
 						} else {
-							var recur_183 = flagrt.Rest(remaining)
-							var recur_184 = flagrt.Conj(acc, compiler__unwrap_literal_tree_arity_1(flagrt.First(remaining)))
-							remaining = recur_183
-							acc = recur_184
+							var recur_253 = flagrt.Rest(remaining)
+							var recur_254 = flagrt.Conj(acc, compiler__unwrap_literal_tree_arity_1(flagrt.First(remaining)))
+							remaining = recur_253
+							acc = recur_254
 							continue
-							if_result_185 = flagrt.NilValue
+							if_result_255 = flagrt.NilValue
 						}
-						return if_result_185
+						return if_result_255
 					}
 				}())
 			} else {
-				var if_result_187 flagrt.Value
+				var if_result_257 flagrt.Value
 				if flagrt.IsTruthy(compiler__hash_fn_node_q_arity_1(expr)) {
-					if_result_187 = flagrt.Assoc(expr, macflagKw_body, compiler__unwrap_literal_tree_arity_1(flagrt.KeywordGet(expr, macflagKw_body)))
+					if_result_257 = flagrt.Assoc(expr, macflagKw_body, compiler__unwrap_literal_tree_arity_1(flagrt.KeywordGet(expr, macflagKw_body)))
 				} else {
-					var if_result_186 flagrt.Value
+					var if_result_256 flagrt.Value
 					if flagrt.IsTruthy(compiler__meta_node_q_arity_1(expr)) {
-						if_result_186 = flagrt.Assoc(expr, macflagKw_meta, compiler__unwrap_literal_tree_arity_1(flagrt.KeywordGet(expr, macflagKw_meta)), macflagKw_target, compiler__unwrap_literal_tree_arity_1(flagrt.KeywordGet(expr, macflagKw_target)))
+						if_result_256 = flagrt.Assoc(expr, macflagKw_meta, compiler__unwrap_literal_tree_arity_1(flagrt.KeywordGet(expr, macflagKw_meta)), macflagKw_target, compiler__unwrap_literal_tree_arity_1(flagrt.KeywordGet(expr, macflagKw_target)))
 					} else {
-						if_result_186 = expr
+						if_result_256 = expr
 					}
-					if_result_187 = if_result_186
+					if_result_257 = if_result_256
 				}
-				if_result_188 = if_result_187
+				if_result_258 = if_result_257
 			}
-			let_result_189 = if_result_188
+			let_result_259 = if_result_258
 		}
-		return let_result_189
+		return let_result_259
 	}
 }
 func compiler__unwrap_literal_tree_variadic(args ...flagrt.Value) flagrt.Value {
@@ -345,46 +345,46 @@ func compiler__unwrap_literal_tree_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__macro_definition_q_arity_1(expr flagrt.Value) flagrt.Value {
 	for {
-		var let_result_196 flagrt.Value
+		var let_result_266 flagrt.Value
 		{
 			var and_tmp = compiler__list_node_q_arity_1(expr)
-			var if_result_195 flagrt.Value
+			var if_result_265 flagrt.Value
 			if flagrt.IsTruthy(and_tmp) {
-				var let_result_194 flagrt.Value
+				var let_result_264 flagrt.Value
 				{
-					var if_result_190 bool
+					var if_result_260 bool
 					if flagrt.IsEmpty(compiler__node_children_arity_1(expr)) {
-						if_result_190 = false
+						if_result_260 = false
 					} else {
-						if_result_190 = true
+						if_result_260 = true
 					}
-					var and_tmp = if_result_190
-					var if_result_193 flagrt.Value
+					var and_tmp = if_result_260
+					var if_result_263 flagrt.Value
 					if and_tmp {
-						var let_result_192 flagrt.Value
+						var let_result_262 flagrt.Value
 						{
 							var and_tmp = compiler__symbol_node_q_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(compiler__node_children_arity_1(expr))))
-							var if_result_191 flagrt.Value
+							var if_result_261 flagrt.Value
 							if flagrt.IsTruthy(and_tmp) {
-								if_result_191 = flagrt.NewBool(flagrt.Eq(flagrt.NewString("defmacro"), flagrt.KeywordGet(compiler__unwrap_meta_arity_1(flagrt.First(compiler__node_children_arity_1(expr))), macflagKw_name)))
+								if_result_261 = flagrt.NewBool(flagrt.Eq(flagrt.NewString("defmacro"), flagrt.KeywordGet(compiler__unwrap_meta_arity_1(flagrt.First(compiler__node_children_arity_1(expr))), macflagKw_name)))
 							} else {
-								if_result_191 = and_tmp
+								if_result_261 = and_tmp
 							}
-							let_result_192 = if_result_191
+							let_result_262 = if_result_261
 						}
-						if_result_193 = let_result_192
+						if_result_263 = let_result_262
 					} else {
-						if_result_193 = flagrt.NewBool(and_tmp)
+						if_result_263 = flagrt.NewBool(and_tmp)
 					}
-					let_result_194 = if_result_193
+					let_result_264 = if_result_263
 				}
-				if_result_195 = let_result_194
+				if_result_265 = let_result_264
 			} else {
-				if_result_195 = and_tmp
+				if_result_265 = and_tmp
 			}
-			let_result_196 = if_result_195
+			let_result_266 = if_result_265
 		}
-		return let_result_196
+		return let_result_266
 	}
 }
 func compiler__macro_definition_q_variadic(args ...flagrt.Value) flagrt.Value {
@@ -400,18 +400,18 @@ func compiler__append_all_arity_2(target flagrt.Value, items flagrt.Value) flagr
 			var remaining = items
 			var out = target
 			for {
-				var if_result_199 flagrt.Value
+				var if_result_269 flagrt.Value
 				if flagrt.IsEmpty(remaining) {
-					if_result_199 = out
+					if_result_269 = out
 				} else {
-					var recur_197 = flagrt.Rest(remaining)
-					var recur_198 = flagrt.Conj(out, flagrt.First(remaining))
-					remaining = recur_197
-					out = recur_198
+					var recur_267 = flagrt.Rest(remaining)
+					var recur_268 = flagrt.Conj(out, flagrt.First(remaining))
+					remaining = recur_267
+					out = recur_268
 					continue
-					if_result_199 = flagrt.NilValue
+					if_result_269 = flagrt.NilValue
 				}
-				return if_result_199
+				return if_result_269
 			}
 		}()
 	}
@@ -437,261 +437,261 @@ func compiler__nth_node_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__node_equal_q_arity_2(a flagrt.Value, b flagrt.Value) flagrt.Value {
 	for {
-		var let_result_201 bool
+		var let_result_271 bool
 		{
 			var or_tmp = flagrt.IsNil(a)
-			var if_result_200 bool
+			var if_result_270 bool
 			if or_tmp {
-				if_result_200 = or_tmp
+				if_result_270 = or_tmp
 			} else {
-				if_result_200 = flagrt.IsNil(b)
+				if_result_270 = flagrt.IsNil(b)
 			}
-			let_result_201 = if_result_200
+			let_result_271 = if_result_270
 		}
-		var if_result_243 flagrt.Value
-		if let_result_201 {
-			var let_result_203 bool
+		var if_result_313 flagrt.Value
+		if let_result_271 {
+			var let_result_273 bool
 			{
 				var and_tmp = flagrt.IsNil(a)
-				var if_result_202 bool
+				var if_result_272 bool
 				if and_tmp {
-					if_result_202 = flagrt.IsNil(b)
+					if_result_272 = flagrt.IsNil(b)
 				} else {
-					if_result_202 = and_tmp
+					if_result_272 = and_tmp
 				}
-				let_result_203 = if_result_202
+				let_result_273 = if_result_272
 			}
-			if_result_243 = flagrt.NewBool(let_result_203)
+			if_result_313 = flagrt.NewBool(let_result_273)
 		} else {
-			var let_result_242 flagrt.Value
+			var let_result_312 flagrt.Value
 			{
 				var kind = flagrt.KeywordGet(a, macflagKw_kind)
-				var if_result_204 bool
+				var if_result_274 bool
 				if flagrt.Eq(kind, flagrt.KeywordGet(b, macflagKw_kind)) {
-					if_result_204 = false
+					if_result_274 = false
 				} else {
-					if_result_204 = true
+					if_result_274 = true
 				}
-				var if_result_241 flagrt.Value
-				if if_result_204 {
-					if_result_241 = flagrt.NewBool(false)
+				var if_result_311 flagrt.Value
+				if if_result_274 {
+					if_result_311 = flagrt.NewBool(false)
 				} else {
-					var let_result_208 bool
+					var let_result_278 bool
 					{
 						var or_tmp = flagrt.Eq(kind, macflagKw_symbol)
-						var if_result_207 bool
+						var if_result_277 bool
 						if or_tmp {
-							if_result_207 = or_tmp
+							if_result_277 = or_tmp
 						} else {
-							var let_result_206 bool
+							var let_result_276 bool
 							{
 								var or_tmp = flagrt.Eq(kind, macflagKw_keyword)
-								var if_result_205 bool
+								var if_result_275 bool
 								if or_tmp {
-									if_result_205 = or_tmp
+									if_result_275 = or_tmp
 								} else {
-									if_result_205 = flagrt.Eq(kind, macflagKw_quoted_symbol)
+									if_result_275 = flagrt.Eq(kind, macflagKw_quoted_symbol)
 								}
-								let_result_206 = if_result_205
+								let_result_276 = if_result_275
 							}
-							if_result_207 = let_result_206
+							if_result_277 = let_result_276
 						}
-						let_result_208 = if_result_207
+						let_result_278 = if_result_277
 					}
-					var if_result_240 flagrt.Value
-					if let_result_208 {
-						if_result_240 = flagrt.NewBool(flagrt.Eq(flagrt.KeywordGet(a, macflagKw_name), flagrt.KeywordGet(b, macflagKw_name)))
+					var if_result_310 flagrt.Value
+					if let_result_278 {
+						if_result_310 = flagrt.NewBool(flagrt.Eq(flagrt.KeywordGet(a, macflagKw_name), flagrt.KeywordGet(b, macflagKw_name)))
 					} else {
-						var if_result_239 flagrt.Value
+						var if_result_309 flagrt.Value
 						if flagrt.Eq(kind, macflagKw_string) {
-							if_result_239 = flagrt.NewBool(flagrt.Eq(flagrt.KeywordGet(a, macflagKw_value), flagrt.KeywordGet(b, macflagKw_value)))
+							if_result_309 = flagrt.NewBool(flagrt.Eq(flagrt.KeywordGet(a, macflagKw_value), flagrt.KeywordGet(b, macflagKw_value)))
 						} else {
-							var if_result_238 flagrt.Value
+							var if_result_308 flagrt.Value
 							if flagrt.Eq(kind, macflagKw_char) {
-								if_result_238 = flagrt.NewBool(flagrt.Eq(flagrt.KeywordGet(a, macflagKw_value), flagrt.KeywordGet(b, macflagKw_value)))
+								if_result_308 = flagrt.NewBool(flagrt.Eq(flagrt.KeywordGet(a, macflagKw_value), flagrt.KeywordGet(b, macflagKw_value)))
 							} else {
-								var if_result_237 flagrt.Value
+								var if_result_307 flagrt.Value
 								if flagrt.Eq(kind, macflagKw_int) {
-									if_result_237 = flagrt.NewBool(flagrt.Eq(flagrt.KeywordGet(a, macflagKw_value), flagrt.KeywordGet(b, macflagKw_value)))
+									if_result_307 = flagrt.NewBool(flagrt.Eq(flagrt.KeywordGet(a, macflagKw_value), flagrt.KeywordGet(b, macflagKw_value)))
 								} else {
-									var if_result_236 flagrt.Value
+									var if_result_306 flagrt.Value
 									if flagrt.Eq(kind, macflagKw_bigint) {
-										if_result_236 = flagrt.NewBool(flagrt.Eq(flagrt.KeywordGet(a, macflagKw_value), flagrt.KeywordGet(b, macflagKw_value)))
+										if_result_306 = flagrt.NewBool(flagrt.Eq(flagrt.KeywordGet(a, macflagKw_value), flagrt.KeywordGet(b, macflagKw_value)))
 									} else {
-										var if_result_235 flagrt.Value
+										var if_result_305 flagrt.Value
 										if flagrt.Eq(kind, macflagKw_float) {
-											var let_result_210 bool
+											var let_result_280 bool
 											{
 												var and_tmp = flagrt.Eq(flagrt.KeywordGet(a, macflagKw_raw), flagrt.KeywordGet(b, macflagKw_raw))
-												var if_result_209 bool
+												var if_result_279 bool
 												if and_tmp {
-													if_result_209 = flagrt.Eq(flagrt.KeywordGet(a, macflagKw_value), flagrt.KeywordGet(b, macflagKw_value))
+													if_result_279 = flagrt.Eq(flagrt.KeywordGet(a, macflagKw_value), flagrt.KeywordGet(b, macflagKw_value))
 												} else {
-													if_result_209 = and_tmp
+													if_result_279 = and_tmp
 												}
-												let_result_210 = if_result_209
+												let_result_280 = if_result_279
 											}
-											if_result_235 = flagrt.NewBool(let_result_210)
+											if_result_305 = flagrt.NewBool(let_result_280)
 										} else {
-											var if_result_234 flagrt.Value
+											var if_result_304 flagrt.Value
 											if flagrt.Eq(kind, macflagKw_ratio) {
-												var let_result_212 bool
+												var let_result_282 bool
 												{
 													var and_tmp = flagrt.Eq(flagrt.KeywordGet(a, macflagKw_numerator), flagrt.KeywordGet(b, macflagKw_numerator))
-													var if_result_211 bool
+													var if_result_281 bool
 													if and_tmp {
-														if_result_211 = flagrt.Eq(flagrt.KeywordGet(a, macflagKw_denominator), flagrt.KeywordGet(b, macflagKw_denominator))
+														if_result_281 = flagrt.Eq(flagrt.KeywordGet(a, macflagKw_denominator), flagrt.KeywordGet(b, macflagKw_denominator))
 													} else {
-														if_result_211 = and_tmp
+														if_result_281 = and_tmp
 													}
-													let_result_212 = if_result_211
+													let_result_282 = if_result_281
 												}
-												if_result_234 = flagrt.NewBool(let_result_212)
+												if_result_304 = flagrt.NewBool(let_result_282)
 											} else {
-												var if_result_233 flagrt.Value
+												var if_result_303 flagrt.Value
 												if flagrt.Eq(kind, macflagKw_hash_fn) {
-													if_result_233 = compiler__node_equal_q_arity_2(flagrt.KeywordGet(a, macflagKw_body), flagrt.KeywordGet(b, macflagKw_body))
+													if_result_303 = compiler__node_equal_q_arity_2(flagrt.KeywordGet(a, macflagKw_body), flagrt.KeywordGet(b, macflagKw_body))
 												} else {
-													var if_result_232 flagrt.Value
+													var if_result_302 flagrt.Value
 													if flagrt.Eq(kind, macflagKw_meta) {
-														var let_result_214 flagrt.Value
+														var let_result_284 flagrt.Value
 														{
 															var and_tmp = compiler__node_equal_q_arity_2(flagrt.KeywordGet(a, macflagKw_meta), flagrt.KeywordGet(b, macflagKw_meta))
-															var if_result_213 flagrt.Value
+															var if_result_283 flagrt.Value
 															if flagrt.IsTruthy(and_tmp) {
-																if_result_213 = compiler__node_equal_q_arity_2(flagrt.KeywordGet(a, macflagKw_target), flagrt.KeywordGet(b, macflagKw_target))
+																if_result_283 = compiler__node_equal_q_arity_2(flagrt.KeywordGet(a, macflagKw_target), flagrt.KeywordGet(b, macflagKw_target))
 															} else {
-																if_result_213 = and_tmp
+																if_result_283 = and_tmp
 															}
-															let_result_214 = if_result_213
+															let_result_284 = if_result_283
 														}
-														if_result_232 = let_result_214
+														if_result_302 = let_result_284
 													} else {
-														var if_result_231 flagrt.Value
+														var if_result_301 flagrt.Value
 														if flagrt.IsTruthy(compiler__walk_node_q_arity_1(a)) {
-															var let_result_221 flagrt.Value
+															var let_result_291 flagrt.Value
 															{
 																var as = compiler__node_children_arity_1(a)
 																var bs = compiler__node_children_arity_1(b)
-																var if_result_215 bool
+																var if_result_285 bool
 																if flagrt.Eq(flagrt.NewLong(int64(flagrt.Count(as))), flagrt.NewLong(int64(flagrt.Count(bs)))) {
-																	if_result_215 = false
+																	if_result_285 = false
 																} else {
-																	if_result_215 = true
+																	if_result_285 = true
 																}
-																var if_result_220 flagrt.Value
-																if if_result_215 {
-																	if_result_220 = flagrt.NewBool(false)
+																var if_result_290 flagrt.Value
+																if if_result_285 {
+																	if_result_290 = flagrt.NewBool(false)
 																} else {
-																	if_result_220 = func() flagrt.Value {
+																	if_result_290 = func() flagrt.Value {
 																		var left = as
 																		var right = bs
 																		for {
-																			var if_result_219 flagrt.Value
+																			var if_result_289 flagrt.Value
 																			if flagrt.IsEmpty(left) {
-																				if_result_219 = flagrt.NewBool(true)
+																				if_result_289 = flagrt.NewBool(true)
 																			} else {
-																				var if_result_218 flagrt.Value
+																				var if_result_288 flagrt.Value
 																				if flagrt.IsTruthy(compiler__node_equal_q_arity_2(flagrt.First(left), flagrt.First(right))) {
-																					var recur_216 = flagrt.Rest(left)
-																					var recur_217 = flagrt.Rest(right)
-																					left = recur_216
-																					right = recur_217
+																					var recur_286 = flagrt.Rest(left)
+																					var recur_287 = flagrt.Rest(right)
+																					left = recur_286
+																					right = recur_287
 																					continue
-																					if_result_218 = flagrt.NilValue
+																					if_result_288 = flagrt.NilValue
 																				} else {
-																					if_result_218 = flagrt.NewBool(false)
+																					if_result_288 = flagrt.NewBool(false)
 																				}
-																				if_result_219 = if_result_218
+																				if_result_289 = if_result_288
 																			}
-																			return if_result_219
+																			return if_result_289
 																		}
 																	}()
 																}
-																let_result_221 = if_result_220
+																let_result_291 = if_result_290
 															}
-															if_result_231 = let_result_221
+															if_result_301 = let_result_291
 														} else {
-															var if_result_230 flagrt.Value
+															var if_result_300 flagrt.Value
 															if flagrt.Eq(kind, macflagKw_quoted_list) {
-																var let_result_228 flagrt.Value
+																var let_result_298 flagrt.Value
 																{
 																	var as = flagrt.KeywordGet(a, macflagKw_elements)
 																	var bs = flagrt.KeywordGet(b, macflagKw_elements)
-																	var if_result_222 bool
+																	var if_result_292 bool
 																	if flagrt.Eq(flagrt.NewLong(int64(flagrt.Count(as))), flagrt.NewLong(int64(flagrt.Count(bs)))) {
-																		if_result_222 = false
+																		if_result_292 = false
 																	} else {
-																		if_result_222 = true
+																		if_result_292 = true
 																	}
-																	var if_result_227 flagrt.Value
-																	if if_result_222 {
-																		if_result_227 = flagrt.NewBool(false)
+																	var if_result_297 flagrt.Value
+																	if if_result_292 {
+																		if_result_297 = flagrt.NewBool(false)
 																	} else {
-																		if_result_227 = func() flagrt.Value {
+																		if_result_297 = func() flagrt.Value {
 																			var left = as
 																			var right = bs
 																			for {
-																				var if_result_226 flagrt.Value
+																				var if_result_296 flagrt.Value
 																				if flagrt.IsEmpty(left) {
-																					if_result_226 = flagrt.NewBool(true)
+																					if_result_296 = flagrt.NewBool(true)
 																				} else {
-																					var if_result_225 flagrt.Value
+																					var if_result_295 flagrt.Value
 																					if flagrt.IsTruthy(compiler__node_equal_q_arity_2(flagrt.First(left), flagrt.First(right))) {
-																						var recur_223 = flagrt.Rest(left)
-																						var recur_224 = flagrt.Rest(right)
-																						left = recur_223
-																						right = recur_224
+																						var recur_293 = flagrt.Rest(left)
+																						var recur_294 = flagrt.Rest(right)
+																						left = recur_293
+																						right = recur_294
 																						continue
-																						if_result_225 = flagrt.NilValue
+																						if_result_295 = flagrt.NilValue
 																					} else {
-																						if_result_225 = flagrt.NewBool(false)
+																						if_result_295 = flagrt.NewBool(false)
 																					}
-																					if_result_226 = if_result_225
+																					if_result_296 = if_result_295
 																				}
-																				return if_result_226
+																				return if_result_296
 																			}
 																		}()
 																	}
-																	let_result_228 = if_result_227
+																	let_result_298 = if_result_297
 																}
-																if_result_230 = let_result_228
+																if_result_300 = let_result_298
 															} else {
-																var if_result_229 flagrt.Value
+																var if_result_299 flagrt.Value
 																if true {
-																	if_result_229 = flagrt.NewBool(false)
+																	if_result_299 = flagrt.NewBool(false)
 																} else {
-																	if_result_229 = flagrt.NilValue
+																	if_result_299 = flagrt.NilValue
 																}
-																if_result_230 = if_result_229
+																if_result_300 = if_result_299
 															}
-															if_result_231 = if_result_230
+															if_result_301 = if_result_300
 														}
-														if_result_232 = if_result_231
+														if_result_302 = if_result_301
 													}
-													if_result_233 = if_result_232
+													if_result_303 = if_result_302
 												}
-												if_result_234 = if_result_233
+												if_result_304 = if_result_303
 											}
-											if_result_235 = if_result_234
+											if_result_305 = if_result_304
 										}
-										if_result_236 = if_result_235
+										if_result_306 = if_result_305
 									}
-									if_result_237 = if_result_236
+									if_result_307 = if_result_306
 								}
-								if_result_238 = if_result_237
+								if_result_308 = if_result_307
 							}
-							if_result_239 = if_result_238
+							if_result_309 = if_result_308
 						}
-						if_result_240 = if_result_239
+						if_result_310 = if_result_309
 					}
-					if_result_241 = if_result_240
+					if_result_311 = if_result_310
 				}
-				let_result_242 = if_result_241
+				let_result_312 = if_result_311
 			}
-			if_result_243 = let_result_242
+			if_result_313 = let_result_312
 		}
-		return if_result_243
+		return if_result_313
 	}
 }
 func compiler__node_equal_q_variadic(args ...flagrt.Value) flagrt.Value {
@@ -703,18 +703,18 @@ func compiler__node_equal_q_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__amp_param_q_arity_1(node flagrt.Value) flagrt.Value {
 	for {
-		var let_result_245 flagrt.Value
+		var let_result_315 flagrt.Value
 		{
 			var and_tmp = compiler__symbol_node_q_arity_1(node)
-			var if_result_244 flagrt.Value
+			var if_result_314 flagrt.Value
 			if flagrt.IsTruthy(and_tmp) {
-				if_result_244 = flagrt.NewBool(flagrt.Eq(flagrt.NewString("&"), flagrt.KeywordGet(node, macflagKw_name)))
+				if_result_314 = flagrt.NewBool(flagrt.Eq(flagrt.NewString("&"), flagrt.KeywordGet(node, macflagKw_name)))
 			} else {
-				if_result_244 = and_tmp
+				if_result_314 = and_tmp
 			}
-			let_result_245 = if_result_244
+			let_result_315 = if_result_314
 		}
-		return let_result_245
+		return let_result_315
 	}
 }
 func compiler__amp_param_q_variadic(args ...flagrt.Value) flagrt.Value {
@@ -726,90 +726,90 @@ func compiler__amp_param_q_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__parse_macro_kwargs_tail_arity_4(params flagrt.Value, rest_param flagrt.Value, tail flagrt.Value, params_node flagrt.Value) flagrt.Value {
 	for {
-		var if_result_257 flagrt.Value
+		var if_result_327 flagrt.Value
 		if flagrt.IsEmpty(tail) {
-			if_result_257 = func() flagrt.Value {
-				flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro & expects a binding form"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_form, params_node)))
+			if_result_327 = func() flagrt.Value {
+				flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro & expects a binding form"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_form, params_node)))
 				return flagrt.NilValue
 			}()
 		} else {
-			var let_result_256 flagrt.Value
+			var let_result_326 flagrt.Value
 			{
 				var next = compiler__unwrap_meta_arity_1(flagrt.First(tail))
 				var after = flagrt.Rest(tail)
-				var if_result_255 flagrt.Value
+				var if_result_325 flagrt.Value
 				if flagrt.IsTruthy(compiler__map_node_q_arity_1(next)) {
-					var if_result_246 bool
+					var if_result_316 bool
 					if flagrt.IsEmpty(after) {
-						if_result_246 = false
+						if_result_316 = false
 					} else {
-						if_result_246 = true
+						if_result_316 = true
 					}
-					var if_result_247 flagrt.Value
-					if if_result_246 {
-						if_result_247 = func() flagrt.Value {
-							flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro keyword parameters must be last"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_form, params_node)))
+					var if_result_317 flagrt.Value
+					if if_result_316 {
+						if_result_317 = func() flagrt.Value {
+							flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro keyword parameters must be last"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_form, params_node)))
 							return flagrt.NilValue
 						}()
 					} else {
-						if_result_247 = flagrt.NewMap(macflagKw_params, params, macflagKw_rest_param, rest_param, macflagKw_kwargs_spec, next)
+						if_result_317 = flagrt.NewMapLit(3, macflagKw_params, params, macflagKw_rest_param, rest_param, macflagKw_kwargs_spec, next)
 					}
-					if_result_255 = if_result_247
+					if_result_325 = if_result_317
 				} else {
-					var let_result_250 flagrt.Value
+					var let_result_320 flagrt.Value
 					{
-						var if_result_248 bool
+						var if_result_318 bool
 						if flagrt.IsTruthy(compiler__symbol_node_q_arity_1(next)) {
-							if_result_248 = false
+							if_result_318 = false
 						} else {
-							if_result_248 = true
+							if_result_318 = true
 						}
-						var or_tmp = if_result_248
-						var if_result_249 flagrt.Value
+						var or_tmp = if_result_318
+						var if_result_319 flagrt.Value
 						if or_tmp {
-							if_result_249 = flagrt.NewBool(or_tmp)
+							if_result_319 = flagrt.NewBool(or_tmp)
 						} else {
-							if_result_249 = compiler__amp_param_q_arity_1(next)
+							if_result_319 = compiler__amp_param_q_arity_1(next)
 						}
-						let_result_250 = if_result_249
+						let_result_320 = if_result_319
 					}
-					var if_result_254 flagrt.Value
-					if flagrt.IsTruthy(let_result_250) {
-						if_result_254 = func() flagrt.Value {
-							flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro varargs expects symbol or map after &"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_form, params_node)))
+					var if_result_324 flagrt.Value
+					if flagrt.IsTruthy(let_result_320) {
+						if_result_324 = func() flagrt.Value {
+							flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro varargs expects symbol or map after &"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_form, params_node)))
 							return flagrt.NilValue
 						}()
 					} else {
-						var if_result_253 flagrt.Value
+						var if_result_323 flagrt.Value
 						if flagrt.IsEmpty(after) {
-							if_result_253 = flagrt.NewMap(macflagKw_params, params, macflagKw_rest_param, flagrt.KeywordGet(next, macflagKw_name), macflagKw_kwargs_spec, flagrt.NilValue)
+							if_result_323 = flagrt.NewMapLit(3, macflagKw_params, params, macflagKw_rest_param, flagrt.KeywordGet(next, macflagKw_name), macflagKw_kwargs_spec, flagrt.NilValue)
 						} else {
-							var if_result_251 bool
+							var if_result_321 bool
 							if flagrt.IsTruthy(compiler__amp_param_q_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(after)))) {
-								if_result_251 = false
+								if_result_321 = false
 							} else {
-								if_result_251 = true
+								if_result_321 = true
 							}
-							var if_result_252 flagrt.Value
-							if if_result_251 {
-								if_result_252 = func() flagrt.Value {
-									flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro after rest expects & {:keys ...}"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_form, params_node)))
+							var if_result_322 flagrt.Value
+							if if_result_321 {
+								if_result_322 = func() flagrt.Value {
+									flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro after rest expects & {:keys ...}"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_form, params_node)))
 									return flagrt.NilValue
 								}()
 							} else {
-								if_result_252 = compiler__parse_macro_kwargs_tail_arity_4(params, flagrt.KeywordGet(next, macflagKw_name), flagrt.Rest(after), params_node)
+								if_result_322 = compiler__parse_macro_kwargs_tail_arity_4(params, flagrt.KeywordGet(next, macflagKw_name), flagrt.Rest(after), params_node)
 							}
-							if_result_253 = if_result_252
+							if_result_323 = if_result_322
 						}
-						if_result_254 = if_result_253
+						if_result_324 = if_result_323
 					}
-					if_result_255 = if_result_254
+					if_result_325 = if_result_324
 				}
-				let_result_256 = if_result_255
+				let_result_326 = if_result_325
 			}
-			if_result_257 = let_result_256
+			if_result_327 = let_result_326
 		}
-		return if_result_257
+		return if_result_327
 	}
 }
 func compiler__parse_macro_kwargs_tail_variadic(args ...flagrt.Value) flagrt.Value {
@@ -821,65 +821,65 @@ func compiler__parse_macro_kwargs_tail_variadic(args ...flagrt.Value) flagrt.Val
 
 func compiler__parse_macro_params_arity_1(params_node flagrt.Value) flagrt.Value {
 	for {
-		var if_result_258 bool
+		var if_result_328 bool
 		if flagrt.IsTruthy(compiler__vector_node_q_arity_1(params_node)) {
-			if_result_258 = false
+			if_result_328 = false
 		} else {
-			if_result_258 = true
+			if_result_328 = true
 		}
-		var if_result_266 flagrt.Value
-		if if_result_258 {
-			if_result_266 = func() flagrt.Value {
-				flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro expects a parameter vector"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_form, params_node)))
+		var if_result_336 flagrt.Value
+		if if_result_328 {
+			if_result_336 = func() flagrt.Value {
+				flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro expects a parameter vector"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_form, params_node)))
 				return flagrt.NilValue
 			}()
 		} else {
-			if_result_266 = func() flagrt.Value {
+			if_result_336 = func() flagrt.Value {
 				var remaining = compiler__node_children_arity_1(params_node)
 				var params = macflagPipeVec
 				for {
-					var if_result_265 flagrt.Value
+					var if_result_335 flagrt.Value
 					if flagrt.IsEmpty(remaining) {
-						if_result_265 = flagrt.NewMap(macflagKw_params, params, macflagKw_rest_param, flagrt.NilValue, macflagKw_kwargs_spec, flagrt.NilValue)
+						if_result_335 = flagrt.NewMapLit(3, macflagKw_params, params, macflagKw_rest_param, flagrt.NilValue, macflagKw_kwargs_spec, flagrt.NilValue)
 					} else {
-						var let_result_264 flagrt.Value
+						var let_result_334 flagrt.Value
 						{
 							var param_node = compiler__unwrap_meta_arity_1(flagrt.First(remaining))
-							var if_result_263 flagrt.Value
+							var if_result_333 flagrt.Value
 							if flagrt.IsTruthy(compiler__amp_param_q_arity_1(param_node)) {
-								if_result_263 = compiler__parse_macro_kwargs_tail_arity_4(params, flagrt.NilValue, flagrt.Rest(remaining), params_node)
+								if_result_333 = compiler__parse_macro_kwargs_tail_arity_4(params, flagrt.NilValue, flagrt.Rest(remaining), params_node)
 							} else {
-								var if_result_259 bool
+								var if_result_329 bool
 								if flagrt.IsTruthy(compiler__symbol_node_q_arity_1(param_node)) {
-									if_result_259 = false
+									if_result_329 = false
 								} else {
-									if_result_259 = true
+									if_result_329 = true
 								}
-								var if_result_262 flagrt.Value
-								if if_result_259 {
-									if_result_262 = func() flagrt.Value {
-										flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro parameters must be symbols"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_form, params_node)))
+								var if_result_332 flagrt.Value
+								if if_result_329 {
+									if_result_332 = func() flagrt.Value {
+										flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro parameters must be symbols"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_form, params_node)))
 										return flagrt.NilValue
 									}()
 								} else {
-									var recur_260 = flagrt.Rest(remaining)
-									var recur_261 = flagrt.Conj(params, flagrt.KeywordGet(param_node, macflagKw_name))
-									remaining = recur_260
-									params = recur_261
+									var recur_330 = flagrt.Rest(remaining)
+									var recur_331 = flagrt.Conj(params, flagrt.KeywordGet(param_node, macflagKw_name))
+									remaining = recur_330
+									params = recur_331
 									continue
-									if_result_262 = flagrt.NilValue
+									if_result_332 = flagrt.NilValue
 								}
-								if_result_263 = if_result_262
+								if_result_333 = if_result_332
 							}
-							let_result_264 = if_result_263
+							let_result_334 = if_result_333
 						}
-						if_result_265 = let_result_264
+						if_result_335 = let_result_334
 					}
-					return if_result_265
+					return if_result_335
 				}
 			}()
 		}
-		return if_result_266
+		return if_result_336
 	}
 }
 func compiler__parse_macro_params_variadic(args ...flagrt.Value) flagrt.Value {
@@ -891,187 +891,187 @@ func compiler__parse_macro_params_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__compile_multi_arity_arity_3(name flagrt.Value, children flagrt.Value, start flagrt.Value) flagrt.Value {
 	for {
-		var let_result_298 flagrt.Value
+		var let_result_368 flagrt.Value
 		{
 			var arity_forms = flagrt.Drop(start, children)
-			var if_result_297 flagrt.Value
+			var if_result_367 flagrt.Value
 			if flagrt.IsEmpty(arity_forms) {
-				if_result_297 = func() flagrt.Value {
-					flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro expects at least one arity"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_name, name)))
+				if_result_367 = func() flagrt.Value {
+					flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro expects at least one arity"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_name, name)))
 					return flagrt.NilValue
 				}()
 			} else {
-				if_result_297 = func() flagrt.Value {
+				if_result_367 = func() flagrt.Value {
 					var remaining = arity_forms
 					var arities = macflagPipeVec
 					var seen = macflagMap
 					var max_fixed = macflagLong__1
 					var rest_min = macflagLong__1
 					for {
-						var if_result_296 flagrt.Value
+						var if_result_366 flagrt.Value
 						if flagrt.IsEmpty(remaining) {
-							var let_result_268 bool
+							var let_result_338 bool
 							{
 								var and_tmp = flagrt.Ge(rest_min, macflagLong_0)
-								var if_result_267 bool
+								var if_result_337 bool
 								if and_tmp {
-									if_result_267 = flagrt.Gt(max_fixed, rest_min)
+									if_result_337 = flagrt.Gt(max_fixed, rest_min)
 								} else {
-									if_result_267 = and_tmp
+									if_result_337 = and_tmp
 								}
-								let_result_268 = if_result_267
+								let_result_338 = if_result_337
 							}
-							var if_result_269 flagrt.Value
-							if let_result_268 {
-								if_result_269 = func() flagrt.Value {
-									flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro rest arity must have at least as many required parameters as the largest fixed arity"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_name, name)))
+							var if_result_339 flagrt.Value
+							if let_result_338 {
+								if_result_339 = func() flagrt.Value {
+									flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro rest arity must have at least as many required parameters as the largest fixed arity"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_name, name)))
 									return flagrt.NilValue
 								}()
 							} else {
-								if_result_269 = flagrt.NewMap(macflagKw_name, name, macflagKw_arities, arities)
+								if_result_339 = flagrt.NewMapLit(2, macflagKw_name, name, macflagKw_arities, arities)
 							}
-							if_result_296 = if_result_269
+							if_result_366 = if_result_339
 						} else {
-							var let_result_295 flagrt.Value
+							var let_result_365 flagrt.Value
 							{
 								var raw = flagrt.First(remaining)
-								var let_result_272 bool
+								var let_result_342 bool
 								{
-									var if_result_270 bool
+									var if_result_340 bool
 									if flagrt.IsTruthy(compiler__list_node_q_arity_1(raw)) {
-										if_result_270 = false
+										if_result_340 = false
 									} else {
-										if_result_270 = true
+										if_result_340 = true
 									}
-									var or_tmp = if_result_270
-									var if_result_271 bool
+									var or_tmp = if_result_340
+									var if_result_341 bool
 									if or_tmp {
-										if_result_271 = or_tmp
+										if_result_341 = or_tmp
 									} else {
-										if_result_271 = flagrt.Lt(flagrt.NewLong(int64(flagrt.Count(compiler__node_children_arity_1(raw)))), macflagLong_2)
+										if_result_341 = flagrt.Lt(flagrt.NewLong(int64(flagrt.Count(compiler__node_children_arity_1(raw)))), macflagLong_2)
 									}
-									let_result_272 = if_result_271
+									let_result_342 = if_result_341
 								}
-								var if_result_294 flagrt.Value
-								if let_result_272 {
-									if_result_294 = func() flagrt.Value {
-										flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro arity expects ([params] body...)"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_form, raw)))
+								var if_result_364 flagrt.Value
+								if let_result_342 {
+									if_result_364 = func() flagrt.Value {
+										flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro arity expects ([params] body...)"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_form, raw)))
 										return flagrt.NilValue
 									}()
 								} else {
-									var let_result_293 flagrt.Value
+									var let_result_363 flagrt.Value
 									{
 										var arity_children = compiler__node_children_arity_1(raw)
 										var params_expr = flagrt.First(arity_children)
-										var if_result_273 bool
+										var if_result_343 bool
 										if flagrt.IsTruthy(compiler__vector_node_q_arity_1(params_expr)) {
-											if_result_273 = false
+											if_result_343 = false
 										} else {
-											if_result_273 = true
+											if_result_343 = true
 										}
-										var if_result_292 flagrt.Value
-										if if_result_273 {
-											if_result_292 = func() flagrt.Value {
-												flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro arity expects a parameter vector"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_form, raw)))
+										var if_result_362 flagrt.Value
+										if if_result_343 {
+											if_result_362 = func() flagrt.Value {
+												flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro arity expects a parameter vector"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_form, raw)))
 												return flagrt.NilValue
 											}()
 										} else {
-											var let_result_291 flagrt.Value
+											var let_result_361 flagrt.Value
 											{
 												var param_spec = compiler__parse_macro_params_arity_1(params_expr)
 												var n = flagrt.NewLong(int64(flagrt.Count(flagrt.KeywordGet(param_spec, macflagKw_params))))
 												var rest_param = flagrt.KeywordGet(param_spec, macflagKw_rest_param)
 												var kwargs_spec = flagrt.KeywordGet(param_spec, macflagKw_kwargs_spec)
 												var body_items = flagrt.Rest(arity_children)
-												var if_result_274 flagrt.Value
+												var if_result_344 flagrt.Value
 												if flagrt.Eq(macflagLong_1, flagrt.NewLong(int64(flagrt.Count(body_items)))) {
-													if_result_274 = flagrt.First(body_items)
+													if_result_344 = flagrt.First(body_items)
 												} else {
-													if_result_274 = compiler__make_list_arity_1(flagrt.Cons(compiler__make_symbol_arity_1(macflagStr_do), body_items))
+													if_result_344 = compiler__make_list_arity_1(flagrt.Cons(compiler__make_symbol_arity_1(macflagStr_do), body_items))
 												}
-												var body = if_result_274
-												var let_result_276 flagrt.Value
+												var body = if_result_344
+												var let_result_346 flagrt.Value
 												{
 													var or_tmp = rest_param
-													var if_result_275 flagrt.Value
+													var if_result_345 flagrt.Value
 													if flagrt.IsTruthy(or_tmp) {
-														if_result_275 = or_tmp
+														if_result_345 = or_tmp
 													} else {
-														if_result_275 = kwargs_spec
+														if_result_345 = kwargs_spec
 													}
-													let_result_276 = if_result_275
+													let_result_346 = if_result_345
 												}
-												var if_result_290 flagrt.Value
-												if flagrt.IsTruthy(let_result_276) {
-													var if_result_282 flagrt.Value
+												var if_result_360 flagrt.Value
+												if flagrt.IsTruthy(let_result_346) {
+													var if_result_352 flagrt.Value
 													if flagrt.Ge(rest_min, macflagLong_0) {
-														if_result_282 = func() flagrt.Value {
-															flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro supports only one & rest arity"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_name, name)))
+														if_result_352 = func() flagrt.Value {
+															flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro supports only one & rest arity"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_name, name)))
 															return flagrt.NilValue
 														}()
 													} else {
-														var recur_277 = flagrt.Rest(remaining)
-														var recur_278 = flagrt.Conj(arities, flagrt.NewMap(macflagKw_params, flagrt.KeywordGet(param_spec, macflagKw_params), macflagKw_rest_param, rest_param, macflagKw_kwargs_spec, flagrt.KeywordGet(param_spec, macflagKw_kwargs_spec), macflagKw_body, body))
-														var recur_279 = seen
-														var recur_280 = max_fixed
-														var recur_281 = n
-														remaining = recur_277
-														arities = recur_278
-														seen = recur_279
-														max_fixed = recur_280
-														rest_min = recur_281
+														var recur_347 = flagrt.Rest(remaining)
+														var recur_348 = flagrt.Conj(arities, flagrt.NewMapLit(4, macflagKw_params, flagrt.KeywordGet(param_spec, macflagKw_params), macflagKw_rest_param, rest_param, macflagKw_kwargs_spec, flagrt.KeywordGet(param_spec, macflagKw_kwargs_spec), macflagKw_body, body))
+														var recur_349 = seen
+														var recur_350 = max_fixed
+														var recur_351 = n
+														remaining = recur_347
+														arities = recur_348
+														seen = recur_349
+														max_fixed = recur_350
+														rest_min = recur_351
 														continue
-														if_result_282 = flagrt.NilValue
+														if_result_352 = flagrt.NilValue
 													}
-													if_result_290 = if_result_282
+													if_result_360 = if_result_352
 												} else {
-													var if_result_289 flagrt.Value
+													var if_result_359 flagrt.Value
 													if flagrt.Contains(seen, n) {
-														if_result_289 = func() flagrt.Value {
-															flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString(flagrt.Str("duplicate macro arity with ", n, " arguments")), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_name, name)))
+														if_result_359 = func() flagrt.Value {
+															flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString(flagrt.Str("duplicate macro arity with ", n, " arguments")), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_name, name)))
 															return flagrt.NilValue
 														}()
 													} else {
-														var if_result_283 flagrt.Value
+														var if_result_353 flagrt.Value
 														if flagrt.Gt(n, max_fixed) {
-															if_result_283 = n
+															if_result_353 = n
 														} else {
-															if_result_283 = max_fixed
+															if_result_353 = max_fixed
 														}
-														var recur_284 = flagrt.Rest(remaining)
-														var recur_285 = flagrt.Conj(arities, flagrt.NewMap(macflagKw_params, flagrt.KeywordGet(param_spec, macflagKw_params), macflagKw_rest_param, flagrt.NilValue, macflagKw_kwargs_spec, flagrt.KeywordGet(param_spec, macflagKw_kwargs_spec), macflagKw_body, body))
-														var recur_286 = flagrt.Assoc(seen, n, flagrt.NewBool(true))
-														var recur_287 = if_result_283
-														var recur_288 = rest_min
-														remaining = recur_284
-														arities = recur_285
-														seen = recur_286
-														max_fixed = recur_287
-														rest_min = recur_288
+														var recur_354 = flagrt.Rest(remaining)
+														var recur_355 = flagrt.Conj(arities, flagrt.NewMapLit(4, macflagKw_params, flagrt.KeywordGet(param_spec, macflagKw_params), macflagKw_rest_param, flagrt.NilValue, macflagKw_kwargs_spec, flagrt.KeywordGet(param_spec, macflagKw_kwargs_spec), macflagKw_body, body))
+														var recur_356 = flagrt.Assoc(seen, n, flagrt.NewBool(true))
+														var recur_357 = if_result_353
+														var recur_358 = rest_min
+														remaining = recur_354
+														arities = recur_355
+														seen = recur_356
+														max_fixed = recur_357
+														rest_min = recur_358
 														continue
-														if_result_289 = flagrt.NilValue
+														if_result_359 = flagrt.NilValue
 													}
-													if_result_290 = if_result_289
+													if_result_360 = if_result_359
 												}
-												let_result_291 = if_result_290
+												let_result_361 = if_result_360
 											}
-											if_result_292 = let_result_291
+											if_result_362 = let_result_361
 										}
-										let_result_293 = if_result_292
+										let_result_363 = if_result_362
 									}
-									if_result_294 = let_result_293
+									if_result_364 = let_result_363
 								}
-								let_result_295 = if_result_294
+								let_result_365 = if_result_364
 							}
-							if_result_296 = let_result_295
+							if_result_366 = let_result_365
 						}
-						return if_result_296
+						return if_result_366
 					}
 				}()
 			}
-			let_result_298 = if_result_297
+			let_result_368 = if_result_367
 		}
-		return let_result_298
+		return let_result_368
 	}
 }
 func compiler__compile_multi_arity_variadic(args ...flagrt.Value) flagrt.Value {
@@ -1083,91 +1083,91 @@ func compiler__compile_multi_arity_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__compile_defmacro_arity_1(expr flagrt.Value) flagrt.Value {
 	for {
-		var let_result_310 flagrt.Value
+		var let_result_380 flagrt.Value
 		{
 			var children = compiler__node_children_arity_1(expr)
-			var if_result_309 flagrt.Value
+			var if_result_379 flagrt.Value
 			if flagrt.Lt(flagrt.NewLong(int64(flagrt.Count(children))), macflagLong_3) {
-				if_result_309 = func() flagrt.Value {
-					flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro expects name, optional docstring, vector params, and body"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_form, expr)))
+				if_result_379 = func() flagrt.Value {
+					flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro expects name, optional docstring, vector params, and body"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_form, expr)))
 					return flagrt.NilValue
 				}()
 			} else {
-				var let_result_308 flagrt.Value
+				var let_result_378 flagrt.Value
 				{
 					var name_node = compiler__unwrap_meta_arity_1(stdlib__second_arity_1(children))
-					var if_result_299 bool
+					var if_result_369 bool
 					if flagrt.IsTruthy(compiler__symbol_node_q_arity_1(name_node)) {
-						if_result_299 = false
+						if_result_369 = false
 					} else {
-						if_result_299 = true
+						if_result_369 = true
 					}
-					var if_result_307 flagrt.Value
-					if if_result_299 {
-						if_result_307 = func() flagrt.Value {
-							flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro expects a macro name"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_form, expr)))
+					var if_result_377 flagrt.Value
+					if if_result_369 {
+						if_result_377 = func() flagrt.Value {
+							flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro expects a macro name"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_form, expr)))
 							return flagrt.NilValue
 						}()
 					} else {
-						var let_result_306 flagrt.Value
+						var let_result_376 flagrt.Value
 						{
 							var maybe_doc = stdlib__third_arity_1(children)
 							var has_docstring = compiler__string_node_q_arity_1(maybe_doc)
-							var if_result_300 flagrt.Value
+							var if_result_370 flagrt.Value
 							if flagrt.IsTruthy(has_docstring) {
-								if_result_300 = macflagLong_3
+								if_result_370 = macflagLong_3
 							} else {
-								if_result_300 = macflagLong_2
+								if_result_370 = macflagLong_2
 							}
-							var params_index = if_result_300
-							var if_result_301 flagrt.Value
+							var params_index = if_result_370
+							var if_result_371 flagrt.Value
 							if flagrt.IsTruthy(has_docstring) {
-								if_result_301 = macflagLong_4
+								if_result_371 = macflagLong_4
 							} else {
-								if_result_301 = macflagLong_3
+								if_result_371 = macflagLong_3
 							}
-							var body_index = if_result_301
-							var if_result_305 flagrt.Value
+							var body_index = if_result_371
+							var if_result_375 flagrt.Value
 							if flagrt.Ge(params_index, flagrt.NewLong(int64(flagrt.Count(children)))) {
-								if_result_305 = func() flagrt.Value {
-									flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro expects name, optional docstring, vector params, and body"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_form, expr)))
+								if_result_375 = func() flagrt.Value {
+									flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro expects name, optional docstring, vector params, and body"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_form, expr)))
 									return flagrt.NilValue
 								}()
 							} else {
-								var if_result_304 flagrt.Value
+								var if_result_374 flagrt.Value
 								if flagrt.IsTruthy(compiler__list_node_q_arity_1(compiler__nth_node_arity_2(children, params_index))) {
-									if_result_304 = compiler__compile_multi_arity_arity_3(flagrt.KeywordGet(name_node, macflagKw_name), children, params_index)
+									if_result_374 = compiler__compile_multi_arity_arity_3(flagrt.KeywordGet(name_node, macflagKw_name), children, params_index)
 								} else {
-									var if_result_303 flagrt.Value
+									var if_result_373 flagrt.Value
 									if flagrt.Ge(body_index, flagrt.NewLong(int64(flagrt.Count(children)))) {
-										if_result_303 = func() flagrt.Value {
-											flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro expects name, optional docstring, vector params, and body"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_form, expr)))
+										if_result_373 = func() flagrt.Value {
+											flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro expects name, optional docstring, vector params, and body"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_form, expr)))
 											return flagrt.NilValue
 										}()
 									} else {
-										var let_result_302 flagrt.Value
+										var let_result_372 flagrt.Value
 										{
 											var params_node = compiler__nth_node_arity_2(children, params_index)
 											var param_spec = compiler__parse_macro_params_arity_1(params_node)
-											let_result_302 = flagrt.NewMap(macflagKw_name, flagrt.KeywordGet(name_node, macflagKw_name), macflagKw_params, flagrt.KeywordGet(param_spec, macflagKw_params), macflagKw_rest_param, flagrt.KeywordGet(param_spec, macflagKw_rest_param), macflagKw_kwargs_spec, flagrt.KeywordGet(param_spec, macflagKw_kwargs_spec), macflagKw_body, compiler__nth_node_arity_2(children, body_index), macflagKw_arities, macflagPipeVec)
+											let_result_372 = flagrt.NewMapLit(6, macflagKw_name, flagrt.KeywordGet(name_node, macflagKw_name), macflagKw_params, flagrt.KeywordGet(param_spec, macflagKw_params), macflagKw_rest_param, flagrt.KeywordGet(param_spec, macflagKw_rest_param), macflagKw_kwargs_spec, flagrt.KeywordGet(param_spec, macflagKw_kwargs_spec), macflagKw_body, compiler__nth_node_arity_2(children, body_index), macflagKw_arities, macflagPipeVec)
 										}
-										if_result_303 = let_result_302
+										if_result_373 = let_result_372
 									}
-									if_result_304 = if_result_303
+									if_result_374 = if_result_373
 								}
-								if_result_305 = if_result_304
+								if_result_375 = if_result_374
 							}
-							let_result_306 = if_result_305
+							let_result_376 = if_result_375
 						}
-						if_result_307 = let_result_306
+						if_result_377 = let_result_376
 					}
-					let_result_308 = if_result_307
+					let_result_378 = if_result_377
 				}
-				if_result_309 = let_result_308
+				if_result_379 = let_result_378
 			}
-			let_result_310 = if_result_309
+			let_result_380 = if_result_379
 		}
-		return let_result_310
+		return let_result_380
 	}
 }
 func compiler__compile_defmacro_variadic(args ...flagrt.Value) flagrt.Value {
@@ -1195,57 +1195,57 @@ func compiler__split_macro_args_on_amp_arity_1(args flagrt.Value) flagrt.Value {
 			var remaining = args
 			var acc = macflagPipeVec
 			for {
-				var if_result_319 flagrt.Value
+				var if_result_389 flagrt.Value
 				if flagrt.IsEmpty(remaining) {
-					if_result_319 = flagrt.NewMap(macflagKw_rest, acc, macflagKw_kvs, macflagPipeVec, macflagKw_found, flagrt.NewBool(false))
+					if_result_389 = flagrt.NewMapLit(3, macflagKw_rest, acc, macflagKw_kvs, macflagPipeVec, macflagKw_found, flagrt.NewBool(false))
 				} else {
-					var let_result_318 flagrt.Value
+					var let_result_388 flagrt.Value
 					{
 						var head = compiler__unwrap_meta_arity_1(flagrt.First(remaining))
-						var if_result_317 flagrt.Value
+						var if_result_387 flagrt.Value
 						if flagrt.IsTruthy(compiler__amp_param_q_arity_1(head)) {
-							var let_result_314 flagrt.Value
+							var let_result_384 flagrt.Value
 							{
 								var kvs = flagrt.Rest(remaining)
-								let_result_314 = func() flagrt.Value {
+								let_result_384 = func() flagrt.Value {
 									var xs = kvs
 									for {
-										var if_result_313 flagrt.Value
+										var if_result_383 flagrt.Value
 										if flagrt.IsEmpty(xs) {
-											if_result_313 = flagrt.NewMap(macflagKw_rest, acc, macflagKw_kvs, kvs, macflagKw_found, flagrt.NewBool(true))
+											if_result_383 = flagrt.NewMapLit(3, macflagKw_rest, acc, macflagKw_kvs, kvs, macflagKw_found, flagrt.NewBool(true))
 										} else {
-											var if_result_312 flagrt.Value
+											var if_result_382 flagrt.Value
 											if flagrt.IsTruthy(compiler__amp_param_q_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(xs)))) {
-												if_result_312 = func() flagrt.Value {
-													flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("keyword arguments expect only one & sentinel"), flagrt.NewKeyword("data"), macflagMap))
+												if_result_382 = func() flagrt.Value {
+													flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("keyword arguments expect only one & sentinel"), flagrt.NewKeyword("data"), macflagMap))
 													return flagrt.NilValue
 												}()
 											} else {
-												var recur_311 = flagrt.Rest(xs)
-												xs = recur_311
+												var recur_381 = flagrt.Rest(xs)
+												xs = recur_381
 												continue
-												if_result_312 = flagrt.NilValue
+												if_result_382 = flagrt.NilValue
 											}
-											if_result_313 = if_result_312
+											if_result_383 = if_result_382
 										}
-										return if_result_313
+										return if_result_383
 									}
 								}()
 							}
-							if_result_317 = let_result_314
+							if_result_387 = let_result_384
 						} else {
-							var recur_315 = flagrt.Rest(remaining)
-							var recur_316 = flagrt.Conj(acc, flagrt.First(remaining))
-							remaining = recur_315
-							acc = recur_316
+							var recur_385 = flagrt.Rest(remaining)
+							var recur_386 = flagrt.Conj(acc, flagrt.First(remaining))
+							remaining = recur_385
+							acc = recur_386
 							continue
-							if_result_317 = flagrt.NilValue
+							if_result_387 = flagrt.NilValue
 						}
-						let_result_318 = if_result_317
+						let_result_388 = if_result_387
 					}
-					if_result_319 = let_result_318
+					if_result_389 = let_result_388
 				}
-				return if_result_319
+				return if_result_389
 			}
 		}()
 	}
@@ -1259,60 +1259,60 @@ func compiler__split_macro_args_on_amp_variadic(args ...flagrt.Value) flagrt.Val
 
 func compiler__parse_macro_kvs_arity_1(kvs flagrt.Value) flagrt.Value {
 	for {
-		var if_result_320 bool
+		var if_result_390 bool
 		if flagrt.Eq(macflagLong_0, flagrt.Mod(flagrt.NewLong(int64(flagrt.Count(kvs))), macflagLong_2)) {
-			if_result_320 = false
+			if_result_390 = false
 		} else {
-			if_result_320 = true
+			if_result_390 = true
 		}
-		var if_result_327 flagrt.Value
-		if if_result_320 {
-			if_result_327 = func() flagrt.Value {
-				flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("keyword arguments expect even key/value pairs"), flagrt.NewKeyword("data"), macflagMap))
+		var if_result_397 flagrt.Value
+		if if_result_390 {
+			if_result_397 = func() flagrt.Value {
+				flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("keyword arguments expect even key/value pairs"), flagrt.NewKeyword("data"), macflagMap))
 				return flagrt.NilValue
 			}()
 		} else {
-			if_result_327 = func() flagrt.Value {
+			if_result_397 = func() flagrt.Value {
 				var remaining = kvs
 				var out = macflagMap
 				for {
-					var if_result_326 flagrt.Value
+					var if_result_396 flagrt.Value
 					if flagrt.IsEmpty(remaining) {
-						if_result_326 = out
+						if_result_396 = out
 					} else {
-						var let_result_325 flagrt.Value
+						var let_result_395 flagrt.Value
 						{
 							var k = compiler__unwrap_meta_arity_1(flagrt.First(remaining))
 							var v = flagrt.First(flagrt.Rest(remaining))
-							var if_result_321 bool
+							var if_result_391 bool
 							if flagrt.Eq(macflagKw_keyword, flagrt.KeywordGet(k, macflagKw_kind)) {
-								if_result_321 = false
+								if_result_391 = false
 							} else {
-								if_result_321 = true
+								if_result_391 = true
 							}
-							var if_result_324 flagrt.Value
-							if if_result_321 {
-								if_result_324 = func() flagrt.Value {
-									flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("keyword arguments expect keyword keys"), flagrt.NewKeyword("data"), macflagMap))
+							var if_result_394 flagrt.Value
+							if if_result_391 {
+								if_result_394 = func() flagrt.Value {
+									flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("keyword arguments expect keyword keys"), flagrt.NewKeyword("data"), macflagMap))
 									return flagrt.NilValue
 								}()
 							} else {
-								var recur_322 = flagrt.Rest(flagrt.Rest(remaining))
-								var recur_323 = flagrt.Assoc(out, flagrt.KeywordGet(k, macflagKw_name), v)
-								remaining = recur_322
-								out = recur_323
+								var recur_392 = flagrt.Rest(flagrt.Rest(remaining))
+								var recur_393 = flagrt.Assoc(out, flagrt.KeywordGet(k, macflagKw_name), v)
+								remaining = recur_392
+								out = recur_393
 								continue
-								if_result_324 = flagrt.NilValue
+								if_result_394 = flagrt.NilValue
 							}
-							let_result_325 = if_result_324
+							let_result_395 = if_result_394
 						}
-						if_result_326 = let_result_325
+						if_result_396 = let_result_395
 					}
-					return if_result_326
+					return if_result_396
 				}
 			}()
 		}
-		return if_result_327
+		return if_result_397
 	}
 }
 func compiler__parse_macro_kvs_variadic(args ...flagrt.Value) flagrt.Value {
@@ -1324,137 +1324,137 @@ func compiler__parse_macro_kvs_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__bind_macro_kwargs_values_arity_3(spec flagrt.Value, kvs flagrt.Value, values flagrt.Value) flagrt.Value {
 	for {
-		var let_result_350 flagrt.Value
+		var let_result_420 flagrt.Value
 		{
 			var parsed = compiler__parse_macro_kvs_arity_1(kvs)
-			var if_result_328 flagrt.Value
+			var if_result_398 flagrt.Value
 			if flagrt.IsNil(flagrt.KeywordGet(spec, macflagKw_entries)) {
-				if_result_328 = macflagVec
+				if_result_398 = macflagVec
 			} else {
-				if_result_328 = flagrt.KeywordGet(spec, macflagKw_entries)
+				if_result_398 = flagrt.KeywordGet(spec, macflagKw_entries)
 			}
-			var entries = if_result_328
-			let_result_350 = func() flagrt.Value {
+			var entries = if_result_398
+			let_result_420 = func() flagrt.Value {
 				var remaining = entries
 				var values = values
 				for {
-					var if_result_349 flagrt.Value
+					var if_result_419 flagrt.Value
 					if flagrt.IsEmpty(remaining) {
-						if_result_349 = values
+						if_result_419 = values
 					} else {
-						var let_result_348 flagrt.Value
+						var let_result_418 flagrt.Value
 						{
 							var k = compiler__unwrap_meta_arity_1(flagrt.First(remaining))
 							var v = flagrt.First(flagrt.Rest(remaining))
-							var let_result_330 bool
+							var let_result_400 bool
 							{
 								var and_tmp = flagrt.Eq(macflagKw_keyword, flagrt.KeywordGet(k, macflagKw_kind))
-								var if_result_329 bool
+								var if_result_399 bool
 								if and_tmp {
-									if_result_329 = flagrt.Eq(flagrt.NewString("keys"), flagrt.KeywordGet(k, macflagKw_name))
+									if_result_399 = flagrt.Eq(flagrt.NewString("keys"), flagrt.KeywordGet(k, macflagKw_name))
 								} else {
-									if_result_329 = and_tmp
+									if_result_399 = and_tmp
 								}
-								let_result_330 = if_result_329
+								let_result_400 = if_result_399
 							}
-							var if_result_347 flagrt.Value
-							if let_result_330 {
-								var let_result_344 flagrt.Value
+							var if_result_417 flagrt.Value
+							if let_result_400 {
+								var let_result_414 flagrt.Value
 								{
 									var vec_node = compiler__unwrap_meta_arity_1(v)
-									var if_result_331 bool
+									var if_result_401 bool
 									if flagrt.IsTruthy(compiler__vector_node_q_arity_1(vec_node)) {
-										if_result_331 = false
+										if_result_401 = false
 									} else {
-										if_result_331 = true
+										if_result_401 = true
 									}
-									var if_result_343 flagrt.Value
-									if if_result_331 {
-										if_result_343 = func() flagrt.Value {
-											flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro :keys expects a vector"), flagrt.NewKeyword("data"), macflagMap))
+									var if_result_413 flagrt.Value
+									if if_result_401 {
+										if_result_413 = func() flagrt.Value {
+											flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro :keys expects a vector"), flagrt.NewKeyword("data"), macflagMap))
 											return flagrt.NilValue
 										}()
 									} else {
-										var let_result_342 flagrt.Value
+										var let_result_412 flagrt.Value
 										{
 											var next_values = func() flagrt.Value {
 												var xs = compiler__node_children_arity_1(vec_node)
 												var acc = values
 												for {
-													var if_result_339 flagrt.Value
+													var if_result_409 flagrt.Value
 													if flagrt.IsEmpty(xs) {
-														if_result_339 = acc
+														if_result_409 = acc
 													} else {
-														var let_result_338 flagrt.Value
+														var let_result_408 flagrt.Value
 														{
 															var sym = compiler__unwrap_meta_arity_1(flagrt.First(xs))
-															var if_result_332 bool
+															var if_result_402 bool
 															if flagrt.IsTruthy(compiler__symbol_node_q_arity_1(sym)) {
-																if_result_332 = false
+																if_result_402 = false
 															} else {
-																if_result_332 = true
+																if_result_402 = true
 															}
-															var if_result_337 flagrt.Value
-															if if_result_332 {
-																if_result_337 = func() flagrt.Value {
-																	flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("defmacro :keys entries must be symbols"), flagrt.NewKeyword("data"), macflagMap))
+															var if_result_407 flagrt.Value
+															if if_result_402 {
+																if_result_407 = func() flagrt.Value {
+																	flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("defmacro :keys entries must be symbols"), flagrt.NewKeyword("data"), macflagMap))
 																	return flagrt.NilValue
 																}()
 															} else {
-																var let_result_336 flagrt.Value
+																var let_result_406 flagrt.Value
 																{
 																	var got = flagrt.Get(parsed, flagrt.KeywordGet(sym, macflagKw_name))
-																	var if_result_333 flagrt.Value
+																	var if_result_403 flagrt.Value
 																	if flagrt.IsNil(got) {
-																		if_result_333 = compiler__nil_ast_node_arity_0()
+																		if_result_403 = compiler__nil_ast_node_arity_0()
 																	} else {
-																		if_result_333 = got
+																		if_result_403 = got
 																	}
-																	var recur_334 = flagrt.Rest(xs)
-																	var recur_335 = flagrt.Assoc(acc, flagrt.KeywordGet(sym, macflagKw_name), if_result_333)
-																	xs = recur_334
-																	acc = recur_335
+																	var recur_404 = flagrt.Rest(xs)
+																	var recur_405 = flagrt.Assoc(acc, flagrt.KeywordGet(sym, macflagKw_name), if_result_403)
+																	xs = recur_404
+																	acc = recur_405
 																	continue
-																	let_result_336 = flagrt.NilValue
+																	let_result_406 = flagrt.NilValue
 																}
-																if_result_337 = let_result_336
+																if_result_407 = let_result_406
 															}
-															let_result_338 = if_result_337
+															let_result_408 = if_result_407
 														}
-														if_result_339 = let_result_338
+														if_result_409 = let_result_408
 													}
-													return if_result_339
+													return if_result_409
 												}
 											}()
-											var recur_340 = flagrt.Rest(flagrt.Rest(remaining))
-											var recur_341 = next_values
-											remaining = recur_340
-											values = recur_341
+											var recur_410 = flagrt.Rest(flagrt.Rest(remaining))
+											var recur_411 = next_values
+											remaining = recur_410
+											values = recur_411
 											continue
-											let_result_342 = flagrt.NilValue
+											let_result_412 = flagrt.NilValue
 										}
-										if_result_343 = let_result_342
+										if_result_413 = let_result_412
 									}
-									let_result_344 = if_result_343
+									let_result_414 = if_result_413
 								}
-								if_result_347 = let_result_344
+								if_result_417 = let_result_414
 							} else {
-								var recur_345 = flagrt.Rest(flagrt.Rest(remaining))
-								var recur_346 = values
-								remaining = recur_345
-								values = recur_346
+								var recur_415 = flagrt.Rest(flagrt.Rest(remaining))
+								var recur_416 = values
+								remaining = recur_415
+								values = recur_416
 								continue
-								if_result_347 = flagrt.NilValue
+								if_result_417 = flagrt.NilValue
 							}
-							let_result_348 = if_result_347
+							let_result_418 = if_result_417
 						}
-						if_result_349 = let_result_348
+						if_result_419 = let_result_418
 					}
-					return if_result_349
+					return if_result_419
 				}
 			}()
 		}
-		return let_result_350
+		return let_result_420
 	}
 }
 func compiler__bind_macro_kwargs_values_variadic(args ...flagrt.Value) flagrt.Value {
@@ -1466,208 +1466,208 @@ func compiler__bind_macro_kwargs_values_variadic(args ...flagrt.Value) flagrt.Va
 
 func compiler__bind_macro_args_arity_2(arity flagrt.Value, args flagrt.Value) flagrt.Value {
 	for {
-		var let_result_383 flagrt.Value
+		var let_result_453 flagrt.Value
 		{
 			var params = flagrt.KeywordGet(arity, macflagKw_params)
 			var rest_param = flagrt.KeywordGet(arity, macflagKw_rest_param)
 			var kwargs_spec = flagrt.KeywordGet(arity, macflagKw_kwargs_spec)
-			var let_result_352 flagrt.Value
+			var let_result_422 flagrt.Value
 			{
 				var or_tmp = rest_param
-				var if_result_351 flagrt.Value
+				var if_result_421 flagrt.Value
 				if flagrt.IsTruthy(or_tmp) {
-					if_result_351 = or_tmp
+					if_result_421 = or_tmp
 				} else {
-					if_result_351 = kwargs_spec
+					if_result_421 = kwargs_spec
 				}
-				let_result_352 = if_result_351
+				let_result_422 = if_result_421
 			}
-			var variadic_q = let_result_352
-			var let_result_356 bool
+			var variadic_q = let_result_422
+			var let_result_426 bool
 			{
-				var if_result_353 bool
+				var if_result_423 bool
 				if flagrt.IsTruthy(variadic_q) {
-					if_result_353 = false
+					if_result_423 = false
 				} else {
-					if_result_353 = true
+					if_result_423 = true
 				}
-				var and_tmp = if_result_353
-				var if_result_355 bool
+				var and_tmp = if_result_423
+				var if_result_425 bool
 				if and_tmp {
-					var if_result_354 bool
+					var if_result_424 bool
 					if flagrt.Eq(flagrt.NewLong(int64(flagrt.Count(args))), flagrt.NewLong(int64(flagrt.Count(params)))) {
-						if_result_354 = false
+						if_result_424 = false
 					} else {
-						if_result_354 = true
+						if_result_424 = true
 					}
-					if_result_355 = if_result_354
+					if_result_425 = if_result_424
 				} else {
-					if_result_355 = and_tmp
+					if_result_425 = and_tmp
 				}
-				let_result_356 = if_result_355
+				let_result_426 = if_result_425
 			}
-			var if_result_382 flagrt.Value
-			if let_result_356 {
-				if_result_382 = func() flagrt.Value {
-					flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString(flagrt.Str("macro expects exactly ", flagrt.NewLong(int64(flagrt.Count(params))), " arguments")), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_expected, flagrt.NewLong(int64(flagrt.Count(params))), macflagKw_got, flagrt.NewLong(int64(flagrt.Count(args))))))
+			var if_result_452 flagrt.Value
+			if let_result_426 {
+				if_result_452 = func() flagrt.Value {
+					flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString(flagrt.Str("macro expects exactly ", flagrt.NewLong(int64(flagrt.Count(params))), " arguments")), flagrt.NewKeyword("data"), flagrt.NewMapLit(2, macflagKw_expected, flagrt.NewLong(int64(flagrt.Count(params))), macflagKw_got, flagrt.NewLong(int64(flagrt.Count(args))))))
 					return flagrt.NilValue
 				}()
 			} else {
-				var let_result_358 flagrt.Value
+				var let_result_428 flagrt.Value
 				{
 					var and_tmp = variadic_q
-					var if_result_357 flagrt.Value
+					var if_result_427 flagrt.Value
 					if flagrt.IsTruthy(and_tmp) {
-						if_result_357 = flagrt.NewBool(flagrt.Lt(flagrt.NewLong(int64(flagrt.Count(args))), flagrt.NewLong(int64(flagrt.Count(params)))))
+						if_result_427 = flagrt.NewBool(flagrt.Lt(flagrt.NewLong(int64(flagrt.Count(args))), flagrt.NewLong(int64(flagrt.Count(params)))))
 					} else {
-						if_result_357 = and_tmp
+						if_result_427 = and_tmp
 					}
-					let_result_358 = if_result_357
+					let_result_428 = if_result_427
 				}
-				var if_result_381 flagrt.Value
-				if flagrt.IsTruthy(let_result_358) {
-					if_result_381 = func() flagrt.Value {
-						flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString(flagrt.Str("macro expects at least ", flagrt.NewLong(int64(flagrt.Count(params))), " arguments")), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_expected, flagrt.NewLong(int64(flagrt.Count(params))), macflagKw_got, flagrt.NewLong(int64(flagrt.Count(args))))))
+				var if_result_451 flagrt.Value
+				if flagrt.IsTruthy(let_result_428) {
+					if_result_451 = func() flagrt.Value {
+						flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString(flagrt.Str("macro expects at least ", flagrt.NewLong(int64(flagrt.Count(params))), " arguments")), flagrt.NewKeyword("data"), flagrt.NewMapLit(2, macflagKw_expected, flagrt.NewLong(int64(flagrt.Count(params))), macflagKw_got, flagrt.NewLong(int64(flagrt.Count(args))))))
 						return flagrt.NilValue
 					}()
 				} else {
-					if_result_381 = func() flagrt.Value {
+					if_result_451 = func() flagrt.Value {
 						var names = params
 						var remaining_args = args
 						var values = macflagMap
 						for {
-							var if_result_380 flagrt.Value
+							var if_result_450 flagrt.Value
 							if flagrt.IsEmpty(names) {
-								var let_result_376 flagrt.Value
+								var let_result_446 flagrt.Value
 								{
-									var if_result_359 flagrt.Value
+									var if_result_429 flagrt.Value
 									if flagrt.IsTruthy(kwargs_spec) {
-										if_result_359 = compiler__split_macro_args_on_amp_arity_1(remaining_args)
+										if_result_429 = compiler__split_macro_args_on_amp_arity_1(remaining_args)
 									} else {
-										if_result_359 = flagrt.NewMap(macflagKw_rest, remaining_args, macflagKw_kvs, macflagPipeVec, macflagKw_found, flagrt.NewBool(false))
+										if_result_429 = flagrt.NewMapLit(3, macflagKw_rest, remaining_args, macflagKw_kvs, macflagPipeVec, macflagKw_found, flagrt.NewBool(false))
 									}
-									var split = if_result_359
-									var if_result_367 flagrt.Value
+									var split = if_result_429
+									var if_result_437 flagrt.Value
 									if flagrt.IsTruthy(rest_param) {
-										var if_result_360 flagrt.Value
+										var if_result_430 flagrt.Value
 										if flagrt.IsTruthy(kwargs_spec) {
-											if_result_360 = flagrt.KeywordGet(split, macflagKw_rest)
+											if_result_430 = flagrt.KeywordGet(split, macflagKw_rest)
 										} else {
-											if_result_360 = remaining_args
+											if_result_430 = remaining_args
 										}
-										if_result_367 = if_result_360
+										if_result_437 = if_result_430
 									} else {
-										var let_result_365 flagrt.Value
+										var let_result_435 flagrt.Value
 										{
 											var and_tmp = kwargs_spec
-											var if_result_364 flagrt.Value
+											var if_result_434 flagrt.Value
 											if flagrt.IsTruthy(and_tmp) {
-												var let_result_363 flagrt.Value
+												var let_result_433 flagrt.Value
 												{
 													var and_tmp = flagrt.KeywordGet(split, macflagKw_found)
-													var if_result_362 flagrt.Value
+													var if_result_432 flagrt.Value
 													if flagrt.IsTruthy(and_tmp) {
-														var if_result_361 bool
+														var if_result_431 bool
 														if flagrt.IsEmpty(flagrt.KeywordGet(split, macflagKw_rest)) {
-															if_result_361 = false
+															if_result_431 = false
 														} else {
-															if_result_361 = true
+															if_result_431 = true
 														}
-														if_result_362 = flagrt.NewBool(if_result_361)
+														if_result_432 = flagrt.NewBool(if_result_431)
 													} else {
-														if_result_362 = and_tmp
+														if_result_432 = and_tmp
 													}
-													let_result_363 = if_result_362
+													let_result_433 = if_result_432
 												}
-												if_result_364 = let_result_363
+												if_result_434 = let_result_433
 											} else {
-												if_result_364 = and_tmp
+												if_result_434 = and_tmp
 											}
-											let_result_365 = if_result_364
+											let_result_435 = if_result_434
 										}
-										var if_result_366 flagrt.Value
-										if flagrt.IsTruthy(let_result_365) {
-											if_result_366 = func() flagrt.Value {
-												flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("unexpected arguments before &"), flagrt.NewKeyword("data"), macflagMap))
+										var if_result_436 flagrt.Value
+										if flagrt.IsTruthy(let_result_435) {
+											if_result_436 = func() flagrt.Value {
+												flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("unexpected arguments before &"), flagrt.NewKeyword("data"), macflagMap))
 												return flagrt.NilValue
 											}()
 										} else {
-											if_result_366 = macflagVec
+											if_result_436 = macflagVec
 										}
-										if_result_367 = if_result_366
+										if_result_437 = if_result_436
 									}
-									var rest_args = if_result_367
-									var if_result_373 flagrt.Value
+									var rest_args = if_result_437
+									var if_result_443 flagrt.Value
 									if flagrt.IsTruthy(kwargs_spec) {
-										var let_result_371 bool
+										var let_result_441 bool
 										{
-											var if_result_368 bool
+											var if_result_438 bool
 											if flagrt.IsTruthy(rest_param) {
-												if_result_368 = false
+												if_result_438 = false
 											} else {
-												if_result_368 = true
+												if_result_438 = true
 											}
-											var and_tmp = if_result_368
-											var if_result_370 bool
+											var and_tmp = if_result_438
+											var if_result_440 bool
 											if and_tmp {
-												var if_result_369 bool
+												var if_result_439 bool
 												if flagrt.IsTruthy(flagrt.KeywordGet(split, macflagKw_found)) {
-													if_result_369 = false
+													if_result_439 = false
 												} else {
-													if_result_369 = true
+													if_result_439 = true
 												}
-												if_result_370 = if_result_369
+												if_result_440 = if_result_439
 											} else {
-												if_result_370 = and_tmp
+												if_result_440 = and_tmp
 											}
-											let_result_371 = if_result_370
+											let_result_441 = if_result_440
 										}
-										var if_result_372 flagrt.Value
-										if let_result_371 {
-											if_result_372 = remaining_args
+										var if_result_442 flagrt.Value
+										if let_result_441 {
+											if_result_442 = remaining_args
 										} else {
-											if_result_372 = flagrt.KeywordGet(split, macflagKw_kvs)
+											if_result_442 = flagrt.KeywordGet(split, macflagKw_kvs)
 										}
-										if_result_373 = if_result_372
+										if_result_443 = if_result_442
 									} else {
-										if_result_373 = macflagVec
+										if_result_443 = macflagVec
 									}
-									var kvs = if_result_373
-									var if_result_374 flagrt.Value
+									var kvs = if_result_443
+									var if_result_444 flagrt.Value
 									if flagrt.IsTruthy(kwargs_spec) {
-										if_result_374 = compiler__bind_macro_kwargs_values_arity_3(kwargs_spec, kvs, values)
+										if_result_444 = compiler__bind_macro_kwargs_values_arity_3(kwargs_spec, kvs, values)
 									} else {
-										if_result_374 = values
+										if_result_444 = values
 									}
-									var kw_values = if_result_374
-									var if_result_375 flagrt.Value
+									var kw_values = if_result_444
+									var if_result_445 flagrt.Value
 									if flagrt.IsTruthy(rest_param) {
-										if_result_375 = flagrt.NewMap(rest_param, rest_args)
+										if_result_445 = flagrt.NewMapLit(1, rest_param, rest_args)
 									} else {
-										if_result_375 = macflagMap
+										if_result_445 = macflagMap
 									}
-									let_result_376 = flagrt.NewMap(macflagKw_values, kw_values, macflagKw_rest_bindings, if_result_375)
+									let_result_446 = flagrt.NewMapLit(2, macflagKw_values, kw_values, macflagKw_rest_bindings, if_result_445)
 								}
-								if_result_380 = let_result_376
+								if_result_450 = let_result_446
 							} else {
-								var recur_377 = flagrt.Rest(names)
-								var recur_378 = flagrt.Rest(remaining_args)
-								var recur_379 = flagrt.Assoc(values, flagrt.First(names), flagrt.First(remaining_args))
-								names = recur_377
-								remaining_args = recur_378
-								values = recur_379
+								var recur_447 = flagrt.Rest(names)
+								var recur_448 = flagrt.Rest(remaining_args)
+								var recur_449 = flagrt.Assoc(values, flagrt.First(names), flagrt.First(remaining_args))
+								names = recur_447
+								remaining_args = recur_448
+								values = recur_449
 								continue
-								if_result_380 = flagrt.NilValue
+								if_result_450 = flagrt.NilValue
 							}
-							return if_result_380
+							return if_result_450
 						}
 					}()
 				}
-				if_result_382 = if_result_381
+				if_result_452 = if_result_451
 			}
-			let_result_383 = if_result_382
+			let_result_453 = if_result_452
 		}
-		return let_result_383
+		return let_result_453
 	}
 }
 func compiler__bind_macro_args_variadic(args ...flagrt.Value) flagrt.Value {
@@ -1679,84 +1679,84 @@ func compiler__bind_macro_args_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__literal_kind_q_arity_1(kind flagrt.Value) flagrt.Value {
 	for {
-		var let_result_397 bool
+		var let_result_467 bool
 		{
 			var or_tmp = flagrt.Eq(kind, macflagKw_keyword)
-			var if_result_396 bool
+			var if_result_466 bool
 			if or_tmp {
-				if_result_396 = or_tmp
+				if_result_466 = or_tmp
 			} else {
-				var let_result_395 bool
+				var let_result_465 bool
 				{
 					var or_tmp = flagrt.Eq(kind, macflagKw_string)
-					var if_result_394 bool
+					var if_result_464 bool
 					if or_tmp {
-						if_result_394 = or_tmp
+						if_result_464 = or_tmp
 					} else {
-						var let_result_393 bool
+						var let_result_463 bool
 						{
 							var or_tmp = flagrt.Eq(kind, macflagKw_char)
-							var if_result_392 bool
+							var if_result_462 bool
 							if or_tmp {
-								if_result_392 = or_tmp
+								if_result_462 = or_tmp
 							} else {
-								var let_result_391 bool
+								var let_result_461 bool
 								{
 									var or_tmp = flagrt.Eq(kind, macflagKw_int)
-									var if_result_390 bool
+									var if_result_460 bool
 									if or_tmp {
-										if_result_390 = or_tmp
+										if_result_460 = or_tmp
 									} else {
-										var let_result_389 bool
+										var let_result_459 bool
 										{
 											var or_tmp = flagrt.Eq(kind, macflagKw_bigint)
-											var if_result_388 bool
+											var if_result_458 bool
 											if or_tmp {
-												if_result_388 = or_tmp
+												if_result_458 = or_tmp
 											} else {
-												var let_result_387 bool
+												var let_result_457 bool
 												{
 													var or_tmp = flagrt.Eq(kind, macflagKw_float)
-													var if_result_386 bool
+													var if_result_456 bool
 													if or_tmp {
-														if_result_386 = or_tmp
+														if_result_456 = or_tmp
 													} else {
-														var let_result_385 bool
+														var let_result_455 bool
 														{
 															var or_tmp = flagrt.Eq(kind, macflagKw_ratio)
-															var if_result_384 bool
+															var if_result_454 bool
 															if or_tmp {
-																if_result_384 = or_tmp
+																if_result_454 = or_tmp
 															} else {
-																if_result_384 = flagrt.Eq(kind, macflagKw_quoted_symbol)
+																if_result_454 = flagrt.Eq(kind, macflagKw_quoted_symbol)
 															}
-															let_result_385 = if_result_384
+															let_result_455 = if_result_454
 														}
-														if_result_386 = let_result_385
+														if_result_456 = let_result_455
 													}
-													let_result_387 = if_result_386
+													let_result_457 = if_result_456
 												}
-												if_result_388 = let_result_387
+												if_result_458 = let_result_457
 											}
-											let_result_389 = if_result_388
+											let_result_459 = if_result_458
 										}
-										if_result_390 = let_result_389
+										if_result_460 = let_result_459
 									}
-									let_result_391 = if_result_390
+									let_result_461 = if_result_460
 								}
-								if_result_392 = let_result_391
+								if_result_462 = let_result_461
 							}
-							let_result_393 = if_result_392
+							let_result_463 = if_result_462
 						}
-						if_result_394 = let_result_393
+						if_result_464 = let_result_463
 					}
-					let_result_395 = if_result_394
+					let_result_465 = if_result_464
 				}
-				if_result_396 = let_result_395
+				if_result_466 = let_result_465
 			}
-			let_result_397 = if_result_396
+			let_result_467 = if_result_466
 		}
-		return flagrt.NewBool(let_result_397)
+		return flagrt.NewBool(let_result_467)
 	}
 }
 func compiler__literal_kind_q_variadic(args ...flagrt.Value) flagrt.Value {
@@ -1768,41 +1768,41 @@ func compiler__literal_kind_q_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__macro_case_clause_arity_1(expr flagrt.Value) flagrt.Value {
 	for {
-		var let_result_399 flagrt.Value
+		var let_result_469 flagrt.Value
 		{
 			var or_tmp = compiler__list_node_q_arity_1(expr)
-			var if_result_398 flagrt.Value
+			var if_result_468 flagrt.Value
 			if flagrt.IsTruthy(or_tmp) {
-				if_result_398 = or_tmp
+				if_result_468 = or_tmp
 			} else {
-				if_result_398 = compiler__vector_node_q_arity_1(expr)
+				if_result_468 = compiler__vector_node_q_arity_1(expr)
 			}
-			let_result_399 = if_result_398
+			let_result_469 = if_result_468
 		}
-		var if_result_403 flagrt.Value
-		if flagrt.IsTruthy(let_result_399) {
-			var let_result_402 flagrt.Value
+		var if_result_473 flagrt.Value
+		if flagrt.IsTruthy(let_result_469) {
+			var let_result_472 flagrt.Value
 			{
 				var elems = compiler__node_children_arity_1(expr)
-				var if_result_401 flagrt.Value
+				var if_result_471 flagrt.Value
 				if flagrt.Lt(flagrt.NewLong(int64(flagrt.Count(elems))), macflagLong_2) {
-					if_result_401 = flagrt.NilValue
+					if_result_471 = flagrt.NilValue
 				} else {
-					var if_result_400 flagrt.Value
+					var if_result_470 flagrt.Value
 					if flagrt.Eq(macflagLong_2, flagrt.NewLong(int64(flagrt.Count(elems)))) {
-						if_result_400 = flagrt.NewMap(macflagKw_pattern, flagrt.First(elems), macflagKw_body, stdlib__second_arity_1(elems))
+						if_result_470 = flagrt.NewMapLit(2, macflagKw_pattern, flagrt.First(elems), macflagKw_body, stdlib__second_arity_1(elems))
 					} else {
-						if_result_400 = flagrt.NewMap(macflagKw_pattern, flagrt.First(elems), macflagKw_body, compiler__make_list_arity_1(flagrt.Cons(compiler__make_symbol_arity_1(macflagStr_do), flagrt.Rest(elems))))
+						if_result_470 = flagrt.NewMapLit(2, macflagKw_pattern, flagrt.First(elems), macflagKw_body, compiler__make_list_arity_1(flagrt.Cons(compiler__make_symbol_arity_1(macflagStr_do), flagrt.Rest(elems))))
 					}
-					if_result_401 = if_result_400
+					if_result_471 = if_result_470
 				}
-				let_result_402 = if_result_401
+				let_result_472 = if_result_471
 			}
-			if_result_403 = let_result_402
+			if_result_473 = let_result_472
 		} else {
-			if_result_403 = flagrt.NilValue
+			if_result_473 = flagrt.NilValue
 		}
-		return if_result_403
+		return if_result_473
 	}
 }
 func compiler__macro_case_clause_variadic(args ...flagrt.Value) flagrt.Value {
@@ -1814,22 +1814,22 @@ func compiler__macro_case_clause_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__expand_defrecord_macro_arity_1(args flagrt.Value) flagrt.Value {
 	for {
-		var if_result_404 bool
+		var if_result_474 bool
 		if flagrt.Eq(macflagLong_2, flagrt.NewLong(int64(flagrt.Count(args)))) {
-			if_result_404 = false
+			if_result_474 = false
 		} else {
-			if_result_404 = true
+			if_result_474 = true
 		}
-		var if_result_405 flagrt.Value
-		if if_result_404 {
-			if_result_405 = func() flagrt.Value {
-				flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("macro-defrecord expects a record name and field vector"), flagrt.NewKeyword("data"), macflagMap))
+		var if_result_475 flagrt.Value
+		if if_result_474 {
+			if_result_475 = func() flagrt.Value {
+				flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("macro-defrecord expects a record name and field vector"), flagrt.NewKeyword("data"), macflagMap))
 				return flagrt.NilValue
 			}()
 		} else {
-			if_result_405 = compiler__make_list_arity_1(flagrt.NewArray(compiler__make_symbol_arity_1(macflagStr_defrecord_), flagrt.First(args), stdlib__second_arity_1(args)))
+			if_result_475 = compiler__make_list_arity_1(flagrt.NewArray(compiler__make_symbol_arity_1(macflagStr_defrecord_), flagrt.First(args), stdlib__second_arity_1(args)))
 		}
-		return if_result_405
+		return if_result_475
 	}
 }
 func compiler__expand_defrecord_macro_variadic(args ...flagrt.Value) flagrt.Value {
@@ -1841,664 +1841,664 @@ func compiler__expand_defrecord_macro_variadic(args ...flagrt.Value) flagrt.Valu
 
 func compiler__macro_op_arity_5(op flagrt.Value, a flagrt.Value, b flagrt.Value, c flagrt.Value, d flagrt.Value) flagrt.Value {
 	for {
-		var if_result_516 flagrt.Value
+		var if_result_586 flagrt.Value
 		if flagrt.Eq(op, macflagKw_seq) {
-			if_result_516 = func() flagrt.Value {
+			if_result_586 = func() flagrt.Value {
 				var pats = a
 				var remaining = b
 				var bindings = c
 				var rest_bindings = d
 				for {
-					var if_result_429 flagrt.Value
+					var if_result_499 flagrt.Value
 					if flagrt.IsEmpty(pats) {
-						var if_result_406 flagrt.Value
+						var if_result_476 flagrt.Value
 						if flagrt.IsEmpty(remaining) {
-							if_result_406 = flagrt.NewMap(macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, bindings, macflagKw_rest_bindings, rest_bindings)
+							if_result_476 = flagrt.NewMapLit(3, macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, bindings, macflagKw_rest_bindings, rest_bindings)
 						} else {
-							if_result_406 = macflagMap_2
+							if_result_476 = macflagMap_2
 						}
-						if_result_429 = if_result_406
+						if_result_499 = if_result_476
 					} else {
-						var let_result_428 flagrt.Value
+						var let_result_498 flagrt.Value
 						{
 							var pat = flagrt.First(pats)
-							var let_result_408 flagrt.Value
+							var let_result_478 flagrt.Value
 							{
 								var and_tmp = compiler__symbol_node_q_arity_1(pat)
-								var if_result_407 flagrt.Value
+								var if_result_477 flagrt.Value
 								if flagrt.IsTruthy(and_tmp) {
-									if_result_407 = flagrt.NewBool(flagrt.Eq(flagrt.NewString("&"), flagrt.KeywordGet(pat, macflagKw_name)))
+									if_result_477 = flagrt.NewBool(flagrt.Eq(flagrt.NewString("&"), flagrt.KeywordGet(pat, macflagKw_name)))
 								} else {
-									if_result_407 = and_tmp
+									if_result_477 = and_tmp
 								}
-								let_result_408 = if_result_407
+								let_result_478 = if_result_477
 							}
-							var if_result_427 flagrt.Value
-							if flagrt.IsTruthy(let_result_408) {
-								var let_result_418 flagrt.Value
+							var if_result_497 flagrt.Value
+							if flagrt.IsTruthy(let_result_478) {
+								var let_result_488 flagrt.Value
 								{
 									var tail = flagrt.Rest(pats)
-									var if_result_409 bool
+									var if_result_479 bool
 									if flagrt.Eq(macflagLong_1, flagrt.NewLong(int64(flagrt.Count(tail)))) {
-										if_result_409 = false
+										if_result_479 = false
 									} else {
-										if_result_409 = true
+										if_result_479 = true
 									}
-									var if_result_417 flagrt.Value
-									if if_result_409 {
-										if_result_417 = func() flagrt.Value {
-											flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("macro-case rest capture must be in the penultimate position"), flagrt.NewKeyword("data"), macflagMap))
+									var if_result_487 flagrt.Value
+									if if_result_479 {
+										if_result_487 = func() flagrt.Value {
+											flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("macro-case rest capture must be in the penultimate position"), flagrt.NewKeyword("data"), macflagMap))
 											return flagrt.NilValue
 										}()
 									} else {
-										var let_result_416 flagrt.Value
+										var let_result_486 flagrt.Value
 										{
 											var name_node = flagrt.First(tail)
-											var let_result_414 bool
+											var let_result_484 bool
 											{
-												var if_result_410 bool
+												var if_result_480 bool
 												if flagrt.IsTruthy(compiler__symbol_node_q_arity_1(name_node)) {
-													if_result_410 = false
+													if_result_480 = false
 												} else {
-													if_result_410 = true
+													if_result_480 = true
 												}
-												var or_tmp = if_result_410
-												var if_result_413 bool
+												var or_tmp = if_result_480
+												var if_result_483 bool
 												if or_tmp {
-													if_result_413 = or_tmp
+													if_result_483 = or_tmp
 												} else {
-													var let_result_412 bool
+													var let_result_482 bool
 													{
 														var or_tmp = flagrt.Eq(flagrt.NewString(""), flagrt.KeywordGet(name_node, macflagKw_name))
-														var if_result_411 bool
+														var if_result_481 bool
 														if or_tmp {
-															if_result_411 = or_tmp
+															if_result_481 = or_tmp
 														} else {
-															if_result_411 = flagrt.Eq(flagrt.NewString("&"), flagrt.KeywordGet(name_node, macflagKw_name))
+															if_result_481 = flagrt.Eq(flagrt.NewString("&"), flagrt.KeywordGet(name_node, macflagKw_name))
 														}
-														let_result_412 = if_result_411
+														let_result_482 = if_result_481
 													}
-													if_result_413 = let_result_412
+													if_result_483 = let_result_482
 												}
-												let_result_414 = if_result_413
+												let_result_484 = if_result_483
 											}
-											var if_result_415 flagrt.Value
-											if let_result_414 {
-												if_result_415 = func() flagrt.Value {
-													flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("macro-case rest capture expects a symbol name"), flagrt.NewKeyword("data"), macflagMap))
+											var if_result_485 flagrt.Value
+											if let_result_484 {
+												if_result_485 = func() flagrt.Value {
+													flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("macro-case rest capture expects a symbol name"), flagrt.NewKeyword("data"), macflagMap))
 													return flagrt.NilValue
 												}()
 											} else {
-												if_result_415 = flagrt.NewMap(macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, bindings, macflagKw_rest_bindings, flagrt.Assoc(rest_bindings, flagrt.KeywordGet(name_node, macflagKw_name), remaining))
+												if_result_485 = flagrt.NewMapLit(3, macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, bindings, macflagKw_rest_bindings, flagrt.Assoc(rest_bindings, flagrt.KeywordGet(name_node, macflagKw_name), remaining))
 											}
-											let_result_416 = if_result_415
+											let_result_486 = if_result_485
 										}
-										if_result_417 = let_result_416
+										if_result_487 = let_result_486
 									}
-									let_result_418 = if_result_417
+									let_result_488 = if_result_487
 								}
-								if_result_427 = let_result_418
+								if_result_497 = let_result_488
 							} else {
-								var if_result_426 flagrt.Value
+								var if_result_496 flagrt.Value
 								if flagrt.IsEmpty(remaining) {
-									if_result_426 = macflagMap_2
+									if_result_496 = macflagMap_2
 								} else {
-									var let_result_425 flagrt.Value
+									var let_result_495 flagrt.Value
 									{
 										var result = compiler__macro_op_arity_5(macflagKw_pat, pat, flagrt.NewArray(flagrt.First(remaining)), bindings, rest_bindings)
-										var if_result_419 bool
+										var if_result_489 bool
 										if flagrt.IsTruthy(flagrt.KeywordGet(result, macflagKw_matched)) {
-											if_result_419 = false
+											if_result_489 = false
 										} else {
-											if_result_419 = true
+											if_result_489 = true
 										}
-										var if_result_424 flagrt.Value
-										if if_result_419 {
-											if_result_424 = macflagMap_2
+										var if_result_494 flagrt.Value
+										if if_result_489 {
+											if_result_494 = macflagMap_2
 										} else {
-											var recur_420 = flagrt.Rest(pats)
-											var recur_421 = flagrt.Rest(remaining)
-											var recur_422 = flagrt.KeywordGet(result, macflagKw_bindings)
-											var recur_423 = flagrt.KeywordGet(result, macflagKw_rest_bindings)
-											pats = recur_420
-											remaining = recur_421
-											bindings = recur_422
-											rest_bindings = recur_423
+											var recur_490 = flagrt.Rest(pats)
+											var recur_491 = flagrt.Rest(remaining)
+											var recur_492 = flagrt.KeywordGet(result, macflagKw_bindings)
+											var recur_493 = flagrt.KeywordGet(result, macflagKw_rest_bindings)
+											pats = recur_490
+											remaining = recur_491
+											bindings = recur_492
+											rest_bindings = recur_493
 											continue
-											if_result_424 = flagrt.NilValue
+											if_result_494 = flagrt.NilValue
 										}
-										let_result_425 = if_result_424
+										let_result_495 = if_result_494
 									}
-									if_result_426 = let_result_425
+									if_result_496 = let_result_495
 								}
-								if_result_427 = if_result_426
+								if_result_497 = if_result_496
 							}
-							let_result_428 = if_result_427
+							let_result_498 = if_result_497
 						}
-						if_result_429 = let_result_428
+						if_result_499 = let_result_498
 					}
-					return if_result_429
+					return if_result_499
 				}
 			}()
 		} else {
-			var if_result_515 flagrt.Value
+			var if_result_585 flagrt.Value
 			if flagrt.Eq(op, macflagKw_pat) {
-				var let_result_463 flagrt.Value
+				var let_result_533 flagrt.Value
 				{
 					var pat = compiler__unwrap_meta_arity_1(a)
-					var if_result_433 flagrt.Value
+					var if_result_503 flagrt.Value
 					if flagrt.IsEmpty(b) {
-						if_result_433 = b
+						if_result_503 = b
 					} else {
-						if_result_433 = func() flagrt.Value {
+						if_result_503 = func() flagrt.Value {
 							var remaining = b
 							var out = macflagPipeVec
 							for {
-								var if_result_432 flagrt.Value
+								var if_result_502 flagrt.Value
 								if flagrt.IsEmpty(remaining) {
-									if_result_432 = out
+									if_result_502 = out
 								} else {
-									var recur_430 = flagrt.Rest(remaining)
-									var recur_431 = flagrt.Conj(out, compiler__unwrap_meta_arity_1(compiler__unwrap_literal_arity_1(flagrt.First(remaining))))
-									remaining = recur_430
-									out = recur_431
+									var recur_500 = flagrt.Rest(remaining)
+									var recur_501 = flagrt.Conj(out, compiler__unwrap_meta_arity_1(compiler__unwrap_literal_arity_1(flagrt.First(remaining))))
+									remaining = recur_500
+									out = recur_501
 									continue
-									if_result_432 = flagrt.NilValue
+									if_result_502 = flagrt.NilValue
 								}
-								return if_result_432
+								return if_result_502
 							}
 						}()
 					}
-					var items = if_result_433
+					var items = if_result_503
 					var bindings = c
 					var rest_bindings = d
-					var if_result_462 flagrt.Value
+					var if_result_532 flagrt.Value
 					if flagrt.IsTruthy(compiler__symbol_node_q_arity_1(pat)) {
-						var if_result_441 flagrt.Value
+						var if_result_511 flagrt.Value
 						if flagrt.Eq(flagrt.NewString("_"), flagrt.KeywordGet(pat, macflagKw_name)) {
-							var if_result_434 flagrt.Value
+							var if_result_504 flagrt.Value
 							if flagrt.Eq(macflagLong_1, flagrt.NewLong(int64(flagrt.Count(items)))) {
-								if_result_434 = flagrt.NewMap(macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, bindings, macflagKw_rest_bindings, rest_bindings)
+								if_result_504 = flagrt.NewMapLit(3, macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, bindings, macflagKw_rest_bindings, rest_bindings)
 							} else {
-								if_result_434 = macflagMap_2
+								if_result_504 = macflagMap_2
 							}
-							if_result_441 = if_result_434
+							if_result_511 = if_result_504
 						} else {
-							var if_result_440 flagrt.Value
+							var if_result_510 flagrt.Value
 							if flagrt.Eq(flagrt.NewString("&"), flagrt.KeywordGet(pat, macflagKw_name)) {
-								if_result_440 = func() flagrt.Value {
-									flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("macro-case pattern cannot use bare &"), flagrt.NewKeyword("data"), macflagMap))
+								if_result_510 = func() flagrt.Value {
+									flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("macro-case pattern cannot use bare &"), flagrt.NewKeyword("data"), macflagMap))
 									return flagrt.NilValue
 								}()
 							} else {
-								var if_result_439 flagrt.Value
+								var if_result_509 flagrt.Value
 								if true {
-									var if_result_435 bool
+									var if_result_505 bool
 									if flagrt.Eq(macflagLong_1, flagrt.NewLong(int64(flagrt.Count(items)))) {
-										if_result_435 = false
+										if_result_505 = false
 									} else {
-										if_result_435 = true
+										if_result_505 = true
 									}
-									var if_result_438 flagrt.Value
-									if if_result_435 {
-										if_result_438 = macflagMap_2
+									var if_result_508 flagrt.Value
+									if if_result_505 {
+										if_result_508 = macflagMap_2
 									} else {
-										var if_result_437 flagrt.Value
+										var if_result_507 flagrt.Value
 										if flagrt.Contains(bindings, flagrt.KeywordGet(pat, macflagKw_name)) {
-											var if_result_436 flagrt.Value
+											var if_result_506 flagrt.Value
 											if flagrt.IsTruthy(compiler__node_equal_q_arity_2(flagrt.Get(bindings, flagrt.KeywordGet(pat, macflagKw_name)), flagrt.First(items))) {
-												if_result_436 = flagrt.NewMap(macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, bindings, macflagKw_rest_bindings, rest_bindings)
+												if_result_506 = flagrt.NewMapLit(3, macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, bindings, macflagKw_rest_bindings, rest_bindings)
 											} else {
-												if_result_436 = macflagMap_2
+												if_result_506 = macflagMap_2
 											}
-											if_result_437 = if_result_436
+											if_result_507 = if_result_506
 										} else {
-											if_result_437 = flagrt.NewMap(macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, flagrt.Assoc(bindings, flagrt.KeywordGet(pat, macflagKw_name), flagrt.First(items)), macflagKw_rest_bindings, rest_bindings)
+											if_result_507 = flagrt.NewMapLit(3, macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, flagrt.Assoc(bindings, flagrt.KeywordGet(pat, macflagKw_name), flagrt.First(items)), macflagKw_rest_bindings, rest_bindings)
 										}
-										if_result_438 = if_result_437
+										if_result_508 = if_result_507
 									}
-									if_result_439 = if_result_438
+									if_result_509 = if_result_508
 								} else {
-									if_result_439 = flagrt.NilValue
+									if_result_509 = flagrt.NilValue
 								}
-								if_result_440 = if_result_439
+								if_result_510 = if_result_509
 							}
-							if_result_441 = if_result_440
+							if_result_511 = if_result_510
 						}
-						if_result_462 = if_result_441
+						if_result_532 = if_result_511
 					} else {
-						var if_result_461 flagrt.Value
+						var if_result_531 flagrt.Value
 						if flagrt.IsTruthy(compiler__literal_kind_q_arity_1(flagrt.KeywordGet(pat, macflagKw_kind))) {
-							var let_result_443 flagrt.Value
+							var let_result_513 flagrt.Value
 							{
 								var and_tmp = flagrt.Eq(macflagLong_1, flagrt.NewLong(int64(flagrt.Count(items))))
-								var if_result_442 flagrt.Value
+								var if_result_512 flagrt.Value
 								if and_tmp {
-									if_result_442 = compiler__node_equal_q_arity_2(pat, flagrt.First(items))
+									if_result_512 = compiler__node_equal_q_arity_2(pat, flagrt.First(items))
 								} else {
-									if_result_442 = flagrt.NewBool(and_tmp)
+									if_result_512 = flagrt.NewBool(and_tmp)
 								}
-								let_result_443 = if_result_442
+								let_result_513 = if_result_512
 							}
-							var if_result_444 flagrt.Value
-							if flagrt.IsTruthy(let_result_443) {
-								if_result_444 = flagrt.NewMap(macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, bindings, macflagKw_rest_bindings, rest_bindings)
+							var if_result_514 flagrt.Value
+							if flagrt.IsTruthy(let_result_513) {
+								if_result_514 = flagrt.NewMapLit(3, macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, bindings, macflagKw_rest_bindings, rest_bindings)
 							} else {
-								if_result_444 = macflagMap_2
+								if_result_514 = macflagMap_2
 							}
-							if_result_461 = if_result_444
+							if_result_531 = if_result_514
 						} else {
-							var if_result_460 flagrt.Value
+							var if_result_530 flagrt.Value
 							if flagrt.IsTruthy(compiler__list_node_q_arity_1(pat)) {
-								var let_result_446 flagrt.Value
+								var let_result_516 flagrt.Value
 								{
 									var and_tmp = flagrt.Eq(macflagLong_1, flagrt.NewLong(int64(flagrt.Count(items))))
-									var if_result_445 flagrt.Value
+									var if_result_515 flagrt.Value
 									if and_tmp {
-										if_result_445 = compiler__list_node_q_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(items)))
+										if_result_515 = compiler__list_node_q_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(items)))
 									} else {
-										if_result_445 = flagrt.NewBool(and_tmp)
+										if_result_515 = flagrt.NewBool(and_tmp)
 									}
-									let_result_446 = if_result_445
+									let_result_516 = if_result_515
 								}
-								var if_result_447 flagrt.Value
-								if flagrt.IsTruthy(let_result_446) {
-									if_result_447 = compiler__macro_op_arity_5(macflagKw_seq, compiler__node_children_arity_1(pat), compiler__node_children_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(items))), bindings, rest_bindings)
+								var if_result_517 flagrt.Value
+								if flagrt.IsTruthy(let_result_516) {
+									if_result_517 = compiler__macro_op_arity_5(macflagKw_seq, compiler__node_children_arity_1(pat), compiler__node_children_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(items))), bindings, rest_bindings)
 								} else {
-									if_result_447 = compiler__macro_op_arity_5(macflagKw_seq, compiler__node_children_arity_1(pat), items, bindings, rest_bindings)
+									if_result_517 = compiler__macro_op_arity_5(macflagKw_seq, compiler__node_children_arity_1(pat), items, bindings, rest_bindings)
 								}
-								if_result_460 = if_result_447
+								if_result_530 = if_result_517
 							} else {
-								var if_result_459 flagrt.Value
+								var if_result_529 flagrt.Value
 								if flagrt.IsTruthy(compiler__vector_node_q_arity_1(pat)) {
-									var let_result_449 flagrt.Value
+									var let_result_519 flagrt.Value
 									{
 										var and_tmp = flagrt.Eq(macflagLong_1, flagrt.NewLong(int64(flagrt.Count(items))))
-										var if_result_448 flagrt.Value
+										var if_result_518 flagrt.Value
 										if and_tmp {
-											if_result_448 = compiler__vector_node_q_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(items)))
+											if_result_518 = compiler__vector_node_q_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(items)))
 										} else {
-											if_result_448 = flagrt.NewBool(and_tmp)
+											if_result_518 = flagrt.NewBool(and_tmp)
 										}
-										let_result_449 = if_result_448
+										let_result_519 = if_result_518
 									}
-									var if_result_450 flagrt.Value
-									if flagrt.IsTruthy(let_result_449) {
-										if_result_450 = compiler__macro_op_arity_5(macflagKw_seq, compiler__node_children_arity_1(pat), compiler__node_children_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(items))), bindings, rest_bindings)
+									var if_result_520 flagrt.Value
+									if flagrt.IsTruthy(let_result_519) {
+										if_result_520 = compiler__macro_op_arity_5(macflagKw_seq, compiler__node_children_arity_1(pat), compiler__node_children_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(items))), bindings, rest_bindings)
 									} else {
-										if_result_450 = compiler__macro_op_arity_5(macflagKw_seq, compiler__node_children_arity_1(pat), items, bindings, rest_bindings)
+										if_result_520 = compiler__macro_op_arity_5(macflagKw_seq, compiler__node_children_arity_1(pat), items, bindings, rest_bindings)
 									}
-									if_result_459 = if_result_450
+									if_result_529 = if_result_520
 								} else {
-									var if_result_458 flagrt.Value
+									var if_result_528 flagrt.Value
 									if flagrt.IsTruthy(compiler__pipe_vector_node_q_arity_1(pat)) {
-										var let_result_452 flagrt.Value
+										var let_result_522 flagrt.Value
 										{
 											var and_tmp = flagrt.Eq(macflagLong_1, flagrt.NewLong(int64(flagrt.Count(items))))
-											var if_result_451 flagrt.Value
+											var if_result_521 flagrt.Value
 											if and_tmp {
-												if_result_451 = compiler__pipe_vector_node_q_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(items)))
+												if_result_521 = compiler__pipe_vector_node_q_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(items)))
 											} else {
-												if_result_451 = flagrt.NewBool(and_tmp)
+												if_result_521 = flagrt.NewBool(and_tmp)
 											}
-											let_result_452 = if_result_451
+											let_result_522 = if_result_521
 										}
-										var if_result_453 flagrt.Value
-										if flagrt.IsTruthy(let_result_452) {
-											if_result_453 = compiler__macro_op_arity_5(macflagKw_seq, compiler__node_children_arity_1(pat), compiler__node_children_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(items))), bindings, rest_bindings)
+										var if_result_523 flagrt.Value
+										if flagrt.IsTruthy(let_result_522) {
+											if_result_523 = compiler__macro_op_arity_5(macflagKw_seq, compiler__node_children_arity_1(pat), compiler__node_children_arity_1(compiler__unwrap_meta_arity_1(flagrt.First(items))), bindings, rest_bindings)
 										} else {
-											if_result_453 = compiler__macro_op_arity_5(macflagKw_seq, compiler__node_children_arity_1(pat), items, bindings, rest_bindings)
+											if_result_523 = compiler__macro_op_arity_5(macflagKw_seq, compiler__node_children_arity_1(pat), items, bindings, rest_bindings)
 										}
-										if_result_458 = if_result_453
+										if_result_528 = if_result_523
 									} else {
-										var if_result_457 flagrt.Value
+										var if_result_527 flagrt.Value
 										if true {
-											var let_result_455 flagrt.Value
+											var let_result_525 flagrt.Value
 											{
 												var and_tmp = flagrt.Eq(macflagLong_1, flagrt.NewLong(int64(flagrt.Count(items))))
-												var if_result_454 flagrt.Value
+												var if_result_524 flagrt.Value
 												if and_tmp {
-													if_result_454 = compiler__node_equal_q_arity_2(pat, flagrt.First(items))
+													if_result_524 = compiler__node_equal_q_arity_2(pat, flagrt.First(items))
 												} else {
-													if_result_454 = flagrt.NewBool(and_tmp)
+													if_result_524 = flagrt.NewBool(and_tmp)
 												}
-												let_result_455 = if_result_454
+												let_result_525 = if_result_524
 											}
-											var if_result_456 flagrt.Value
-											if flagrt.IsTruthy(let_result_455) {
-												if_result_456 = flagrt.NewMap(macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, bindings, macflagKw_rest_bindings, rest_bindings)
+											var if_result_526 flagrt.Value
+											if flagrt.IsTruthy(let_result_525) {
+												if_result_526 = flagrt.NewMapLit(3, macflagKw_matched, flagrt.NewBool(true), macflagKw_bindings, bindings, macflagKw_rest_bindings, rest_bindings)
 											} else {
-												if_result_456 = macflagMap_2
+												if_result_526 = macflagMap_2
 											}
-											if_result_457 = if_result_456
+											if_result_527 = if_result_526
 										} else {
-											if_result_457 = flagrt.NilValue
+											if_result_527 = flagrt.NilValue
 										}
-										if_result_458 = if_result_457
+										if_result_528 = if_result_527
 									}
-									if_result_459 = if_result_458
+									if_result_529 = if_result_528
 								}
-								if_result_460 = if_result_459
+								if_result_530 = if_result_529
 							}
-							if_result_461 = if_result_460
+							if_result_531 = if_result_530
 						}
-						if_result_462 = if_result_461
+						if_result_532 = if_result_531
 					}
-					let_result_463 = if_result_462
+					let_result_533 = if_result_532
 				}
-				if_result_515 = let_result_463
+				if_result_585 = let_result_533
 			} else {
-				var if_result_514 flagrt.Value
+				var if_result_584 flagrt.Value
 				if flagrt.Eq(op, macflagKw_case) {
-					var if_result_475 flagrt.Value
+					var if_result_545 flagrt.Value
 					if flagrt.Lt(flagrt.NewLong(int64(flagrt.Count(a))), macflagLong_2) {
-						if_result_475 = func() flagrt.Value {
-							flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("macro-case expects a target form and at least one clause"), flagrt.NewKeyword("data"), macflagMap))
+						if_result_545 = func() flagrt.Value {
+							flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("macro-case expects a target form and at least one clause"), flagrt.NewKeyword("data"), macflagMap))
 							return flagrt.NilValue
 						}()
 					} else {
-						var let_result_474 flagrt.Value
+						var let_result_544 flagrt.Value
 						{
 							var target_expr = flagrt.First(a)
-							var if_result_464 bool
+							var if_result_534 bool
 							if flagrt.IsTruthy(compiler__list_node_q_arity_1(target_expr)) {
-								if_result_464 = false
+								if_result_534 = false
 							} else {
-								if_result_464 = true
+								if_result_534 = true
 							}
-							var if_result_473 flagrt.Value
-							if if_result_464 {
-								if_result_473 = func() flagrt.Value {
-									flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("macro-case expects a list target form"), flagrt.NewKeyword("data"), macflagMap))
+							var if_result_543 flagrt.Value
+							if if_result_534 {
+								if_result_543 = func() flagrt.Value {
+									flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("macro-case expects a list target form"), flagrt.NewKeyword("data"), macflagMap))
 									return flagrt.NilValue
 								}()
 							} else {
-								var let_result_472 flagrt.Value
+								var let_result_542 flagrt.Value
 								{
 									var target_elems = compiler__node_children_arity_1(target_expr)
-									var if_result_465 flagrt.Value
+									var if_result_535 flagrt.Value
 									if flagrt.IsEmpty(target_elems) {
-										if_result_465 = macflagVec
+										if_result_535 = macflagVec
 									} else {
-										if_result_465 = flagrt.Rest(target_elems)
+										if_result_535 = flagrt.Rest(target_elems)
 									}
-									var target = if_result_465
-									let_result_472 = func() flagrt.Value {
+									var target = if_result_535
+									let_result_542 = func() flagrt.Value {
 										var clauses = flagrt.Rest(a)
 										for {
-											var if_result_471 flagrt.Value
+											var if_result_541 flagrt.Value
 											if flagrt.IsEmpty(clauses) {
-												if_result_471 = func() flagrt.Value {
-													flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("macro-case had no matching clause"), flagrt.NewKeyword("data"), macflagMap))
+												if_result_541 = func() flagrt.Value {
+													flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("macro-case had no matching clause"), flagrt.NewKeyword("data"), macflagMap))
 													return flagrt.NilValue
 												}()
 											} else {
-												var let_result_470 flagrt.Value
+												var let_result_540 flagrt.Value
 												{
 													var clause = compiler__macro_case_clause_arity_1(flagrt.First(clauses))
-													var if_result_469 flagrt.Value
+													var if_result_539 flagrt.Value
 													if flagrt.IsNil(clause) {
-														if_result_469 = func() flagrt.Value {
-															flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("macro-case clauses must be ([pattern] body) lists"), flagrt.NewKeyword("data"), macflagMap))
+														if_result_539 = func() flagrt.Value {
+															flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("macro-case clauses must be ([pattern] body) lists"), flagrt.NewKeyword("data"), macflagMap))
 															return flagrt.NilValue
 														}()
 													} else {
-														var let_result_468 flagrt.Value
+														var let_result_538 flagrt.Value
 														{
 															var result = compiler__macro_op_arity_5(macflagKw_pat, flagrt.KeywordGet(clause, macflagKw_pattern), target, macflagMap, macflagMap)
-															var if_result_467 flagrt.Value
+															var if_result_537 flagrt.Value
 															if flagrt.IsTruthy(flagrt.KeywordGet(result, macflagKw_matched)) {
-																if_result_467 = compiler__macro_op_arity_5(macflagKw_subst, flagrt.KeywordGet(clause, macflagKw_body), flagrt.KeywordGet(result, macflagKw_bindings), flagrt.KeywordGet(result, macflagKw_rest_bindings), flagrt.NilValue)
+																if_result_537 = compiler__macro_op_arity_5(macflagKw_subst, flagrt.KeywordGet(clause, macflagKw_body), flagrt.KeywordGet(result, macflagKw_bindings), flagrt.KeywordGet(result, macflagKw_rest_bindings), flagrt.NilValue)
 															} else {
-																var recur_466 = flagrt.Rest(clauses)
-																clauses = recur_466
+																var recur_536 = flagrt.Rest(clauses)
+																clauses = recur_536
 																continue
-																if_result_467 = flagrt.NilValue
+																if_result_537 = flagrt.NilValue
 															}
-															let_result_468 = if_result_467
+															let_result_538 = if_result_537
 														}
-														if_result_469 = let_result_468
+														if_result_539 = let_result_538
 													}
-													let_result_470 = if_result_469
+													let_result_540 = if_result_539
 												}
-												if_result_471 = let_result_470
+												if_result_541 = let_result_540
 											}
-											return if_result_471
+											return if_result_541
 										}
 									}()
 								}
-								if_result_473 = let_result_472
+								if_result_543 = let_result_542
 							}
-							let_result_474 = if_result_473
+							let_result_544 = if_result_543
 						}
-						if_result_475 = let_result_474
+						if_result_545 = let_result_544
 					}
-					if_result_514 = if_result_475
+					if_result_584 = if_result_545
 				} else {
-					var if_result_513 flagrt.Value
+					var if_result_583 flagrt.Value
 					if flagrt.Eq(op, macflagKw_subst) {
-						var let_result_511 flagrt.Value
+						var let_result_581 flagrt.Value
 						{
 							var expr = a
 							var values = b
 							var rest_bindings = c
-							var if_result_510 flagrt.Value
+							var if_result_580 flagrt.Value
 							if flagrt.Eq(macflagKw_macro_literal, flagrt.KeywordGet(expr, macflagKw_kind)) {
-								if_result_510 = expr
+								if_result_580 = expr
 							} else {
-								var if_result_509 flagrt.Value
+								var if_result_579 flagrt.Value
 								if flagrt.IsTruthy(compiler__symbol_node_q_arity_1(expr)) {
-									var let_result_477 flagrt.Value
+									var let_result_547 flagrt.Value
 									{
 										var replacement = flagrt.Get(values, flagrt.KeywordGet(expr, macflagKw_name))
-										var if_result_476 flagrt.Value
+										var if_result_546 flagrt.Value
 										if flagrt.IsNil(replacement) {
-											if_result_476 = expr
+											if_result_546 = expr
 										} else {
-											if_result_476 = compiler__wrap_literal_arity_1(replacement)
+											if_result_546 = compiler__wrap_literal_arity_1(replacement)
 										}
-										let_result_477 = if_result_476
+										let_result_547 = if_result_546
 									}
-									if_result_509 = let_result_477
+									if_result_579 = let_result_547
 								} else {
-									var if_result_508 flagrt.Value
+									var if_result_578 flagrt.Value
 									if flagrt.IsTruthy(compiler__splice_node_q_arity_1(expr)) {
-										var let_result_499 flagrt.Value
+										var let_result_569 flagrt.Value
 										{
 											var out = func() flagrt.Value {
 												var remaining = compiler__node_children_arity_1(expr)
 												var acc = macflagPipeVec
 												for {
-													var if_result_489 flagrt.Value
+													var if_result_559 flagrt.Value
 													if flagrt.IsEmpty(remaining) {
-														if_result_489 = acc
+														if_result_559 = acc
 													} else {
-														var let_result_488 flagrt.Value
+														var let_result_558 flagrt.Value
 														{
 															var child = flagrt.First(remaining)
-															var if_result_478 flagrt.Value
+															var if_result_548 flagrt.Value
 															if flagrt.IsTruthy(compiler__symbol_node_q_arity_1(child)) {
-																if_result_478 = flagrt.Get(rest_bindings, flagrt.KeywordGet(child, macflagKw_name))
+																if_result_548 = flagrt.Get(rest_bindings, flagrt.KeywordGet(child, macflagKw_name))
 															} else {
-																if_result_478 = flagrt.NilValue
+																if_result_548 = flagrt.NilValue
 															}
-															var rest_items = if_result_478
-															var if_result_479 bool
+															var rest_items = if_result_548
+															var if_result_549 bool
 															if flagrt.IsNil(rest_items) {
-																if_result_479 = false
+																if_result_549 = false
 															} else {
-																if_result_479 = true
+																if_result_549 = true
 															}
-															var if_result_487 flagrt.Value
-															if if_result_479 {
-																var recur_483 = flagrt.Rest(remaining)
-																var recur_484 = func() flagrt.Value {
+															var if_result_557 flagrt.Value
+															if if_result_549 {
+																var recur_553 = flagrt.Rest(remaining)
+																var recur_554 = func() flagrt.Value {
 																	var items = rest_items
 																	var out = acc
 																	for {
-																		var if_result_482 flagrt.Value
+																		var if_result_552 flagrt.Value
 																		if flagrt.IsEmpty(items) {
-																			if_result_482 = out
+																			if_result_552 = out
 																		} else {
-																			var recur_480 = flagrt.Rest(items)
-																			var recur_481 = flagrt.Conj(out, compiler__wrap_literal_arity_1(flagrt.First(items)))
-																			items = recur_480
-																			out = recur_481
+																			var recur_550 = flagrt.Rest(items)
+																			var recur_551 = flagrt.Conj(out, compiler__wrap_literal_arity_1(flagrt.First(items)))
+																			items = recur_550
+																			out = recur_551
 																			continue
-																			if_result_482 = flagrt.NilValue
+																			if_result_552 = flagrt.NilValue
 																		}
-																		return if_result_482
+																		return if_result_552
 																	}
 																}()
-																remaining = recur_483
-																acc = recur_484
+																remaining = recur_553
+																acc = recur_554
 																continue
-																if_result_487 = flagrt.NilValue
+																if_result_557 = flagrt.NilValue
 															} else {
-																var recur_485 = flagrt.Rest(remaining)
-																var recur_486 = flagrt.Conj(acc, compiler__macro_op_arity_5(macflagKw_subst, child, values, rest_bindings, flagrt.NilValue))
-																remaining = recur_485
-																acc = recur_486
+																var recur_555 = flagrt.Rest(remaining)
+																var recur_556 = flagrt.Conj(acc, compiler__macro_op_arity_5(macflagKw_subst, child, values, rest_bindings, flagrt.NilValue))
+																remaining = recur_555
+																acc = recur_556
 																continue
-																if_result_487 = flagrt.NilValue
+																if_result_557 = flagrt.NilValue
 															}
-															let_result_488 = if_result_487
+															let_result_558 = if_result_557
 														}
-														if_result_489 = let_result_488
+														if_result_559 = let_result_558
 													}
-													return if_result_489
+													return if_result_559
 												}
 											}()
-											var let_result_494 flagrt.Value
+											var let_result_564 flagrt.Value
 											{
 												var and_tmp = compiler__list_node_q_arity_1(expr)
-												var if_result_493 flagrt.Value
+												var if_result_563 flagrt.Value
 												if flagrt.IsTruthy(and_tmp) {
-													var let_result_492 flagrt.Value
+													var let_result_562 flagrt.Value
 													{
-														var if_result_490 bool
+														var if_result_560 bool
 														if flagrt.IsEmpty(out) {
-															if_result_490 = false
+															if_result_560 = false
 														} else {
-															if_result_490 = true
+															if_result_560 = true
 														}
-														var and_tmp = if_result_490
-														var if_result_491 flagrt.Value
+														var and_tmp = if_result_560
+														var if_result_561 flagrt.Value
 														if and_tmp {
-															if_result_491 = compiler__symbol_node_q_arity_1(flagrt.First(out))
+															if_result_561 = compiler__symbol_node_q_arity_1(flagrt.First(out))
 														} else {
-															if_result_491 = flagrt.NewBool(and_tmp)
+															if_result_561 = flagrt.NewBool(and_tmp)
 														}
-														let_result_492 = if_result_491
+														let_result_562 = if_result_561
 													}
-													if_result_493 = let_result_492
+													if_result_563 = let_result_562
 												} else {
-													if_result_493 = and_tmp
+													if_result_563 = and_tmp
 												}
-												let_result_494 = if_result_493
+												let_result_564 = if_result_563
 											}
-											var if_result_498 flagrt.Value
-											if flagrt.IsTruthy(let_result_494) {
-												var if_result_497 flagrt.Value
+											var if_result_568 flagrt.Value
+											if flagrt.IsTruthy(let_result_564) {
+												var if_result_567 flagrt.Value
 												if flagrt.Eq(flagrt.NewString("macro-case"), flagrt.KeywordGet(flagrt.First(out), macflagKw_name)) {
-													if_result_497 = compiler__macro_op_arity_5(macflagKw_case, flagrt.Rest(out), flagrt.NilValue, flagrt.NilValue, flagrt.NilValue)
+													if_result_567 = compiler__macro_op_arity_5(macflagKw_case, flagrt.Rest(out), flagrt.NilValue, flagrt.NilValue, flagrt.NilValue)
 												} else {
-													var if_result_496 flagrt.Value
+													var if_result_566 flagrt.Value
 													if flagrt.Eq(flagrt.NewString("macro-defrecord"), flagrt.KeywordGet(flagrt.First(out), macflagKw_name)) {
-														if_result_496 = compiler__expand_defrecord_macro_arity_1(flagrt.Rest(out))
+														if_result_566 = compiler__expand_defrecord_macro_arity_1(flagrt.Rest(out))
 													} else {
-														var if_result_495 flagrt.Value
+														var if_result_565 flagrt.Value
 														if true {
-															if_result_495 = compiler__with_children_arity_2(expr, out)
+															if_result_565 = compiler__with_children_arity_2(expr, out)
 														} else {
-															if_result_495 = flagrt.NilValue
+															if_result_565 = flagrt.NilValue
 														}
-														if_result_496 = if_result_495
+														if_result_566 = if_result_565
 													}
-													if_result_497 = if_result_496
+													if_result_567 = if_result_566
 												}
-												if_result_498 = if_result_497
+												if_result_568 = if_result_567
 											} else {
-												if_result_498 = compiler__with_children_arity_2(expr, out)
+												if_result_568 = compiler__with_children_arity_2(expr, out)
 											}
-											let_result_499 = if_result_498
+											let_result_569 = if_result_568
 										}
-										if_result_508 = let_result_499
+										if_result_578 = let_result_569
 									} else {
-										var let_result_501 flagrt.Value
+										var let_result_571 flagrt.Value
 										{
 											var or_tmp = compiler__map_node_q_arity_1(expr)
-											var if_result_500 flagrt.Value
+											var if_result_570 flagrt.Value
 											if flagrt.IsTruthy(or_tmp) {
-												if_result_500 = or_tmp
+												if_result_570 = or_tmp
 											} else {
-												if_result_500 = compiler__set_node_q_arity_1(expr)
+												if_result_570 = compiler__set_node_q_arity_1(expr)
 											}
-											let_result_501 = if_result_500
+											let_result_571 = if_result_570
 										}
-										var if_result_507 flagrt.Value
-										if flagrt.IsTruthy(let_result_501) {
-											if_result_507 = compiler__with_children_arity_2(expr, func() flagrt.Value {
+										var if_result_577 flagrt.Value
+										if flagrt.IsTruthy(let_result_571) {
+											if_result_577 = compiler__with_children_arity_2(expr, func() flagrt.Value {
 												var remaining = compiler__node_children_arity_1(expr)
 												var acc = macflagPipeVec
 												for {
-													var if_result_504 flagrt.Value
+													var if_result_574 flagrt.Value
 													if flagrt.IsEmpty(remaining) {
-														if_result_504 = acc
+														if_result_574 = acc
 													} else {
-														var recur_502 = flagrt.Rest(remaining)
-														var recur_503 = flagrt.Conj(acc, compiler__macro_op_arity_5(macflagKw_subst, flagrt.First(remaining), values, rest_bindings, flagrt.NilValue))
-														remaining = recur_502
-														acc = recur_503
+														var recur_572 = flagrt.Rest(remaining)
+														var recur_573 = flagrt.Conj(acc, compiler__macro_op_arity_5(macflagKw_subst, flagrt.First(remaining), values, rest_bindings, flagrt.NilValue))
+														remaining = recur_572
+														acc = recur_573
 														continue
-														if_result_504 = flagrt.NilValue
+														if_result_574 = flagrt.NilValue
 													}
-													return if_result_504
+													return if_result_574
 												}
 											}())
 										} else {
-											var if_result_506 flagrt.Value
+											var if_result_576 flagrt.Value
 											if flagrt.IsTruthy(compiler__hash_fn_node_q_arity_1(expr)) {
-												if_result_506 = flagrt.Assoc(expr, macflagKw_body, compiler__macro_op_arity_5(macflagKw_subst, flagrt.KeywordGet(expr, macflagKw_body), values, rest_bindings, flagrt.NilValue))
+												if_result_576 = flagrt.Assoc(expr, macflagKw_body, compiler__macro_op_arity_5(macflagKw_subst, flagrt.KeywordGet(expr, macflagKw_body), values, rest_bindings, flagrt.NilValue))
 											} else {
-												var if_result_505 flagrt.Value
+												var if_result_575 flagrt.Value
 												if flagrt.IsTruthy(compiler__meta_node_q_arity_1(expr)) {
-													if_result_505 = flagrt.Assoc(expr, macflagKw_meta, compiler__macro_op_arity_5(macflagKw_subst, flagrt.KeywordGet(expr, macflagKw_meta), values, rest_bindings, flagrt.NilValue), macflagKw_target, compiler__macro_op_arity_5(macflagKw_subst, flagrt.KeywordGet(expr, macflagKw_target), values, rest_bindings, flagrt.NilValue))
+													if_result_575 = flagrt.Assoc(expr, macflagKw_meta, compiler__macro_op_arity_5(macflagKw_subst, flagrt.KeywordGet(expr, macflagKw_meta), values, rest_bindings, flagrt.NilValue), macflagKw_target, compiler__macro_op_arity_5(macflagKw_subst, flagrt.KeywordGet(expr, macflagKw_target), values, rest_bindings, flagrt.NilValue))
 												} else {
-													if_result_505 = expr
+													if_result_575 = expr
 												}
-												if_result_506 = if_result_505
+												if_result_576 = if_result_575
 											}
-											if_result_507 = if_result_506
+											if_result_577 = if_result_576
 										}
-										if_result_508 = if_result_507
+										if_result_578 = if_result_577
 									}
-									if_result_509 = if_result_508
+									if_result_579 = if_result_578
 								}
-								if_result_510 = if_result_509
+								if_result_580 = if_result_579
 							}
-							let_result_511 = if_result_510
+							let_result_581 = if_result_580
 						}
-						if_result_513 = let_result_511
+						if_result_583 = let_result_581
 					} else {
-						var if_result_512 flagrt.Value
+						var if_result_582 flagrt.Value
 						if true {
-							if_result_512 = func() flagrt.Value {
-								flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("unknown macro-op"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_op, op)))
+							if_result_582 = func() flagrt.Value {
+								flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("unknown macro-op"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_op, op)))
 								return flagrt.NilValue
 							}()
 						} else {
-							if_result_512 = flagrt.NilValue
+							if_result_582 = flagrt.NilValue
 						}
-						if_result_513 = if_result_512
+						if_result_583 = if_result_582
 					}
-					if_result_514 = if_result_513
+					if_result_584 = if_result_583
 				}
-				if_result_515 = if_result_514
+				if_result_585 = if_result_584
 			}
-			if_result_516 = if_result_515
+			if_result_586 = if_result_585
 		}
-		return if_result_516
+		return if_result_586
 	}
 }
 func compiler__macro_op_variadic(args ...flagrt.Value) flagrt.Value {
@@ -2522,12 +2522,12 @@ func compiler__substitute_node_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__apply_macro_arity_arity_2(arity flagrt.Value, args flagrt.Value) flagrt.Value {
 	for {
-		var let_result_517 flagrt.Value
+		var let_result_587 flagrt.Value
 		{
 			var bindings = compiler__bind_macro_args_arity_2(arity, args)
-			let_result_517 = compiler__unwrap_literal_tree_arity_1(compiler__substitute_node_arity_3(flagrt.KeywordGet(arity, macflagKw_body), flagrt.KeywordGet(bindings, macflagKw_values), flagrt.KeywordGet(bindings, macflagKw_rest_bindings)))
+			let_result_587 = compiler__unwrap_literal_tree_arity_1(compiler__substitute_node_arity_3(flagrt.KeywordGet(arity, macflagKw_body), flagrt.KeywordGet(bindings, macflagKw_values), flagrt.KeywordGet(bindings, macflagKw_rest_bindings)))
 		}
-		return let_result_517
+		return let_result_587
 	}
 }
 func compiler__apply_macro_arity_variadic(args ...flagrt.Value) flagrt.Value {
@@ -2543,88 +2543,88 @@ func compiler__apply_multi_arity_arity_2(macro flagrt.Value, args flagrt.Value) 
 			var remaining = flagrt.KeywordGet(macro, macflagKw_arities)
 			var rest_arity = flagrt.NilValue
 			for {
-				var if_result_532 flagrt.Value
+				var if_result_602 flagrt.Value
 				if flagrt.IsEmpty(remaining) {
-					var let_result_519 flagrt.Value
+					var let_result_589 flagrt.Value
 					{
 						var and_tmp = rest_arity
-						var if_result_518 flagrt.Value
+						var if_result_588 flagrt.Value
 						if flagrt.IsTruthy(and_tmp) {
-							if_result_518 = flagrt.NewBool(flagrt.Ge(flagrt.NewLong(int64(flagrt.Count(args))), flagrt.NewLong(int64(flagrt.Count(flagrt.KeywordGet(rest_arity, macflagKw_params))))))
+							if_result_588 = flagrt.NewBool(flagrt.Ge(flagrt.NewLong(int64(flagrt.Count(args))), flagrt.NewLong(int64(flagrt.Count(flagrt.KeywordGet(rest_arity, macflagKw_params))))))
 						} else {
-							if_result_518 = and_tmp
+							if_result_588 = and_tmp
 						}
-						let_result_519 = if_result_518
+						let_result_589 = if_result_588
 					}
-					var if_result_520 flagrt.Value
-					if flagrt.IsTruthy(let_result_519) {
-						if_result_520 = compiler__apply_macro_arity_arity_2(rest_arity, args)
+					var if_result_590 flagrt.Value
+					if flagrt.IsTruthy(let_result_589) {
+						if_result_590 = compiler__apply_macro_arity_arity_2(rest_arity, args)
 					} else {
-						if_result_520 = func() flagrt.Value {
-							flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("macro expects arguments"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_got, flagrt.NewLong(int64(flagrt.Count(args))))))
+						if_result_590 = func() flagrt.Value {
+							flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("macro expects arguments"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_got, flagrt.NewLong(int64(flagrt.Count(args))))))
 							return flagrt.NilValue
 						}()
 					}
-					if_result_532 = if_result_520
+					if_result_602 = if_result_590
 				} else {
-					var let_result_531 flagrt.Value
+					var let_result_601 flagrt.Value
 					{
 						var arity = flagrt.First(remaining)
-						var let_result_524 bool
+						var let_result_594 bool
 						{
 							var and_tmp = flagrt.IsNil(flagrt.KeywordGet(arity, macflagKw_rest_param))
-							var if_result_523 bool
+							var if_result_593 bool
 							if and_tmp {
-								var let_result_522 bool
+								var let_result_592 bool
 								{
 									var and_tmp = flagrt.IsNil(flagrt.KeywordGet(arity, macflagKw_kwargs_spec))
-									var if_result_521 bool
+									var if_result_591 bool
 									if and_tmp {
-										if_result_521 = flagrt.Eq(flagrt.NewLong(int64(flagrt.Count(args))), flagrt.NewLong(int64(flagrt.Count(flagrt.KeywordGet(arity, macflagKw_params)))))
+										if_result_591 = flagrt.Eq(flagrt.NewLong(int64(flagrt.Count(args))), flagrt.NewLong(int64(flagrt.Count(flagrt.KeywordGet(arity, macflagKw_params)))))
 									} else {
-										if_result_521 = and_tmp
+										if_result_591 = and_tmp
 									}
-									let_result_522 = if_result_521
+									let_result_592 = if_result_591
 								}
-								if_result_523 = let_result_522
+								if_result_593 = let_result_592
 							} else {
-								if_result_523 = and_tmp
+								if_result_593 = and_tmp
 							}
-							let_result_524 = if_result_523
+							let_result_594 = if_result_593
 						}
-						var if_result_530 flagrt.Value
-						if let_result_524 {
-							if_result_530 = compiler__apply_macro_arity_arity_2(arity, args)
+						var if_result_600 flagrt.Value
+						if let_result_594 {
+							if_result_600 = compiler__apply_macro_arity_arity_2(arity, args)
 						} else {
-							var let_result_526 flagrt.Value
+							var let_result_596 flagrt.Value
 							{
 								var or_tmp = flagrt.KeywordGet(arity, macflagKw_rest_param)
-								var if_result_525 flagrt.Value
+								var if_result_595 flagrt.Value
 								if flagrt.IsTruthy(or_tmp) {
-									if_result_525 = or_tmp
+									if_result_595 = or_tmp
 								} else {
-									if_result_525 = flagrt.KeywordGet(arity, macflagKw_kwargs_spec)
+									if_result_595 = flagrt.KeywordGet(arity, macflagKw_kwargs_spec)
 								}
-								let_result_526 = if_result_525
+								let_result_596 = if_result_595
 							}
-							var if_result_527 flagrt.Value
-							if flagrt.IsTruthy(let_result_526) {
-								if_result_527 = arity
+							var if_result_597 flagrt.Value
+							if flagrt.IsTruthy(let_result_596) {
+								if_result_597 = arity
 							} else {
-								if_result_527 = rest_arity
+								if_result_597 = rest_arity
 							}
-							var recur_528 = flagrt.Rest(remaining)
-							var recur_529 = if_result_527
-							remaining = recur_528
-							rest_arity = recur_529
+							var recur_598 = flagrt.Rest(remaining)
+							var recur_599 = if_result_597
+							remaining = recur_598
+							rest_arity = recur_599
 							continue
-							if_result_530 = flagrt.NilValue
+							if_result_600 = flagrt.NilValue
 						}
-						let_result_531 = if_result_530
+						let_result_601 = if_result_600
 					}
-					if_result_532 = let_result_531
+					if_result_602 = let_result_601
 				}
-				return if_result_532
+				return if_result_602
 			}
 		}()
 	}
@@ -2638,13 +2638,13 @@ func compiler__apply_multi_arity_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__apply_macro_arity_2(macro flagrt.Value, args flagrt.Value) flagrt.Value {
 	for {
-		var if_result_533 flagrt.Value
+		var if_result_603 flagrt.Value
 		if flagrt.IsEmpty(flagrt.KeywordGet(macro, macflagKw_arities)) {
-			if_result_533 = compiler__apply_macro_arity_arity_2(flagrt.NewMap(macflagKw_params, flagrt.KeywordGet(macro, macflagKw_params), macflagKw_rest_param, flagrt.KeywordGet(macro, macflagKw_rest_param), macflagKw_kwargs_spec, flagrt.KeywordGet(macro, macflagKw_kwargs_spec), macflagKw_body, flagrt.KeywordGet(macro, macflagKw_body)), args)
+			if_result_603 = compiler__apply_macro_arity_arity_2(flagrt.NewMapLit(4, macflagKw_params, flagrt.KeywordGet(macro, macflagKw_params), macflagKw_rest_param, flagrt.KeywordGet(macro, macflagKw_rest_param), macflagKw_kwargs_spec, flagrt.KeywordGet(macro, macflagKw_kwargs_spec), macflagKw_body, flagrt.KeywordGet(macro, macflagKw_body)), args)
 		} else {
-			if_result_533 = compiler__apply_multi_arity_arity_2(macro, args)
+			if_result_603 = compiler__apply_multi_arity_arity_2(macro, args)
 		}
-		return if_result_533
+		return if_result_603
 	}
 }
 func compiler__apply_macro_variadic(args ...flagrt.Value) flagrt.Value {
@@ -2656,103 +2656,103 @@ func compiler__apply_macro_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__expand_node_arity_3(expr flagrt.Value, macros flagrt.Value, depth flagrt.Value) flagrt.Value {
 	for {
-		var if_result_549 flagrt.Value
+		var if_result_619 flagrt.Value
 		if flagrt.Gt(depth, macflagLong_100) {
-			if_result_549 = func() flagrt.Value {
-				flagrt.Throw(flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("macro expansion depth exceeded"), flagrt.NewKeyword("data"), flagrt.NewMap(macflagKw_expr, expr)))
+			if_result_619 = func() flagrt.Value {
+				flagrt.Throw(flagrt.NewMapLit(2, flagrt.NewKeyword("message"), flagrt.NewString("macro expansion depth exceeded"), flagrt.NewKeyword("data"), flagrt.NewMapLit(1, macflagKw_expr, expr)))
 				return flagrt.NilValue
 			}()
 		} else {
-			var if_result_548 flagrt.Value
+			var if_result_618 flagrt.Value
 			if flagrt.IsTruthy(compiler__list_node_q_arity_1(expr)) {
-				var let_result_541 flagrt.Value
+				var let_result_611 flagrt.Value
 				{
 					var children = compiler__node_children_arity_1(expr)
-					var if_result_540 flagrt.Value
+					var if_result_610 flagrt.Value
 					if flagrt.IsEmpty(children) {
-						if_result_540 = expr
+						if_result_610 = expr
 					} else {
-						var let_result_539 flagrt.Value
+						var let_result_609 flagrt.Value
 						{
 							var head = flagrt.First(children)
-							var if_result_534 flagrt.Value
+							var if_result_604 flagrt.Value
 							if flagrt.IsTruthy(compiler__symbol_node_q_arity_1(head)) {
-								if_result_534 = flagrt.Get(macros, flagrt.KeywordGet(head, macflagKw_name))
+								if_result_604 = flagrt.Get(macros, flagrt.KeywordGet(head, macflagKw_name))
 							} else {
-								if_result_534 = flagrt.NilValue
+								if_result_604 = flagrt.NilValue
 							}
-							var macro = if_result_534
-							var if_result_538 flagrt.Value
+							var macro = if_result_604
+							var if_result_608 flagrt.Value
 							if flagrt.IsTruthy(macro) {
-								if_result_538 = compiler__expand_node_arity_3(compiler__apply_macro_arity_2(macro, flagrt.Rest(children)), macros, flagrt.Add(depth, macflagLong_1))
+								if_result_608 = compiler__expand_node_arity_3(compiler__apply_macro_arity_2(macro, flagrt.Rest(children)), macros, flagrt.Add(depth, macflagLong_1))
 							} else {
-								if_result_538 = compiler__with_children_arity_2(expr, func() flagrt.Value {
+								if_result_608 = compiler__with_children_arity_2(expr, func() flagrt.Value {
 									var remaining = children
 									var out = macflagPipeVec
 									for {
-										var if_result_537 flagrt.Value
+										var if_result_607 flagrt.Value
 										if flagrt.IsEmpty(remaining) {
-											if_result_537 = out
+											if_result_607 = out
 										} else {
-											var recur_535 = flagrt.Rest(remaining)
-											var recur_536 = flagrt.Conj(out, compiler__expand_node_arity_3(flagrt.First(remaining), macros, depth))
-											remaining = recur_535
-											out = recur_536
+											var recur_605 = flagrt.Rest(remaining)
+											var recur_606 = flagrt.Conj(out, compiler__expand_node_arity_3(flagrt.First(remaining), macros, depth))
+											remaining = recur_605
+											out = recur_606
 											continue
-											if_result_537 = flagrt.NilValue
+											if_result_607 = flagrt.NilValue
 										}
-										return if_result_537
+										return if_result_607
 									}
 								}())
 							}
-							let_result_539 = if_result_538
+							let_result_609 = if_result_608
 						}
-						if_result_540 = let_result_539
+						if_result_610 = let_result_609
 					}
-					let_result_541 = if_result_540
+					let_result_611 = if_result_610
 				}
-				if_result_548 = let_result_541
+				if_result_618 = let_result_611
 			} else {
-				var if_result_547 flagrt.Value
+				var if_result_617 flagrt.Value
 				if flagrt.IsTruthy(compiler__walk_node_q_arity_1(expr)) {
-					if_result_547 = compiler__with_children_arity_2(expr, func() flagrt.Value {
+					if_result_617 = compiler__with_children_arity_2(expr, func() flagrt.Value {
 						var remaining = compiler__node_children_arity_1(expr)
 						var out = macflagPipeVec
 						for {
-							var if_result_544 flagrt.Value
+							var if_result_614 flagrt.Value
 							if flagrt.IsEmpty(remaining) {
-								if_result_544 = out
+								if_result_614 = out
 							} else {
-								var recur_542 = flagrt.Rest(remaining)
-								var recur_543 = flagrt.Conj(out, compiler__expand_node_arity_3(flagrt.First(remaining), macros, depth))
-								remaining = recur_542
-								out = recur_543
+								var recur_612 = flagrt.Rest(remaining)
+								var recur_613 = flagrt.Conj(out, compiler__expand_node_arity_3(flagrt.First(remaining), macros, depth))
+								remaining = recur_612
+								out = recur_613
 								continue
-								if_result_544 = flagrt.NilValue
+								if_result_614 = flagrt.NilValue
 							}
-							return if_result_544
+							return if_result_614
 						}
 					}())
 				} else {
-					var if_result_546 flagrt.Value
+					var if_result_616 flagrt.Value
 					if flagrt.IsTruthy(compiler__hash_fn_node_q_arity_1(expr)) {
-						if_result_546 = flagrt.Assoc(expr, macflagKw_body, compiler__expand_node_arity_3(flagrt.KeywordGet(expr, macflagKw_body), macros, depth))
+						if_result_616 = flagrt.Assoc(expr, macflagKw_body, compiler__expand_node_arity_3(flagrt.KeywordGet(expr, macflagKw_body), macros, depth))
 					} else {
-						var if_result_545 flagrt.Value
+						var if_result_615 flagrt.Value
 						if flagrt.IsTruthy(compiler__meta_node_q_arity_1(expr)) {
-							if_result_545 = flagrt.Assoc(expr, macflagKw_meta, compiler__expand_node_arity_3(flagrt.KeywordGet(expr, macflagKw_meta), macros, depth), macflagKw_target, compiler__expand_node_arity_3(flagrt.KeywordGet(expr, macflagKw_target), macros, depth))
+							if_result_615 = flagrt.Assoc(expr, macflagKw_meta, compiler__expand_node_arity_3(flagrt.KeywordGet(expr, macflagKw_meta), macros, depth), macflagKw_target, compiler__expand_node_arity_3(flagrt.KeywordGet(expr, macflagKw_target), macros, depth))
 						} else {
-							if_result_545 = expr
+							if_result_615 = expr
 						}
-						if_result_546 = if_result_545
+						if_result_616 = if_result_615
 					}
-					if_result_547 = if_result_546
+					if_result_617 = if_result_616
 				}
-				if_result_548 = if_result_547
+				if_result_618 = if_result_617
 			}
-			if_result_549 = if_result_548
+			if_result_619 = if_result_618
 		}
-		return if_result_549
+		return if_result_619
 	}
 }
 func compiler__expand_node_variadic(args ...flagrt.Value) flagrt.Value {
@@ -2764,12 +2764,12 @@ func compiler__expand_node_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__register_macro_arity_2(macros flagrt.Value, expr flagrt.Value) flagrt.Value {
 	for {
-		var let_result_550 flagrt.Value
+		var let_result_620 flagrt.Value
 		{
 			var macro = compiler__compile_defmacro_arity_1(expr)
-			let_result_550 = flagrt.Assoc(macros, flagrt.KeywordGet(macro, macflagKw_name), macro)
+			let_result_620 = flagrt.Assoc(macros, flagrt.KeywordGet(macro, macflagKw_name), macro)
 		}
-		return let_result_550
+		return let_result_620
 	}
 }
 func compiler__register_macro_variadic(args ...flagrt.Value) flagrt.Value {
@@ -2781,7 +2781,7 @@ func compiler__register_macro_variadic(args ...flagrt.Value) flagrt.Value {
 
 func compiler__expand_macros_arity_1(in flagrt.Value) flagrt.Value {
 	for {
-		var let_result_559 flagrt.Value
+		var let_result_629 flagrt.Value
 		{
 			var out = async__make_channel.Fn(macflagLong_64)
 			_ = async__go_run.Fn(flagrt.NewFunction(func(args ...flagrt.Value) flagrt.Value {
@@ -2805,7 +2805,7 @@ func compiler__expand_macros_arity_1(in flagrt.Value) flagrt.Value {
 									__flag_try_result = func() flagrt.Value {
 										var e = __flag_thrown
 										_ = e
-										return async__channel_send.Fn(out, flagrt.NewMap(macflagKw_kind, macflagKw_error, macflagKw_message, flagrt.ExMessage(e)))
+										return async__channel_send.Fn(out, flagrt.NewMapLit(2, macflagKw_kind, macflagKw_error, macflagKw_message, flagrt.ExMessage(e)))
 									}()
 									return
 								}
@@ -2814,45 +2814,45 @@ func compiler__expand_macros_arity_1(in flagrt.Value) flagrt.Value {
 							__flag_try_result = func() flagrt.Value {
 								var macros = macflagMap
 								for {
-									var let_result_558 flagrt.Value
+									var let_result_628 flagrt.Value
 									{
 										var expr = async__channel_receive.Fn(in)
-										var if_result_557 flagrt.Value
+										var if_result_627 flagrt.Value
 										if flagrt.IsNil(expr) {
-											if_result_557 = flagrt.NilValue
+											if_result_627 = flagrt.NilValue
 										} else {
-											var if_result_556 flagrt.Value
+											var if_result_626 flagrt.Value
 											if flagrt.IsTruthy(compiler__macro_definition_q_arity_1(expr)) {
-												var recur_551 = compiler__register_macro_arity_2(macros, expr)
-												macros = recur_551
+												var recur_621 = compiler__register_macro_arity_2(macros, expr)
+												macros = recur_621
 												continue
-												if_result_556 = flagrt.NilValue
+												if_result_626 = flagrt.NilValue
 											} else {
-												var let_result_555 flagrt.Value
+												var let_result_625 flagrt.Value
 												{
 													var expanded = compiler__expand_node_arity_3(expr, macros, macflagLong_0)
-													var if_result_554 flagrt.Value
+													var if_result_624 flagrt.Value
 													if flagrt.IsTruthy(compiler__macro_definition_q_arity_1(expanded)) {
-														var recur_552 = compiler__register_macro_arity_2(macros, expanded)
-														macros = recur_552
+														var recur_622 = compiler__register_macro_arity_2(macros, expanded)
+														macros = recur_622
 														continue
-														if_result_554 = flagrt.NilValue
+														if_result_624 = flagrt.NilValue
 													} else {
 														_ = async__channel_send.Fn(out, expanded)
-														var recur_553 = macros
-														macros = recur_553
+														var recur_623 = macros
+														macros = recur_623
 														continue
-														if_result_554 = flagrt.NilValue
+														if_result_624 = flagrt.NilValue
 													}
-													let_result_555 = if_result_554
+													let_result_625 = if_result_624
 												}
-												if_result_556 = let_result_555
+												if_result_626 = let_result_625
 											}
-											if_result_557 = if_result_556
+											if_result_627 = if_result_626
 										}
-										let_result_558 = if_result_557
+										let_result_628 = if_result_627
 									}
-									return let_result_558
+									return let_result_628
 								}
 							}()
 						}()
@@ -2860,9 +2860,9 @@ func compiler__expand_macros_arity_1(in flagrt.Value) flagrt.Value {
 					}()
 				}
 			}))
-			let_result_559 = out
+			let_result_629 = out
 		}
-		return let_result_559
+		return let_result_629
 	}
 }
 func compiler__expand_macros_variadic(args ...flagrt.Value) flagrt.Value {
@@ -2950,6 +2950,17 @@ var macflagPipeVec = flagrt.NewVector()
 var macflagMap = flagrt.NewMap()
 var macflagSet = flagrt.NewSet()
 var macflagLong_0 = flagrt.NewLong(0)
+var macflagKw_node = flagrt.NewKeyword("node")
+var macflagKw_path = flagrt.NewKeyword("path")
+var macflagKw_branch_ = flagrt.NewKeyword("branch?")
+var macflagKw_children = flagrt.NewKeyword("children")
+var macflagKw_make_node = flagrt.NewKeyword("make-node")
+var macflagKw_end_ = flagrt.NewKeyword("end?")
+var macflagKw_l = flagrt.NewKeyword("l")
+var macflagKw_r = flagrt.NewKeyword("r")
+var macflagKw_changed_ = flagrt.NewKeyword("changed?")
+var macflagKw_pnodes = flagrt.NewKeyword("pnodes")
+var macflagKw_ppath = flagrt.NewKeyword("ppath")
 var macflagKw_kind = flagrt.NewKeyword("kind")
 var macflagKw_pipe_vector = flagrt.NewKeyword("pipe-vector")
 var macflagKw_hash_fn = flagrt.NewKeyword("hash-fn")

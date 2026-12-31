@@ -60,6 +60,87 @@
    :fun {:kind :selector :pkg "flagrt" :name name}
    :args args})
 
+(defn map-ctor-spread? [args]
+  (if (or (nil? args) (empty? args))
+    false
+    (if (= :spread (:kind (first args)))
+      true
+      (map-ctor-spread? (rest args)))))
+
+;; Fixed-size map literals preallocate. Distinct keyword constants use the
+;; inlinable NewMapLitN form so a discarded literal can stay on the stack.
+;; Anything else keeps the checked NewMapLit(n, ...) path. Spread and maps
+;; larger than 8 pairs stay on NewMap.
+(defn keyword-const-name [ir ctx]
+  (if (nil? ir)
+    nil
+    (let [kind (:kind ir)]
+      (cond
+        (and (= kind :call)
+             (let [fun (:fun ir)]
+               (and (= :selector (:kind fun))
+                    (= "flagrt" (:pkg fun))
+                    (= "NewKeyword" (:name fun))))
+             (= 1 (count (:args ir)))
+             (= :string (:kind (first (:args ir)))))
+        (:value (first (:args ir)))
+
+        (and (= kind :ident)
+             (not (nil? ctx))
+             (let [used (:used (:constants ctx))
+                   name (:name ir)]
+               (and (not (nil? used))
+                    (get used name)
+                    (let [prefix "flagKw_"
+                          n (count prefix)]
+                      (and (>= (count name) n) (= prefix (subs name 0 n)))))))
+        (:name ir)
+
+        :else nil))))
+
+(defn seen-key? [seen name]
+  (loop [remaining seen]
+    (if (or (nil? remaining) (empty? remaining))
+      false
+      (if (= name (first remaining))
+        true
+        (recur (rest remaining))))))
+
+(defn distinct-keyword-keys? [args ctx]
+  (loop [remaining args seen | |]
+    (if (or (nil? remaining) (empty? remaining))
+      true
+      (let [name (keyword-const-name (first remaining) ctx)]
+        (if (or (nil? name) (seen-key? seen name))
+          false
+          (recur (rest (rest remaining)) (conj seen name)))))))
+
+(defn map-lit-ctor [pairs]
+  (cond
+    (= pairs 0) "NewMapLit0"
+    (= pairs 1) "NewMapLit1"
+    (= pairs 2) "NewMapLit2"
+    (= pairs 3) "NewMapLit3"
+    (= pairs 4) "NewMapLit4"
+    (= pairs 5) "NewMapLit5"
+    (= pairs 6) "NewMapLit6"
+    (= pairs 7) "NewMapLit7"
+    (= pairs 8) "NewMapLit8"
+    :else nil))
+
+(defn map-ctor-to-ir [args ctx]
+  (let [args (if (nil? args) [] args)]
+    (if (map-ctor-spread? args)
+      (literal-rt-call "NewMap" args)
+      (let [n (count args)]
+        (if (or (not (= 0 (% n 2))) (> n 16))
+          (literal-rt-call "NewMap" args)
+          (let [pairs (quot n 2)
+                fast (map-lit-ctor pairs)]
+            (if (and (not (nil? fast)) (distinct-keyword-keys? args ctx))
+              (literal-rt-call fast args)
+              (literal-rt-call "NewMapLit" (into | {:kind :int :value pairs} | args)))))))))
+
 (defn string-ir [s]
   {:kind :string :value (if (nil? s) "" (str s))})
 
@@ -178,7 +259,7 @@
           (if (not (= 0 (% n 2)))
             (throw (ex-info "quoted map literal expects an even number of forms"
                             {:node node}))
-            (literal-rt-call "NewMap" (quoted-ast-to-ir-node :seq entries))))
+            (map-ctor-to-ir (quoted-ast-to-ir-node :seq entries) nil)))
 
         (= kind :set)
         (literal-rt-call "NewSet" (quoted-ast-to-ir-node :seq (:elements node)))
@@ -224,15 +305,37 @@
         (literal-rt-call call-name out)
         (recur (rest remaining) (conj out (first remaining)))))))
 
+(defn lit-get-fn [coll]
+  (if (or (nil? coll) (not (= :call (:kind coll))))
+    nil
+    (let [fun (:fun coll)]
+      (if (or (nil? fun) (not (= :selector (:kind fun))) (not (= "flagrt" (:pkg fun))))
+        nil
+        (let [name (:name fun)]
+          (cond
+            (= name "NewMapLit0") "KeywordGetLit0"
+            (= name "NewMapLit1") "KeywordGetLit1"
+            (= name "NewMapLit2") "KeywordGetLit2"
+            (= name "NewMapLit3") "KeywordGetLit3"
+            (= name "NewMapLit4") "KeywordGetLit4"
+            (= name "NewMapLit5") "KeywordGetLit5"
+            (= name "NewMapLit6") "KeywordGetLit6"
+            (= name "NewMapLit7") "KeywordGetLit7"
+            (= name "NewMapLit8") "KeywordGetLit8"
+            :else nil))))))
+
 (defn keyword-invoke-to-ir [kw args]
   (if (or (nil? args) (empty? args))
     (call-to-ir kw args)
-    (let [more (rest args)]
-      (if (or (nil? more) (empty? more))
-        (literal-rt-call "KeywordGet" [(first args) kw])
-        (if (or (nil? (rest more)) (empty? (rest more)))
-          (literal-rt-call "KeywordGetDefault" [(first args) kw (first more)])
-          (call-to-ir kw args))))))
+    (let [more (rest args)
+          fast (lit-get-fn (first args))]
+      (if (and (not (nil? fast)) (or (nil? more) (empty? more)))
+        (literal-rt-call fast [(first args) kw])
+        (if (or (nil? more) (empty? more))
+          (literal-rt-call "KeywordGet" [(first args) kw])
+          (if (or (nil? (rest more)) (empty? (rest more)))
+            (literal-rt-call "KeywordGetDefault" [(first args) kw (first more)])
+            (call-to-ir kw args)))))))
 
 (defn call-ast-to-ir-node [mode node]
   (cond
@@ -348,10 +451,11 @@
 (defn ex-info-to-ir [msg data cause]
   (let [base | (keyword-ir "message") (literal-rt-call "NewString" [msg])
               (keyword-ir "data") data |]
-    (ctor-to-ir "NewMap"
+    (map-ctor-to-ir
                 (if (nil? cause)
                   base
-                  (conj (conj base (keyword-ir "cause")) cause)))))
+                  (conj (conj base (keyword-ir "cause")) cause))
+                nil)))
 
 (defn assoc-to-ir [args]
   (literal-rt-call "Assoc" (if (or (nil? args) (empty? args)) [] args)))
@@ -538,6 +642,7 @@
    "slow-nth" "FnSlowNth" "map" "FnMap"
    "concat" "FnConcat" "into" "FnInto"
    "sort-by" "FnSortBy" "apply" "FnApply"
+   "partial" "FnPartial" "comp" "FnComp" "max-key" "FnMaxKey"
    "pmap" "FnPmap" "filter" "FnFilter"
    "reduce" "FnReduce"
    "reduced" "FnReduced" "reduced?" "FnReducedQ"
@@ -610,11 +715,13 @@
    "unsigned-bit-shift-right" "UnsignedBitShiftRight"
    "bit-test" "BitTest" "bit-set" "BitSet" "bit-clear" "BitClear"
    "bit-flip" "BitFlip"
-   "print-stack-trace" "PrintStackTrace"})
+   "print-stack-trace" "PrintStackTrace"
+   "select-keys" "SelectKeys"})
 
 (def variadic-runtime-ops
   {"bit-and" "BitAnd" "bit-or" "BitOr" "bit-xor" "BitXor"
-   "max" "Max" "min" "Min"})
+   "max" "Max" "min" "Min"
+   "merge" "Merge"})
 
 (defn qualified-name? [name]
   (loop [s name]
@@ -674,7 +781,7 @@
       {:ir {:kind :ident :name ident} :expr-kind :value}
 
       (contains? builtin-fn-idents name)
-      {:ir (literal-rt-call "NewFunction" [{:kind :selector :pkg "flagrt" :name (get builtin-fn-idents name)}])
+      {:ir (literal-rt-call "BuiltinFunction" [{:kind :string :value name}])
        :expr-kind :value}
 
       (and (not (nil? go-fns)) (contains? go-fns name))
@@ -729,7 +836,7 @@
               n (if (nil? entries) 0 (count entries))]
           (if (not (= 0 (% n 2)))
             (throw (ex-info "map literal expects key/value pairs" {:node node}))
-            (ctor-to-ir "NewMap" (eval-ast-to-ir-node :seq entries ctx))))
+            (map-ctor-to-ir (eval-ast-to-ir-node :seq entries ctx) ctx)))
 
         (= kind :list) (eval-ast-to-ir-node :call node ctx)
 
@@ -3548,7 +3655,7 @@
         (throw (ex-info "hash-map expects key/value pairs" {}))
         (loop [remaining (stmt-list node) ctx ctx stmts | | irs | |]
           (if (or (nil? remaining) (empty? remaining))
-            (form-result stmts (ctor-to-ir "NewMap" irs) :value ctx)
+            (form-result stmts (map-ctor-to-ir irs ctx) :value ctx)
             (let [part (compile-form-node :form (first remaining) ctx)]
               (recur (rest remaining)
                      (:ctx part)
@@ -4094,7 +4201,7 @@
           (if (not (= 0 (% n 2)))
             (throw (ex-info "map literal expects key/value pairs" {:node form}))
             (let [compiled (compile-form-node :ctor-seq [entries "map literal entries must evaluate to Value"] ctx)
-                  interned (intern-const-ctor (:ctx compiled) "Map" (ctor-to-ir "NewMap" (:irs compiled)) (const-form? form))]
+                  interned (intern-const-ctor (:ctx compiled) "Map" (map-ctor-to-ir (:irs compiled) (:ctx compiled)) (const-form? form))]
               (form-result (:stmts compiled) (:ir interned) :value (:ctx interned)))))
 
         (= kind :list) (compile-form-node :call form ctx)

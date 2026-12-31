@@ -42,7 +42,7 @@ func (n *bitmapNode[K, V]) editable(e *session) *bitmapNode[K, V] {
 	if e != nil && e.alive && n.edit == e {
 		return n
 	}
-	slots := make([]slot[K, V], len(n.slots), len(n.slots)+1)
+	slots := make([]slot[K, V], len(n.slots), slotCap(len(n.slots), e))
 	copy(slots, n.slots)
 	return &bitmapNode[K, V]{edit: e, bitmap: n.bitmap, slots: slots}
 }
@@ -56,6 +56,25 @@ func (n *collisionNode[K, V]) editable(e *session) *collisionNode[K, V] {
 	return &collisionNode[K, V]{edit: e, hash: n.hash, slots: slots}
 }
 
+// slotCap leaves room to grow. Bitmap nodes hold at most fanout slots, so a
+// transient insert must not allocate a new slice on every key.
+func slotCap(n int, e *session) int {
+	if e == nil || !e.alive {
+		return n + 1
+	}
+	c := n*2 + 1
+	if c < 8 {
+		c = 8
+	}
+	if c > fanout {
+		c = fanout
+	}
+	if c < n+1 {
+		c = n + 1
+	}
+	return c
+}
+
 func insertSlot[K, V any](s []slot[K, V], idx int, sl slot[K, V]) []slot[K, V] {
 	if cap(s) > len(s) {
 		s = s[:len(s)+1]
@@ -63,7 +82,7 @@ func insertSlot[K, V any](s []slot[K, V], idx int, sl slot[K, V]) []slot[K, V] {
 		s[idx] = sl
 		return s
 	}
-	out := make([]slot[K, V], len(s)+1)
+	out := make([]slot[K, V], len(s)+1, slotCap(len(s), &session{alive: true}))
 	copy(out, s[:idx])
 	out[idx] = sl
 	copy(out[idx+1:], s[idx:])
@@ -245,23 +264,30 @@ func (n *collisionNode[K, V]) rangeAll(f func(K, V) bool) bool {
 
 func mergeLeaves[K, V any](e *session, shift uint, h0 uint64, k0 K, v0 V, h1 uint64, k1 K, v1 V) node[K, V] {
 	if h0 == h1 || shift >= 64 {
+		slots := make([]slot[K, V], 2, slotCap(1, e))
+		slots[0] = slot[K, V]{k: k0, v: v0}
+		slots[1] = slot[K, V]{k: k1, v: v1}
 		return &collisionNode[K, V]{
 			edit:  e,
 			hash:  h0,
-			slots: []slot[K, V]{{k: k0, v: v0}, {k: k1, v: v1}},
+			slots: slots,
 		}
 	}
 	b0 := bitpos(h0, shift)
 	b1 := bitpos(h1, shift)
 	if b0 == b1 {
 		child := mergeLeaves(e, shift+shiftBy, h0, k0, v0, h1, k1, v1)
-		return &bitmapNode[K, V]{edit: e, bitmap: b0, slots: []slot[K, V]{{n: child}}}
+		slots := make([]slot[K, V], 1, slotCap(0, e))
+		slots[0] = slot[K, V]{n: child}
+		return &bitmapNode[K, V]{edit: e, bitmap: b0, slots: slots}
 	}
-	var slots []slot[K, V]
+	slots := make([]slot[K, V], 2, slotCap(1, e))
 	if index(b0|b1, b0) == 0 {
-		slots = []slot[K, V]{{k: k0, v: v0}, {k: k1, v: v1}}
+		slots[0] = slot[K, V]{k: k0, v: v0}
+		slots[1] = slot[K, V]{k: k1, v: v1}
 	} else {
-		slots = []slot[K, V]{{k: k1, v: v1}, {k: k0, v: v0}}
+		slots[0] = slot[K, V]{k: k1, v: v1}
+		slots[1] = slot[K, V]{k: k0, v: v0}
 	}
 	return &bitmapNode[K, V]{edit: e, bitmap: b0 | b1, slots: slots}
 }

@@ -32,6 +32,7 @@ binaries—not a JVM image with an always-on evaluator.
 | File lines (`line-seq`) | [io.md](io.md) |
 | HTML rendering (BURP) | [burp.md](burp.md) |
 | Write and run tests | [Testing guide](#testing-guide) |
+| Profile CPU, memory, blocking, mutex, or traces | [Profiling guide](#profiling-guide) |
 | Interactive workflow | [REPL guide](#repl-guide) |
 | Multi-file programs & imports | [Chapter 3 — Modules](#3-modules) |
 | Wrapping Go packages | [Chapter 4 — Go libraries](#4-go-libraries) |
@@ -104,6 +105,16 @@ How the **Smoke** testing system works:
 - pair source files with `*_test.flag`
 - use `deftest`, `testing`, and `is`
 - understand how modular test files are loaded
+
+---
+
+## Profiling guide
+
+**[profile.md](profile.md)**
+
+Use `flag-lang profile` for Go CPU and heap profiles, allocation/block/mutex
+profiles, execution traces, and race-enabled profile builds. See the guide for
+timeouts, pprof web views, and live HTTP profiling.
 
 ---
 

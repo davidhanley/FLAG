@@ -288,6 +288,63 @@ func renderIRExpr(expr IRExpr) string {
 	return renderIRExprGo(expr)
 }
 
+// rewriteMapLitCall turns a fixed-arity flagrt.NewMap into an exact literal
+// constructor. Distinct NewKeyword keys use inlinable NewMapLitN. Other
+// fixed maps use checked NewMapLit(n, ...). Spread and maps larger than 8
+// pairs stay on NewMap.
+func rewriteMapLitCall(call IRCall) IRCall {
+	sel, ok := call.Fun.(IRSelector)
+	if !ok || sel.Pkg != runtimeAlias || sel.Name != "NewMap" {
+		return call
+	}
+	n := len(call.Args)
+	if n%2 != 0 || n/2 > 8 {
+		return call
+	}
+	for _, arg := range call.Args {
+		if _, spread := arg.(IRSpread); spread {
+			return call
+		}
+	}
+	if name, ok := fastMapLitName(call.Args); ok {
+		sel.Name = name
+		call.Fun = sel
+		return call
+	}
+	sel.Name = "NewMapLit"
+	call.Fun = sel
+	call.Args = append([]IRExpr{IRInt{Value: int64(n / 2)}}, call.Args...)
+	return call
+}
+
+func fastMapLitName(args []IRExpr) (string, bool) {
+	seen := map[string]bool{}
+	for i := 0; i < len(args); i += 2 {
+		name, ok := keywordConstName(args[i])
+		if !ok || seen[name] {
+			return "", false
+		}
+		seen[name] = true
+	}
+	return fmt.Sprintf("NewMapLit%d", len(args)/2), true
+}
+
+func keywordConstName(expr IRExpr) (string, bool) {
+	call, ok := expr.(IRCall)
+	if !ok {
+		return "", false
+	}
+	sel, ok := call.Fun.(IRSelector)
+	if !ok || sel.Pkg != runtimeAlias || sel.Name != "NewKeyword" || len(call.Args) != 1 {
+		return "", false
+	}
+	s, ok := call.Args[0].(IRString)
+	if !ok {
+		return "", false
+	}
+	return s.Value, true
+}
+
 func renderIRExprGo(expr IRExpr) string {
 	switch e := expr.(type) {
 	case IRIdent:
@@ -302,6 +359,7 @@ func renderIRExprGo(expr IRExpr) string {
 		}
 		return e.Pkg + "." + e.Name
 	case IRCall:
+		e = rewriteMapLitCall(e)
 		args := make([]string, 0, len(e.Args))
 		for _, arg := range e.Args {
 			if spread, ok := arg.(IRSpread); ok {

@@ -2,7 +2,7 @@
  :exports [athlete athletes scored-athlete scored-athletes
            loop-sum eager-range-sum lazy-range-sum lazy-map-inc
            ratio-scores keyword-gets nested-keyword assoc-scores
-           group-by-name mapcat-filter sort-by-points juxt-keys
+           group-by-name group-by-unique map-literal mapcat-filter sort-by-points juxt-keys
            string-pipeline apply-max frs-score-shape
            keyword-call nth-loop mod-loop sorted-map-assoc sorted-set-conj
            group-by-nested sort-by-desc max-key-groups
@@ -67,6 +67,16 @@
 
 (defn group-by-name [n]
   (count (group-by :name (athletes n))))
+
+(defn group-by-unique [n]
+  (count (group-by (fn [i] (str i)) (range n))))
+
+(defn map-literal [n]
+  (loop [i 0 acc 0]
+    (if (>= i n)
+      acc
+      (recur (inc i)
+             (+ acc (if (:name {:name "A0" :age i :sex :male :points i}) 1 0))))))
 
 (defn mapcat-filter [n]
   (let [xs (athletes n)]

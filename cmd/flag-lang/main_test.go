@@ -232,13 +232,16 @@ func reserveTCPPort(t *testing.T) int {
 func dialTCP(t *testing.T, port int) (net.Conn, error) {
 	t.Helper()
 	var last error
-	for i := 0; i < 100; i++ {
-		conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 100*time.Millisecond)
+	// StartProject builds a Yaegi host before it listens. That is well under
+	// a second locally and several seconds on a loaded CI runner.
+	deadline := time.Now().Add(20 * time.Second)
+	for time.Now().Before(deadline) {
+		conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 200*time.Millisecond)
 		if err == nil {
 			return conn, nil
 		}
 		last = err
-		time.Sleep(10 * time.Millisecond)
+		time.Sleep(50 * time.Millisecond)
 	}
 	return nil, last
 }
@@ -381,6 +384,88 @@ func TestRunBuildCreatesRunnableBinary(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "fib.go")); err == nil {
 		t.Fatalf("did not expect sidecar %s", filepath.Join(dir, "fib.go"))
 	}
+}
+
+func TestRunProfileWritesProfiles(t *testing.T) {
+	dir := t.TempDir()
+	inputPath := filepath.Join(dir, "spin.flag")
+	outputDir := filepath.Join(dir, "profiles")
+	source := `(defn spin [n total]
+  (if (= n 0)
+    total
+    (recur (- n 1) (+ total 1))))
+(println "profile-output")
+(println (spin 2000000 0))
+`
+	if err := os.WriteFile(inputPath, []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	output := captureStdout(t, func() {
+		if err := run([]string{"profile", "-o", outputDir, "--top", "5", "--timeout", "30s", inputPath}); err != nil {
+			t.Fatalf("profile: %v", err)
+		}
+	})
+	if !strings.Contains(output, "profile-output") {
+		t.Fatalf("program output was not streamed:\n%s", output)
+	}
+	lower := strings.ToLower(output)
+	if !strings.Contains(lower, "cpu") && !strings.Contains(lower, "pprof") {
+		t.Fatalf("profile summary missing cpu/pprof output:\n%s", output)
+	}
+	for _, name := range []string{"cpu.pprof", "heap.pprof"} {
+		data, err := os.ReadFile(filepath.Join(outputDir, name))
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		if len(data) < 2 || data[0] != 0x1f || data[1] != 0x8b {
+			t.Fatalf("%s is not gzip-encoded", name)
+		}
+	}
+}
+
+func TestRunProfileRejectsUnknownFlag(t *testing.T) {
+	err := run([]string{"profile", "--definitely-unknown"})
+	if err == nil || !strings.Contains(err.Error(), "unknown flag") {
+		t.Fatalf("expected unknown flag error, got %v", err)
+	}
+}
+
+func TestRunTestRaceFlag(t *testing.T) {
+	dir := t.TempDir()
+	sourcePath := filepath.Join(dir, "smoke.flag")
+	testPath := filepath.Join(dir, "smoke_test.flag")
+	if err := os.WriteFile(sourcePath, []byte("(defn twice [x] (* x 2))\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(testPath, []byte("(deftest twice-test (is (= (twice 3) 6)))\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := run([]string{"test", "-race", sourcePath}); err != nil {
+		t.Fatalf("test -race: %v", err)
+	}
+}
+
+func captureStdout(t *testing.T, fn func()) string {
+	t.Helper()
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldStdout := os.Stdout
+	os.Stdout = write
+	defer func() {
+		os.Stdout = oldStdout
+		_ = read.Close()
+	}()
+
+	fn()
+	_ = write.Close()
+	output, err := io.ReadAll(read)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(output)
 }
 
 func TestRunBuildDefaultsToCurrentDirectoryAndUsesMuse(t *testing.T) {

@@ -67,3 +67,13 @@ This builds `bin/flag-lang` and installs it as `flag` into `/usr/local/bin`
 ```bash
 go run ./cmd/flag-lang test examples/FRS
 ```
+
+Collect CPU and heap profiles, with pprof summaries:
+
+```bash
+flag profile examples/FRS
+flag profile -o frs-profile --top 30 examples/FRS
+```
+
+See [docs/profile.md](docs/profile.md) for traces, other profile kinds,
+timeouts, live HTTP profiling, and race-detector builds.

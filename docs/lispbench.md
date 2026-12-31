@@ -53,7 +53,9 @@ No-arg; not a date. Prefer this over `t/now` for benchmarks.
 | `eager-range-sum`, `apply-max` | `reduce +`, `(apply max …)` | Every yielded long is still a boxed `Value`; `+` is polymorphic. Clojure `LongRange` + primitive combine. |
 | `keyword-gets`, `nested-keyword` | `(:name athlete)`, `(:race-name (:header r))` | Compiled `KeywordGet` into interned keyword keys; small maps are array-maps (≤8 pairs), then FLAG HAMT. |
 | `assoc-scores` | `add-scores-and-rank` | `assoc` of several keys per athlete. |
-| `group-by-name`, `juxt-keys` | `group-by :name`, `(juxt :name :age)` | `group-by` is Go `GroupBy`; keyword `juxt` is two `KeywordGet`s into an array. |
+| `group-by-name`, `juxt-keys` | `group-by :name`, `(juxt :name :age)` | `group-by` is Go `GroupBy`; keyword `juxt` is two `KeywordGet`s into an array. Names repeat every 50, so this row does not stress unique keys. |
+| `group-by-unique` | many distinct names | `(group-by (fn [i] (str i)) (range n))`. Unique string keys; the old finish path was quadratic `compactMapKVs`. |
+| `map-literal` | athlete `{:name :age :sex :points}` | Fixed-size literal. Not a vector: distinct keyword constants emit inlinable `NewMapLitN` + `KeywordGetLitN` (exact array-map, stack-allocatable when discarded). Other fixed maps use checked `NewMapLit(n, ...)`. |
 | `mapcat-filter`, `sort-by-points` | `compute-sex-results` | Extra seq copies; no chunking. |
 | `keyword-call` | `(sex race)` | Bound kw via `Call1` only (`(sex m)`). |
 | `nth-loop` | `nth` | Isolated `(nth xs 1)` vs Clojure. |
@@ -78,8 +80,9 @@ No-arg; not a date. Prefer this over `t/now` for benchmarks.
 Compiled `loop`/`recur` is a Go `for` with binding assigns and `continue`.
 `(inc x)` is `flagrt.Inc`. Int literals intern like keywords.
 
-`(range)` is a Go int64 cursor (`:range`), not a lazy list. After adding
-faithful FRS kernels, the FLAG/Clojure gaps to chase are **`frs-create-row`
-(~6×)**, **`group-by-vals` (~4.5×)**, nested `group-by` /
-`max-key` (~3×), and **`frs-overall-12` (~2×)** (the make-sheets pause).
-Partition/transients are no longer the story.
+`(range)` is a Go int64 cursor (`:range`), not a lazy list. `group-by-unique`
+is the many-distinct-name row. `group-by` no longer finishes through a
+quadratic key scan. Older ratios in this file (including `group-by-vals`)
+predate that change; re-run `go run ./cmd/lispbench` for current numbers.
+`group-by-name` still builds the athlete maps, so it is not a pure grouping
+measurement.
