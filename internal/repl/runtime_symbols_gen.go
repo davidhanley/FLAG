@@ -94,6 +94,7 @@ func generatedRuntimeSymbols() map[string]reflect.Value {
 		"Drop":                               reflect.ValueOf(flagrt.Drop),
 		"DurationOf":                         reflect.ValueOf(flagrt.DurationOf),
 		"DurationParse":                      reflect.ValueOf(flagrt.DurationParse),
+		"EmitSeq":                            reflect.ValueOf(flagrt.EmitSeq),
 		"EnsureReduced":                      reflect.ValueOf(flagrt.EnsureReduced),
 		"Eq":                                 reflect.ValueOf(flagrt.Eq),
 		"ExCause":                            reflect.ValueOf(flagrt.ExCause),
