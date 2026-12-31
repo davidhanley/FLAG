@@ -1,0 +1,5 @@
+{:namespace "db-example"
+ :imports   ["db.lib"]}
+
+(defn open-memory []
+  (db/open :sqlite ":memory:"))

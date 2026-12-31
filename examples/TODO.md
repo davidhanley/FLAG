@@ -412,7 +412,8 @@ Must-have before “viable vs Clojure + Go”:
       files, websockets, SSE, timeouts, TLS. http.lib is the seed.
 - [ ] **SQL**: PostgreSQL + SQLite, parameterized queries, transactions,
       connection pools. (next.jdbc lesson, Go `database/sql` host.)
-      Design alternatives are in `docs/db.md`. Not implemented.
+      Design is `docs/db.md`. SQLite slice is `db.lib`: lazy seq of maps,
+      `:into` to realize, `?` placeholders, `with-transaction`. Postgres next.
 - [ ] **Migrations** story.
 - [ ] **Redis**, **NATS** or **SQS**-class queue via Go clients.
 - [ ] **gRPC / protobuf** (Go’s home turf).

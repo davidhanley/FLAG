@@ -68,6 +68,12 @@ func emitCollected(items []Value, target, buffer Value) Value {
 	panic(":target must be :array, :vector, :list, :channel, or :lazy-list")
 }
 
+// EmitSeq turns a producer into a sequence. A nil target is a lazy list.
+// Otherwise target is :array, :vector, :list, :lazy-list, or :channel.
+func EmitSeq(next func() (Value, bool), target Value) Value {
+	return emitNext(next, target, NilValue, false)
+}
+
 func emitNext(next func() (Value, bool), target, buffer Value, defaultArray bool) Value {
 	if !IsNil(buffer) && (IsNil(target) || !Eq(target, typeChannel)) {
 		panic(":buffer-size requires :target :channel")

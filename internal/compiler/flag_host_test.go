@@ -186,6 +186,10 @@ func TestGoBindIdent(t *testing.T) {
 	if err != nil || csv != "flagbind.GoBind_csv_ReadCSV" {
 		t.Fatalf("csv got %q err %v", csv, err)
 	}
+	db, err := GoBindIdent("db/open")
+	if err != nil || db != "dbdrv.GoBind_db_Open" {
+		t.Fatalf("db got %q err %v", db, err)
+	}
 	if _, err := GoBindIdent("not/a-bind"); err == nil || !strings.Contains(err.Error(), "unknown :go-exports host bind") {
 		t.Fatalf("unknown bind: %v", err)
 	}

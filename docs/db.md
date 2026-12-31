@@ -1,7 +1,7 @@
-# Database layer (proposal)
+# Database layer
 
-Not implemented. This is the design note for the included database system.
-It is not a chapter of the book until a slice of it ships.
+SQLite ships in `db.lib`. This note is the design for the included system
+and the contract for that slice. It is not a chapter of the book yet.
 
 The goal is not "a driver for every database." The goal is **one way to talk
 to a database** that most FLAG programs actually use, so query code looks the
@@ -230,14 +230,25 @@ that a SQLite script and a Postgres service share a page of documentation.
 A Mongo adapter can implement the same names later without the SQL adapter
 giving up transactions to make the page shorter.
 
-`run-query` + `fetch-row` from the sketch should exist as the cursor:
+`fetch-row` is not in the included API. A result is a sequence of maps.
+`map`, `filter`, and `reduce` are the way to walk it. Realizing every row
+up front is the wrong default: a result can be larger than RAM, and a
+caller may only take a few rows.
 
 ```clojure
-(db/with-result [rows db "select name from person where id = ?" 1]
-  (db/fetch-row rows))
+(db/query db "select name from person")
+;; lazy seq of maps. (first) still pulls a 32-row chunk, like any lazy list.
+
+(reduce (fn [n row] (+ n 1)) 0 (db/query db "select name from person"))
+
+(db/query db "select name from person" :into :array)
+;; realized. :vector, :list, :channel, and :lazy-list are the other targets.
 ```
 
-`query` is that, reduced into a seq, for the common case.
+Holding the head of an unconsumed seq holds a pool connection until the seq
+is exhausted or collected. `count`, `vec`, and `filter` without
+`:target :lazy-list` realize. A seq opened on a transaction must be
+consumed before `with-transaction` returns; commit ends that connection.
 
 ### Placeholder rule
 
@@ -278,6 +289,12 @@ default. Duplicate names: last wins, and it is specified, not accidental.
 | blob | bytes |
 | numeric / decimal | not a float. Open: ratio when exact, otherwise a decimal string. Do not pick float to look done. |
 | JSON | string in v1. Parsing is the caller's `json/` call, so a JSON column and a text column do not diverge by surprise. |
+| blob | string in the SQLite slice. There is no bytes value yet. |
+
+Later, a row may still present as a map but store an array of values plus
+one column-name-to-index map shared by every row in the result. That is an
+optimization for a million identical rows. v1 builds a real keyword map
+per row. Do not add `fetch-row` to get there.
 
 ### Errors
 
@@ -310,11 +327,9 @@ the FLAG seq.
 
 These are the decisions still worth arguing. The alternatives above are not.
 
-1. **Realized vector vs lazy seq.** A vector is easier to reason about and
-   matches `next.jdbc`'s `execute!`. A lazy seq matches FLAG and large
-   results, and reintroduces "I held the head and leaked a connection."
-   Recommend lazy, with `:max-rows` and a documented close rule. Switch to
-   a realized vector if the leak shows up in real programs.
+1. **Realized vector vs lazy seq.** Decided: lazy seq of maps is the
+   default. `:into` realizes (`:array`, `:vector`, `:list`, `:channel`).
+   No `fetch-row`.
 2. **Decimal.** Ratio, a dedicated decimal, or a string. Not float.
 3. **Postgres client.** `database/sql` plus `pgx/stdlib` keeps one Go
    interface for SQLite and Postgres. Native `pgxpool` is better Postgres
@@ -328,9 +343,35 @@ These are the decisions still worth arguing. The alternatives above are not.
    Do both: the import links it, the keyword selects it, and a missing
    import is an error that names the library to add.
 
-## First slice, when we build it
+## First slice
 
-SQLite only. `open`, `close`, `query`, `query-one`, `execute!`,
-`with-transaction`, `?` placeholders, keyword maps, `:timeout`. Tests are
-FLAG tests against a temp file. Postgres is the second driver, not a new
-API. Mongo is not in the slice.
+SQLite, in `db.lib`. Importing it links `modernc.org/sqlite`. There is no
+separate `db/sqlite.lib` until a second driver exists; an unused extra
+import would fail the Go build.
+
+```clojure
+{:namespace "app"
+ :imports   ["db.lib"]}
+
+(def conn (db/open :sqlite ":memory:"))
+(db/execute! conn "create table person (name text)")
+(db/execute! conn "insert into person (name) values (?)" "dave")
+(db/query conn "select name from person where name = ?" "dave")
+;; lazy seq of {:name "dave"}
+(db/query-one conn "select name from person where name = ?" "missing")
+;; nil
+```
+
+Do not bind the handle to the name `db`. The import alias is also `db`, and a local with that name hides `db/query` in the generated Go.
+
+`:memory:` is rewritten to a private `cache=shared` memory DSN so the pool
+is one database. A memory DSN without shared cache uses one connection.
+
+`open` takes `:sqlite` and a DSN. Any other backend throws and names
+`db.lib` as the only linked driver. `?` is passed through; Postgres will
+rewrite it later. `:timeout` is seconds and cancels the driver call.
+`execute!` returns `{:rows-affected n :id ...}` when SQLite reports an id.
+Errors are `ex-info` maps (`:message`, `:data {:kind :db :backend :sqlite :op ...}`).
+Parameter values are not put in the message.
+
+Postgres is the second driver, not a new API. Mongo is not in the slice.

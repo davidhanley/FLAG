@@ -41,4 +41,12 @@ var libraryGoBinds = map[string]string{
 	"http/request":           "GoBind_http_Request",
 	"http/send":              "GoBind_http_Send",
 	"http/stop":              "GoBind_http_Stop",
+	"db/open":                "GoBind_db_Open",
+	"db/close":               "GoBind_db_Close",
+	"db/query":               "GoBind_db_Query",
+	"db/query-one":           "GoBind_db_QueryOne",
+	"db/execute":             "GoBind_db_Execute",
+	"db/begin":               "GoBind_db_Begin",
+	"db/commit":              "GoBind_db_Commit",
+	"db/rollback":            "GoBind_db_Rollback",
 }
