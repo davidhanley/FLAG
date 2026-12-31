@@ -232,13 +232,16 @@ func reserveTCPPort(t *testing.T) int {
 func dialTCP(t *testing.T, port int) (net.Conn, error) {
 	t.Helper()
 	var last error
-	for i := 0; i < 100; i++ {
-		conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 100*time.Millisecond)
+	// StartProject builds a Yaegi host before it listens. That is well under
+	// a second locally and several seconds on a loaded CI runner.
+	deadline := time.Now().Add(20 * time.Second)
+	for time.Now().Before(deadline) {
+		conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 200*time.Millisecond)
 		if err == nil {
 			return conn, nil
 		}
 		last = err
-		time.Sleep(10 * time.Millisecond)
+		time.Sleep(50 * time.Millisecond)
 	}
 	return nil, last
 }
