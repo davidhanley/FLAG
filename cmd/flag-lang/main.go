@@ -787,8 +787,7 @@ type profileOptions struct {
 
 func runProfile(args []string) error {
 	options := profileOptions{
-		timeout: 5 * time.Second,
-		top:     20,
+		top: 20,
 	}
 	for index := 0; index < len(args); index++ {
 		arg := args[index]
@@ -1038,6 +1037,9 @@ func waitForProfile(cmd *exec.Cmd, timeout time.Duration) error {
 	go func() {
 		done <- cmd.Wait()
 	}()
+	if timeout <= 0 {
+		return <-done
+	}
 
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()

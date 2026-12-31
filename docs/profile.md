@@ -34,7 +34,7 @@ go tool pprof -http=:8080 flag-profile/cpu.pprof
 Inspect an execution trace with `go tool trace flag-profile/trace.out`.
 Compiled FLAG functions appear under their generated Go names, such as `spin_`.
 
-`--timeout 5s` limits a profile run. At timeout, `flag profile` sends SIGINT:
+Without `--timeout`, the program runs until it exits. `--timeout 5s` limits a profile run. At timeout, `flag profile` sends SIGINT:
 the profiled binary flushes its profiles and exits with status 130, and the
 command treats the timeout as a successful collection. Long-running programs
 can be given a larger timeout. If the process does not exit within about two
