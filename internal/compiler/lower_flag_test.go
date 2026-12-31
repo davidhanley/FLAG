@@ -241,7 +241,7 @@ func TestFLAGQuotedLowering(t *testing.T) {
 		{
 			"map",
 			MapExpr{Entries: []Expr{KeywordExpr{Name: "a"}, IntExpr{Value: 1}}},
-			`flagrt.NewMap(flagrt.NewKeyword("a"), flagrt.NewLong(1))`,
+			`flagrt.NewMapLit1(flagrt.NewKeyword("a"), flagrt.NewLong(1))`,
 		},
 	}
 	for _, tc := range cases {
@@ -1705,7 +1705,7 @@ func TestFLAGCompileFormExInfo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `flagrt.NewMap(flagrt.NewKeyword("message"), flagrt.NewString("boom"), flagrt.NewKeyword("data"), flagrt.NewMap())`
+	want := `flagrt.NewMapLit2(flagrt.NewKeyword("message"), flagrt.NewString("boom"), flagrt.NewKeyword("data"), flagrt.NewMapLit0())`
 	if renderIRExpr(irFromGoExpr(got)) != want {
 		t.Fatalf("ex-info %q", renderIRExpr(irFromGoExpr(got)))
 	}
@@ -2083,7 +2083,7 @@ func TestFLAGCompileFormListArrayHashMap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if renderIRExpr(irFromGoExpr(got)) != `flagrt.NewMap(flagrt.NewKeyword("k"), flagrt.NewLong(1))` {
+	if renderIRExpr(irFromGoExpr(got)) != `flagrt.NewMapLit1(flagrt.NewKeyword("k"), flagrt.NewLong(1))` {
 		t.Fatalf("hash-map %q", renderIRExpr(irFromGoExpr(got)))
 	}
 	_, err = flagCompileForm(ListExpr{Elements: []Expr{
@@ -2625,7 +2625,7 @@ func TestFLAGCompileFormMapBoxesBool(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if renderIRExpr(irFromGoExpr(got)) != `flagrt.NewMap(flagrt.NewKeyword("a"), flagrt.NewBool(flagrt.Lt(flagrt.NewLong(1), flagrt.NewLong(2))))` {
+	if renderIRExpr(irFromGoExpr(got)) != `flagrt.NewMapLit1(flagrt.NewKeyword("a"), flagrt.NewBool(flagrt.Lt(flagrt.NewLong(1), flagrt.NewLong(2))))` {
 		t.Fatalf("map bool %q", renderIRExpr(irFromGoExpr(got)))
 	}
 }
