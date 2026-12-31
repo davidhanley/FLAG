@@ -92,7 +92,7 @@
   (let [expr (unwrap-literal expr)]
     (if (walk-node? expr)
       (with-children expr
-        (loop [remaining (node-children expr) acc []]
+        (loop [remaining (node-children expr) acc | |]
           (if (empty? remaining)
             acc
             (recur (rest remaining) (conj acc (unwrap-literal-tree (first remaining)))))))
@@ -196,7 +196,7 @@
   (if (not (vector-node? params-node))
     (throw (ex-info "defmacro expects a parameter vector"
                     {:form params-node}))
-    (loop [remaining (node-children params-node) params []]
+    (loop [remaining (node-children params-node) params | |]
       (if (empty? remaining)
         {:params params :rest-param nil :kwargs-spec nil}
         (let [param-node (unwrap-meta (first remaining))]
@@ -214,7 +214,7 @@
       (throw (ex-info "defmacro expects at least one arity"
                       {:name name}))
       (loop [remaining arity-forms
-             arities []
+             arities | |
              seen {}
              max-fixed -1
              rest-min -1]
@@ -294,16 +294,16 @@
                      :rest-param (:rest-param param-spec)
                      :kwargs-spec (:kwargs-spec param-spec)
                      :body (nth-node children body-index)
-                     :arities []}))))))))))
+                     :arities | |}))))))))))
 
 (defn nil-ast-node []
   {:kind :symbol :name "nil"})
 
 (defn split-macro-args-on-amp
   [args]
-  (loop [remaining args acc []]
+  (loop [remaining args acc | |]
     (if (empty? remaining)
-      {:rest acc :kvs [] :found false}
+      {:rest acc :kvs | | :found false}
       (let [head (unwrap-meta (first remaining))]
         (if (amp-param? head)
           (let [kvs (rest remaining)]
@@ -376,7 +376,7 @@
           (if (empty? names)
             (let [split (if kwargs-spec
                           (split-macro-args-on-amp remaining-args)
-                          {:rest remaining-args :kvs [] :found false})
+                          {:rest remaining-args :kvs | | :found false})
                   rest-args (if rest-param
                               (if kwargs-spec
                                 (:rest split)
@@ -465,7 +465,7 @@
     (let [pat (unwrap-meta a)
           items (if (empty? b)
                   b
-                  (loop [remaining b out []]
+                  (loop [remaining b out | |]
                     (if (empty? remaining)
                       out
                       (recur (rest remaining)
@@ -541,7 +541,7 @@
         (let [replacement (get values (:name expr))]
           (if (nil? replacement) expr (wrap-literal replacement)))
         (if (splice-node? expr)
-          (let [out (loop [remaining (node-children expr) acc []]
+          (let [out (loop [remaining (node-children expr) acc | |]
                       (if (empty? remaining)
                         acc
                         (let [child (first remaining)
@@ -564,7 +564,7 @@
               (with-children expr out)))
           (if (or (map-node? expr) (set-node? expr))
             (with-children expr
-              (loop [remaining (node-children expr) acc []]
+              (loop [remaining (node-children expr) acc | |]
                 (if (empty? remaining)
                   acc
                   (recur (rest remaining)
@@ -629,14 +629,14 @@
             (if macro
               (expand-node (apply-macro macro (rest children)) macros (+ depth 1))
               (with-children expr
-                (loop [remaining children out []]
+                (loop [remaining children out | |]
                   (if (empty? remaining)
                     out
                     (recur (rest remaining)
                            (conj out (expand-node (first remaining) macros depth))))))))))
       (if (walk-node? expr)
         (with-children expr
-          (loop [remaining (node-children expr) out []]
+          (loop [remaining (node-children expr) out | |]
             (if (empty? remaining)
               out
               (recur (rest remaining)

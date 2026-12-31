@@ -82,7 +82,7 @@ Examples:
 
 ```clojure
 :imports ["board.flag"]     ;; next to this file
-:imports ["burp.lib"]       ;; libraries/burp.lib
+:imports ["async.lib"]      ;; bundled with the FLAG binary
 :imports ["csv.lib"]        ;; MUSE-fetched (see muse.md)
 ```
 
@@ -171,8 +171,8 @@ The language prelude is a normal FLAG module (`internal/compiler/prologue.flag`)
 (`:as ""`, `:refer :all`, no Go import unless the emitted code uses `prologue.`).
 User files do not list it in `:imports`.
 
-In-tree language libraries live under **`libraries/`** as `.lib` modules. Project
-libraries listed in a `.muse` file are fetched from git (see [muse.md](muse.md)).
+Language libraries are either bundled with the FLAG binary or fetched by MUSE
+and materialized into the project `libraries/` directory (see [muse.md](muse.md)).
 Import them explicitly:
 
 ```clojure
@@ -191,7 +191,7 @@ Concurrency lives in **[async.md](async.md)** (`libraries/async.lib`).
 Some libraries wrap Go implementations. They declare `:go-exports` so the compiler binds exported names to static runtime adapters (no ambient global registration):
 
 ```clojure
-;; libraries/burp.lib
+;; burp library module header
 {:namespace "burp"
  :exports   [html html5 escape raw]
  :go-exports {html   "burp/html"

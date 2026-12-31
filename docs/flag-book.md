@@ -18,13 +18,19 @@ binaries—not a JVM image with an always-on evaluator.
 | Sequences (`range`) | [range.md](range.md) |
 | Runtime `Value` / `impl` | [value.md](value.md) |
 | HAMT maps and sets | [hamt.md](hamt.md) |
+| Sorted maps and sets (`sorted-map`, `sorted-set`) | [sorted.md](sorted.md) |
+| Insertion-ordered maps and sets (`ordered-map`, `ordered-set`) | [ordered.md](ordered.md) |
+| Function caching (`memoize`, `:max-size`, `:ttl`) | [memoize.md](memoize.md) |
+| Dates, times, durations (`date/of`, `dateTime/of`, `t/plus`, `duration/of`) | [datetime.md](datetime.md) |
 | Persistent vectors (`\| \|`) | [vectors.md](vectors.md) |
 | Sequence extras (`take-while`, `cycle`, `reduced`, `peek`/`pop`, …) | [seq.md](seq.md) |
+| Regex (`re-find`, `re-seq`, groups, RE2 differences) | [regex.md](regex.md) |
 | Printing (`print`) | [print.md](print.md) |
 | Transients (`transient`, `conj!`, `persistent!`) | [transients.md](transients.md) |
 | Errors and FLAG stack traces (`//line`) | [errors.md](errors.md) |
 | `loop` / `fn` / `recur` tail position | [recur.md](recur.md) |
 | File lines (`line-seq`) | [io.md](io.md) |
+| HTML rendering (BURP) | [burp.md](burp.md) |
 | Write and run tests | [Testing guide](#testing-guide) |
 | Interactive workflow | [REPL guide](#repl-guide) |
 | Multi-file programs & imports | [Chapter 3 — Modules](#3-modules) |
@@ -46,9 +52,9 @@ Project goals, current state, and quick start (`repl`, `compile`, `build`, `test
 
 Themes that run through the rest of the book:
 
-- Fast startup, low memory, small standalone binaries (~10MB class)
+- Fast startup, low memory, small standalone binaries (~10MB or less for small executables)
 - No VM in the deploy artifact
-- Expressiveness of Lisp with Go’s operational model
+- Expressiveness of Lisp with Go’s ecosystem
 
 ---
 
@@ -75,7 +81,16 @@ Companion: **[map.md](map.md)** — `(map f colls… & :target …)` into array,
 
 Companion: **[errors.md](errors.md)** — uncaught panics show FLAG file/line via
 Go `//line` directives; `(ex-stacktrace)`, `(stacktrace-to-strings)`,
-`(print-stack-trace)`.
+`(print-stack-trace)`, `(stacktrace-frames)`.
+
+Companion: **[burp.md](burp.md)** — Hiccup-style HTML rendering (`burp/html`,
+`burp/html5`, escaping/raw HTML, style/class/id merge rules, writer arity).
+
+Companion: **[doc.md](doc.md)** — `(doc)` / `(source)` / `(doc-info)` / `(apropos)`
+on functions and values (side tables, zero call-path cost).
+
+Companion: **[types.md](types.md)** — `^int` / `^string` / … on let, args,
+loop/recur, `update!`, and records; mismatch panics.
 
 ---
 

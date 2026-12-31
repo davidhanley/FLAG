@@ -21,6 +21,7 @@ var (
 	GoBind_async_Atom           = NewFunction(adaptAsyncAtom)
 	GoBind_async_Deref          = NewFunction(adaptAsyncDeref)
 	GoBind_async_Reset          = NewFunction(adaptAsyncReset)
+	GoBind_async_CompareAndSet  = NewFunction(adaptAsyncCompareAndSet)
 	GoBind_async_Swap           = NewFunction(adaptAsyncSwap)
 )
 
@@ -99,6 +100,11 @@ func adaptAsyncDeref(args ...Value) Value {
 func adaptAsyncReset(args ...Value) Value {
 	goArgArityExact("async/reset!", args, 2)
 	return Reset(args[0], args[1])
+}
+
+func adaptAsyncCompareAndSet(args ...Value) Value {
+	goArgArityExact("async/compare-and-set!", args, 3)
+	return CompareAndSet(args[0], args[1], args[2])
 }
 
 func adaptAsyncSwap(args ...Value) Value {

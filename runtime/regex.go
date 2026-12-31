@@ -1,6 +1,13 @@
 package runtime
 
-import runtimepackages "flag-lang/runtime/packages"
+import (
+	"regexp"
+	"sync"
+
+	runtimepackages "flag-lang/runtime/packages"
+)
+
+var regexMatcherRegistry sync.Map // map[*FunctionObject]*regexp.Regexp
 
 func RegexCompile(pattern any, options ...any) Value {
 	if len(options) > 1 {
@@ -8,22 +15,24 @@ func RegexCompile(pattern any, options ...any) Value {
 	}
 	if len(options) == 1 {
 		if flags, ok := regexFlags(options[0]); ok {
-			matcher := runtimepackages.CompileRegex(regexPattern(pattern), flags)
-			return regexMatcherValue(matcher)
+			re := runtimepackages.CompileRegexExpr(regexPattern(pattern), flags)
+			return regexMatcherValue(re)
 		}
 		return NewBool(RegexMatches(pattern, regexValue(options[0])))
 	}
-	matcher := runtimepackages.CompileRegex(regexPattern(pattern))
-	return regexMatcherValue(matcher)
+	re := runtimepackages.CompileRegexExpr(regexPattern(pattern))
+	return regexMatcherValue(re)
 }
 
-func regexMatcherValue(matcher func(string) bool) Value {
-	return NewFunction(func(args ...Value) Value {
+func regexMatcherValue(re *regexp.Regexp) Value {
+	fn := NewFunction(func(args ...Value) Value {
 		if len(args) != 1 {
 			panic("regex matcher expects exactly one argument")
 		}
-		return NewBool(matcher(valueAsString(args[0])))
+		return NewBool(re.MatchString(valueAsString(args[0])))
 	})
+	regexMatcherRegistry.Store(fn.FunctionObject(), re)
+	return fn
 }
 
 func regexPattern(pattern any) string {
@@ -84,8 +93,14 @@ func regexValue(raw any) string {
 func RegexMatches(pattern any, value string) bool {
 	switch compiled := pattern.(type) {
 	case Value:
+		if isType[*stringImpl](compiled) {
+			return runtimepackages.MatchesRegex(runtimepackages.CompileRegex(compiled.StringValue()), value)
+		}
 		if !isType[*functionImpl](compiled) {
 			panic("re-matches expects a function or pattern")
+		}
+		if re, ok := regexMatcher(compiled); ok {
+			return re.MatchString(value)
 		}
 		return IsTruthy(Call(compiled, NewString(value)))
 	case string:
@@ -93,6 +108,75 @@ func RegexMatches(pattern any, value string) bool {
 	default:
 		panic("re-matches expects a function or pattern")
 	}
+}
+
+func RegexFind(pattern any, value string) Value {
+	re := regexFromPattern("re-find", pattern)
+	indices := re.FindStringSubmatchIndex(value)
+	if indices == nil {
+		return NilValue
+	}
+	return submatchResult(value, indices)
+}
+
+func RegexSeq(pattern any, value string) Value {
+	re := regexFromPattern("re-seq", pattern)
+	matches := re.FindAllStringSubmatchIndex(value, -1)
+	if len(matches) == 0 {
+		return NilValue
+	}
+	items := make([]Value, 0, len(matches))
+	for _, indices := range matches {
+		items = append(items, submatchResult(value, indices))
+	}
+	return NewArray(items...)
+}
+
+func regexFromPattern(name string, pattern any) *regexp.Regexp {
+	switch compiled := pattern.(type) {
+	case string:
+		return runtimepackages.CompileRegexExpr(compiled)
+	case Value:
+		if isType[*stringImpl](compiled) {
+			return runtimepackages.CompileRegexExpr(compiled.StringValue())
+		}
+		if isType[*functionImpl](compiled) {
+			if re, ok := regexMatcher(compiled); ok {
+				return re
+			}
+		}
+		panic(name + " expects a regex function from re-pattern/regex/compile or a string pattern")
+	default:
+		panic(name + " expects a regex function from re-pattern/regex/compile or a string pattern")
+	}
+}
+
+func regexMatcher(v Value) (*regexp.Regexp, bool) {
+	re, ok := regexMatcherRegistry.Load(v.FunctionObject())
+	if !ok {
+		return nil, false
+	}
+	typed, ok := re.(*regexp.Regexp)
+	return typed, ok
+}
+
+func submatchResult(input string, indices []int) Value {
+	groupCount := len(indices) / 2
+	if groupCount <= 1 {
+		return NewString(input[indices[0]:indices[1]])
+	}
+
+	items := make([]Value, 0, groupCount)
+	for i := 0; i < groupCount; i++ {
+		start := indices[i*2]
+		end := indices[i*2+1]
+		if start < 0 || end < 0 {
+			items = append(items, NilValue)
+			continue
+		}
+		items = append(items, NewString(input[start:end]))
+	}
+	return NewArray(items...)
 }
 
 func valueAsString(v Value) string {

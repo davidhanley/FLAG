@@ -383,6 +383,126 @@ func TestRunBuildCreatesRunnableBinary(t *testing.T) {
 	}
 }
 
+func TestRunBuildDefaultsToCurrentDirectoryAndUsesMuse(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not available")
+	}
+	cache := t.TempDir()
+	t.Setenv("MUSE_CACHE", cache)
+
+	libRepo := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(libRepo, "libraries"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	libSrc := `{:namespace "demo"
+ :exports   [ping]}
+(defn ping [] "pong")
+`
+	if err := os.WriteFile(filepath.Join(libRepo, "libraries", "demo.lib"), []byte(libSrc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"git", "init", "-q"},
+		{"git", "config", "user.email", "muse@example.com"},
+		{"git", "config", "user.name", "muse"},
+		{"git", "add", "."},
+		{"git", "commit", "-qm", "demo lib"},
+	} {
+		cmd := exec.Command(args[0], args[1:]...)
+		cmd.Dir = libRepo
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%s: %v\n%s", strings.Join(args, " "), err, out)
+		}
+	}
+
+	project := t.TempDir()
+	if err := os.WriteFile(filepath.Join(project, "app.muse"), []byte("{:libraries [\""+libRepo+"\"]}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, "main.flag"), []byte(`{:namespace "main"
+ :imports   ["demo.lib"]}
+(println (demo/ping))
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	oldWD, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(project); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(oldWD)
+
+	bin := filepath.Join(project, "app")
+	if err := run([]string{"build", "-o", bin}); err != nil {
+		t.Fatalf("build default cwd: %v", err)
+	}
+	out, err := exec.Command(bin).CombinedOutput()
+	if err != nil {
+		t.Fatalf("run bin: %v\n%s", err, out)
+	}
+	if strings.TrimSpace(string(out)) != "pong" {
+		t.Fatalf("output: %q", out)
+	}
+}
+
+func TestRunBuildDefaultOutputNameFromMuse(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "frs.muse"), []byte("{:libraries []}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "main.flag"), []byte(`(println "ok")`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	oldWD, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(oldWD)
+
+	if err := run([]string{"build"}); err != nil {
+		t.Fatalf("build default output from muse filename: %v", err)
+	}
+	if st, err := os.Stat(filepath.Join(dir, "frs")); err != nil || st.IsDir() {
+		t.Fatalf("expected binary %s: %v", filepath.Join(dir, "frs"), err)
+	}
+}
+
+func TestRunBuildDefaultOutputNameFromMuseOverride(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "frs.muse"), []byte("{:libraries [] :executable-name \"tower-results\"}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "main.flag"), []byte(`(println "ok")`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	oldWD, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(oldWD)
+
+	if err := run([]string{"build"}); err != nil {
+		t.Fatalf("build default output from muse executable-name: %v", err)
+	}
+	if st, err := os.Stat(filepath.Join(dir, "tower-results")); err != nil || st.IsDir() {
+		t.Fatalf("expected binary %s: %v", filepath.Join(dir, "tower-results"), err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "frs")); err == nil {
+		t.Fatalf("unexpected binary %s", filepath.Join(dir, "frs"))
+	}
+}
+
 func TestRestKwargsReplMatchesBuild(t *testing.T) {
 	defs := `(defn rest-kw [a & xs & {:keys [k] :or {k 0}}]
   [a xs k])

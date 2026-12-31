@@ -66,6 +66,9 @@ telnet input generally works. `nc` is preferred.
 At the prompt, ordinary FLAG forms are compiled and evaluated in a live session,
 so `def`, `defn`, and `defmacro` stay available for later input.
 
+`(doc x)`, `(source x)`, `(doc-info x)`, and `(apropos substr)` work here and in
+compiled programs (see [doc.md](doc.md)). `(doc if)` does not evaluate `if`.
+
 ## Commands
 
 ### `:import`

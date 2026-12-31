@@ -38,7 +38,8 @@ go run ./cmd/flag-lang build examples/hello -o hello
 A `.muse` file is a FLAG map listing git libraries. `compile` / `build` / `test` accept it like a directory (see [docs/muse.md](docs/muse.md)):
 
 ```clojure
-{:libraries ["csv"]}
+{:libraries [{:name "csv" :version "0.0.1"}
+             {:name "burp" :version "0.0.2"}]}
 ```
 
 Build from a source directory:
@@ -100,7 +101,7 @@ Implemented top-level forms:
 - `(defmacro name ([args] body) ([args2] body) ...)` multiple arities, same `()` style as `defn`
 - `(declare name ...)` — forward-declare symbols (no body). Compiled module interfaces (`.flagi`) use this for exported fns/vars
 - `(deftest name body...)` runs during build/repl compilation
-- `(defrecord Name [fields])` — Go struct + `->Name` / `map->Name` constructors
+- `(defrecord Name [fields])` — Go struct + `->Name` / `map->Name` constructors; `^int` (etc.) fields reject incompatible values on construct and `assoc`. Print is `{Name:"dave", Age:3}`; `(doc rec)` is the declaration.
 - expression forms at top level (evaluated in `main`; entry module only when using imports)
 
 Every compiled program gets **`internal/compiler/prologue.flag`** (macros and FLAG functions). Unqualified **runtime builtins** live in `runtime/builtins.go`. Namespaced hosts (`str/…`, `io/…`, `vector/…`, …) are compile-time Go adapters (`goFnBindings`).
@@ -116,18 +117,19 @@ Implemented special forms:
 
 - `(if test then [else])`
 - `(do expr1 expr2 ... exprN)`
-- `(let [bindings...] body...)`
+- `(let [bindings...] body...)` — `^int`/`^long`/`^float`/`^double`/`^string`/`^bool`/`^boolean` on bindings are checked (see [docs/types.md](docs/types.md))
 - `(loop [bindings...] body...)` with `(recur args...)` in **tail position** of `loop` or `fn`/`defn`/`#()` (nested `if` / `let` / `do` allowed when they are in tail position; not across `try`). See **[docs/recur.md](docs/recur.md)**.
 - `(for [bindings...] body)` list comprehension (eager array)
 - `(doseq [bindings...] body)` sequential side effects (currently lazy `mapcat`; do not rely on it to launch `go` — use `loop`)
 - `(doto obj form…)` thread `obj` as first argument
 - `(update! name expr)` mutate a `^{:volatile true}` let binding
 - `(defer f)` — Go `defer`: evaluate `f` now, call it with no args when the enclosing compiled function returns (LIFO). Use in `do` / `let` / `defn` bodies, e.g. `(defer (fn [] (close chan)))`. Yields `nil` if it is the last body form.
-- `(fn [args] body)`
+- `(fn [args] body)` / `(fn "doc" [args] body)` optional docstring (looked up with `(doc f)`, not on the call path)
 - `#(...)` shorthand function literals (`%`, `%1`, `%2`, ...)
 - `(throw x)` / `(ex-info msg map)` / `(ex-info msg map cause)`
 - `(try expr* catch-clause* finally-clause?)` with `(catch Type name expr*)` and `(finally expr*)`
-- `(ex-message e)` / `(ex-data e)` / `(ex-cause e)` / `(ex-stacktrace e)` / `(stacktrace-to-strings st)` / `(print-stack-trace e dest)`
+- `(ex-message e)` / `(ex-data e)` / `(ex-cause e)` / `(ex-stacktrace e)` / `(stacktrace-to-strings st)` / `(print-stack-trace e dest)` / `(stacktrace-frames st)`
+- `(doc x)` / `(source x)` / `(doc-info x)` / `(apropos substr)` — docstrings on functions and named values (see [docs/doc.md](docs/doc.md))
 - `(symbol x)` / `(name x)` / `(keyword x)` / `(str …)` / `(print …)` / `(println …)` / `(format fmt args…)`
 - `_` and names starting with `_` are intentionally unused bindings (`fn`/`defn`/`let`/`loop`/`for`/`doseq`/destructuring). Multiple `_` are allowed. Prefixed names such as `_k` can still be referenced.
 - `(comment ...)` form comments, which the parser discards entirely
@@ -150,7 +152,7 @@ Not in the language core. Full reference: **[docs/async.md](docs/async.md)**.
 | `go` / `future` | macros | Async body; future returns a 0-arg fn `(f)` for the result |
 | `sleep` | function | Pause current goroutine (milliseconds) |
 | `make-channel` / `channel-send` / `channel-receive` | functions | FLAG-value channels |
-| `atom` / `deref` / `reset!` / `swap!` | functions | Atoms (no watches) |
+| `atom` / `deref` / `reset!` / `compare-and-set!` / `swap!` | functions | Atoms (no watches) |
 | `select` | function | Non-blocking multi-receive + handlers; returns count |
 | `channel-every?` / `channel-some?` | FLAG fns | Close the input on short-circuit |
 
@@ -258,7 +260,7 @@ Catch types (first match wins):
 
 `(ex-message e)` / `(ex-data e)` / `(ex-cause e)` follow Clojure (`nil` when absent). Thrown strings yield themselves from `ex-message`.
 
-`(ex-stacktrace e)` is a `:stacktrace` (or `nil`). `(stacktrace-to-strings st)` is the seq of printable frame lines. `(print-stack-trace e dest)` writes those lines to a file or channel. See [docs/errors.md](docs/errors.md).
+`(ex-stacktrace e)` is a `:stacktrace` (or `nil`). `(stacktrace-to-strings st)` is the seq of printable frame lines. `(print-stack-trace e dest)` writes those lines to a file or channel. `(stacktrace-frames st)` is FLAG frames as maps including `:doc` when registered. See [docs/errors.md](docs/errors.md) and [docs/doc.md](docs/doc.md).
 
 ```clojure
 (try
@@ -315,6 +317,10 @@ Multiple arities use Clojure-style lists after the name:
   ([comp coll] (sort-by identity comp coll)))
 ```
 
+Direct calls to a known `defn` produce compile-time warnings (to stderr) for
+wrong positional arity and unknown literal keyword names. Compilation continues
+and unknown or dynamic call targets still use runtime dispatch.
+
 Self-recursive same-arity calls are compiled to direct arity calls for speed. Compiler flags
 for direct non-self calls are not exposed yet.
 
@@ -334,14 +340,12 @@ Supported in both `let` and function argument vectors (`defn` / `fn`). Bindings 
 - explicit key bindings: `{:a a :b b}`
 - `:keys [a b]`
 - `:syms [x y]`
-- `:strs ["k"]`
+- `:strs [k]` (binds `k` from string key `"k"`)
 - defaults: `:or {a 1}`
 - alias: `:as m`
 - nesting supported
 - rest kwargs: `[a b & {:keys [c] :or {c 0}}]` — leftover args stay a Go `...Value` of `:k v` pairs (`KWGet`); no map unless `:as`. Optional call-site `&` before the pairs.
 - mixed rest + kwargs: `[f & colls & {:keys [target]}]` — `(f xs ys & :target :vector)`. Bare `&` in the call is a self-evaluating sentinel, not a name lookup. Without `&`, extras are rest and kwargs use defaults. Same param syntax for `defmacro`. See [docs/kwargs.md](docs/kwargs.md).
-
-Note: `:strs` currently maps via symbol-key lookup (runtime does not yet have a first-class string `Value` key type).
 
 ## Builtin functions
 
@@ -443,7 +447,7 @@ Source of truth: `runtime/builtins.go` (Go) and `internal/compiler/prologue.flag
 
 - **R/special** `symbol` / `name` / `keyword` / `str` / `print` / `println` / `format` (Go `fmt.Sprintf`)
 - **R** `subs` (`(subs s start)` or `(subs s start end)`; rune indices, exclusive end; panics out of range)
-- **R** `re-pattern` / `re-matches`
+- **R** `re-pattern` / `re-matches` / `re-find` / `re-seq`
 
 ### JSON
 
@@ -474,6 +478,9 @@ Canonical names (aliases such as `string/…`, `datetime/…` also bind):
 | `long/` | `parse` |
 
 `(.endsWith s suffix)` is a compiler method (string suffix).
+
+Regex details, grouped return shapes, and RE2-vs-Java differences:
+[docs/regex.md](docs/regex.md).
 
 ### Prelude aliases (not extra implementations)
 
@@ -507,7 +514,8 @@ Name resolution accepts common forms for registered symbols (for example `fmt.Pr
 
 ### Burp HTML rendering
 
-Import the library module (searched under `libraries/`):
+Import the library module (fetched by MUSE and materialized into project
+`libraries/`):
 
 ```clojure
 {:namespace "app"
@@ -521,7 +529,10 @@ Then:
 - `burp/escape`
 - `burp/raw`
 
-Burp is a Hiccup-style HTML renderer (`libraries/burp` Go code + `libraries/burp.lib` FLAG exports).
+Burp is a Hiccup-style HTML renderer (`BURP` GitHub library + `burp.lib` FLAG
+exports).
+
+Full BURP behavior and examples: [docs/burp.md](docs/burp.md).
 
 ```clojure
 (burp/html [:div#app.hero {:data-role "main"} [:span "Hello"]])

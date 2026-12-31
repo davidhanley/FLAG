@@ -431,7 +431,14 @@ func anyToValue(raw any) Value {
 	case string:
 		return NewString(v)
 	case time.Time:
-		return NewDate(v)
+		return NewDateTime(v)
+	case *time.Time:
+		if v == nil {
+			return NilValue
+		}
+		return NewDateTime(*v)
+	case time.Duration:
+		return NewDuration(v)
 	case *os.File:
 		return NewFile(v)
 	case []any:

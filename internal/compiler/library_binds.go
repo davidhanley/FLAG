@@ -22,6 +22,7 @@ var libraryGoBinds = map[string]string{
 	"async/atom":             "GoBind_async_Atom",
 	"async/deref":            "GoBind_async_Deref",
 	"async/reset!":           "GoBind_async_Reset",
+	"async/compare-and-set!": "GoBind_async_CompareAndSet",
 	"async/swap!":            "GoBind_async_Swap",
 	"burp/escape":            "GoBind_burp_Escape",
 	"burp/html":              "GoBind_burp_Html",

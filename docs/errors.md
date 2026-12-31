@@ -58,11 +58,16 @@ Caught exceptions keep the Go dump from `throw` (or recover). Helpers:
 (ex-stacktrace e)              ; stacktrace object, or nil
 (stacktrace-to-strings st)     ; seq of line strings (the printable frames)
 (print-stack-trace e dest)     ; write those lines to a file or channel
+(stacktrace-frames st)         ; FLAG frames as maps {:name :file :line :doc :source}
 ```
 
 `(print-stack-trace e dest)` **is** `stacktrace-to-strings` of `(ex-stacktrace e)`,
 one line at a time: files get `line` plus a newline; channels receive each line
 string. `dest` must be a file (`io/writer`) or channel.
+
+`(stacktrace-frames st)` is the same FLAG frames as maps. `:doc` / `:source`
+come from the [doc side tables](doc.md) keyed by FLAG function name. The
+printable `stacktrace-to-strings` format is unchanged.
 
 Thrown values keep identity: `(= "nope" (try (throw "nope") (catch Exception e e)))`.
 Immediates (longs, bools) cannot hold a stack; `ex-stacktrace` is then `nil`.

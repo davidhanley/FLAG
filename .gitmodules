@@ -1,3 +1,6 @@
 [submodule "TowerRunningRaceData"]
 	path = TowerRunningRaceData
 	url = https://github.com/davidhanley/TowerRunningRaceData.git
+[submodule "examples/FRS"]
+	path = examples/FRS
+	url = git@github.com:davidhanley/F-FRS.git

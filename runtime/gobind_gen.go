@@ -502,10 +502,7 @@ func adaptGoBind_runtime_TimeAfter(args ...Value) Value {
 var GoBind_runtime_TimeAfter = NewFunction(adaptGoBind_runtime_TimeAfter)
 
 func adaptGoBind_runtime_TimeMinus(args ...Value) Value {
-	goArgArityExact("t/minus", args, 2)
-	a0 := args[0]
-	a1 := args[1]
-	return goRetValue(TimeMinus(a0, a1))
+	return goRetValue(TimeMinus(args...))
 }
 
 // GoBind_runtime_TimeMinus dispatches t/minus.
@@ -520,8 +517,7 @@ func adaptGoBind_runtime_TimeNanoTime(args ...Value) Value {
 var GoBind_runtime_TimeNanoTime = NewFunction(adaptGoBind_runtime_TimeNanoTime)
 
 func adaptGoBind_runtime_TimeNow(args ...Value) Value {
-	goArgArityExact("dateTime/now", args, 0)
-	return goRetValue(TimeNow())
+	return goRetValue(TimeNow(args...))
 }
 
 // GoBind_runtime_TimeNow dispatches dateTime/now, datetime/now, t/now.
@@ -597,6 +593,19 @@ func GoBindSymbols() map[string]reflect.Value {
 		"GoBind_runtime_RegexCompile":        reflect.ValueOf(GoBind_runtime_RegexCompile),
 		"GoBind_runtime_RegexMatches":        reflect.ValueOf(GoBind_runtime_RegexMatches),
 		"GoBind_runtime_ScanDirectory":       reflect.ValueOf(GoBind_runtime_ScanDirectory),
+		"GoBind_runtime_DateOf":              reflect.ValueOf(GoBind_runtime_DateOf),
+		"GoBind_runtime_DateToday":           reflect.ValueOf(GoBind_runtime_DateToday),
+		"GoBind_runtime_DateFromString":      reflect.ValueOf(GoBind_runtime_DateFromString),
+		"GoBind_runtime_DateTimeOf":          reflect.ValueOf(GoBind_runtime_DateTimeOf),
+		"GoBind_runtime_DateTimeParse":       reflect.ValueOf(GoBind_runtime_DateTimeParse),
+		"GoBind_runtime_DateTimeFromEpoch":   reflect.ValueOf(GoBind_runtime_DateTimeFromEpoch),
+		"GoBind_runtime_DateTimeEpoch":       reflect.ValueOf(GoBind_runtime_DateTimeEpoch),
+		"GoBind_runtime_DurationOf":          reflect.ValueOf(GoBind_runtime_DurationOf),
+		"GoBind_runtime_DurationParse":       reflect.ValueOf(GoBind_runtime_DurationParse),
+		"GoBind_runtime_TimePlus":            reflect.ValueOf(GoBind_runtime_TimePlus),
+		"GoBind_runtime_TimeBetween":         reflect.ValueOf(GoBind_runtime_TimeBetween),
+		"GoBind_runtime_TimeBefore":          reflect.ValueOf(GoBind_runtime_TimeBefore),
+		"GoBind_runtime_TimeInZone":          reflect.ValueOf(GoBind_runtime_TimeInZone),
 		"GoBind_runtime_TimeAfter":           reflect.ValueOf(GoBind_runtime_TimeAfter),
 		"GoBind_runtime_TimeMinus":           reflect.ValueOf(GoBind_runtime_TimeMinus),
 		"GoBind_runtime_TimeNanoTime":        reflect.ValueOf(GoBind_runtime_TimeNanoTime),

@@ -75,6 +75,12 @@
 
 (defrecord nutrients [^int c ^int p ^int f])
 
+(defn typed-inc [^int n]
+  (+ n 1))
+
+(defn typed-greet [^string s]
+  (str "hi " s))
+
 (defn drop-heads [groups]
   (->> groups
        (mapcat rest)

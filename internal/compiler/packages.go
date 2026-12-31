@@ -1,6 +1,7 @@
 package compiler
 
 import (
+	flaglang "flag-lang"
 	"fmt"
 	"os"
 	"os/exec"
@@ -12,11 +13,12 @@ import (
 
 // CompiledPackage is one Go file produced by CompileProgramPackages.
 type CompiledPackage struct {
-	Dir    string // subdirectory under the generated module; empty for package main
-	Name   string // Go package clause
-	Source []byte
-	FlagI  []byte // macros + (declare …) interface; nil for package main
-	IsMain bool
+	Dir      string // subdirectory under the generated module; empty for package main
+	Name     string // Go package clause
+	Source   []byte
+	FlagI    []byte // macros + (declare …) interface; nil for package main
+	IsMain   bool
+	Warnings []string
 }
 
 // ProjectExport identifies a public FLAG value emitted into a project
@@ -37,13 +39,23 @@ const ProloguePackageName = "prologue"
 // flagbuild/<pkg>. The language prelude is one more library package
 // (flagbuild/prologue); it is not copied into importers.
 func CompileProgramPackages(entryPath string) ([]CompiledPackage, error) {
-	return flagCompileProgramPackages(entryPath, nil)
+	pkgs, err := flagCompileProgramPackages(entryPath, nil)
+	printPackageWarnings(pkgs)
+	return pkgs, err
 }
 
 // CompileProgramPackagesWithTests is CompileProgramPackages after appending
 // test file bodies to the entry module (same as CompileProgramWithTests).
 func CompileProgramPackagesWithTests(entryPath string, testPaths []string) ([]CompiledPackage, error) {
-	return flagCompileProgramPackages(entryPath, testPaths)
+	pkgs, err := flagCompileProgramPackages(entryPath, testPaths)
+	printPackageWarnings(pkgs)
+	return pkgs, err
+}
+
+func printPackageWarnings(pkgs []CompiledPackage) {
+	for _, pkg := range pkgs {
+		printCompileWarnings(pkg.Warnings)
+	}
 }
 
 // ProjectExports returns runtime values to bind in a project REPL.
@@ -473,7 +485,7 @@ func WriteProgramPackagesWithTests(dir, entryPath string, testPaths []string) er
 }
 
 func writeProgramPackagesGo(dir string, pkgs []CompiledPackage, entryPath string) error {
-	root, err := findFlagLangRoot(entryPath)
+	root, err := resolveFlagLangRoot(entryPath)
 	if err != nil {
 		return err
 	}
@@ -522,6 +534,21 @@ func writeProgramPackagesGo(dir string, pkgs []CompiledPackage, entryPath string
 		return fmt.Errorf("go mod tidy: %w\n%s", err, strings.TrimSpace(string(output)))
 	}
 	return nil
+}
+
+func resolveFlagLangRoot(entryPath string) (string, error) {
+	if root, err := findFlagLangRoot(entryPath); err == nil {
+		return root, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		home = os.TempDir()
+	}
+	dest := filepath.Join(home, ".flag", "toolchain", "flag-lang")
+	if err := flaglang.MaterializeRuntimeModule(dest); err != nil {
+		return "", fmt.Errorf("materialize embedded flag-lang runtime: %w", err)
+	}
+	return dest, nil
 }
 
 func libraryGoModuleReplaces(flagRoot string) string {

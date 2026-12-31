@@ -25,6 +25,32 @@ func TestImmediateConstructorsNoAlloc(t *testing.T) {
 	if n := testing.AllocsPerRun(1000, func() { acc = Add(acc, one) }); n != 0 {
 		t.Fatalf("Add longs allocated %.2f times", n)
 	}
+	two := NewLong(2)
+	acc = NewLong(0)
+	if n := testing.AllocsPerRun(1000, func() { acc = Mod(acc, two) }); n != 0 {
+		t.Fatalf("Mod longs allocated %.2f times", n)
+	}
+	if n := testing.AllocsPerRun(1000, func() { acc = Rem(acc, two) }); n != 0 {
+		t.Fatalf("Rem longs allocated %.2f times", n)
+	}
+}
+
+func TestCall1KeywordNoAlloc(t *testing.T) {
+	m := NewMap(NewKeyword("name"), NewString("ADA"), NewKeyword("age"), NewLong(40))
+	kw := NewKeyword("name")
+	if n := testing.AllocsPerRun(1000, func() { _ = Call1(kw, m) }); n != 0 {
+		t.Fatalf("Call1 keyword allocated %.2f times", n)
+	}
+	if got := Call1(kw, m).StringValue(); got != "ADA" {
+		t.Fatalf("Call1 :name => %q", got)
+	}
+	missing := NewKeyword("missing")
+	if got := Call2(kw, m, missing).StringValue(); got != "ADA" {
+		t.Fatalf("Call2 hit => %q", got)
+	}
+	if got := Call2(NewKeyword("nope"), m, missing); got != missing {
+		t.Fatalf("Call2 miss => %v", got)
+	}
 }
 
 func TestKeywordGetArrayMapNoAlloc(t *testing.T) {
@@ -111,9 +137,23 @@ func TestQuotRemMod(t *testing.T) {
 		t.Fatalf("rem -10 -3: expected -1, got %#v", got)
 	}
 
+	if got := Mod(NewLong(10), NewLong(3)); !isType[longImpl](got) || got.Long() != 1 {
+		t.Fatalf("mod 10 3: expected 1, got %#v", got)
+	}
+	if got := Mod(NewLong(-10), NewLong(3)); !isType[longImpl](got) || got.Long() != 2 {
+		t.Fatalf("mod -10 3: expected 2, got %#v", got)
+	}
 	if got := Mod(NewLong(10), NewLong(-3)); !isType[longImpl](got) || got.Long() != -2 {
 		t.Fatalf("mod 10 -3: expected -2, got %#v", got)
 	}
+	if got := Mod(NewLong(-10), NewLong(-3)); !isType[longImpl](got) || got.Long() != -1 {
+		t.Fatalf("mod -10 -3: expected -1, got %#v", got)
+	}
+	if got := Mod(NewLong(0), NewLong(2)); !isType[longImpl](got) || got.Long() != 0 {
+		t.Fatalf("mod 0 2: expected 0, got %#v", got)
+	}
+	assertPanics(t, func() { Mod(NewLong(1), NewLong(0)) })
+	assertPanics(t, func() { Rem(NewLong(1), NewLong(0)) })
 	if got := Mod(NewDouble(-5), NewLong(3)); !isType[doubleImpl](got) || got.Double() != 1 {
 		t.Fatalf("mod -5.0 3: expected 1.0, got %#v", got)
 	}
@@ -525,7 +565,7 @@ func TestDateValues(t *testing.T) {
 	if !isType[*dateImpl](got) {
 		t.Fatalf("expected date tag, got %v", TypeOf(got))
 	}
-	if got.String() != "{:year 2026 :month 3 :day 8}" {
+	if got.String() != "2026-03-08" {
 		t.Fatalf("unexpected date string: %q", got.String())
 	}
 	if year := Get(got, NewKeyword("year")); year.Long() != 2026 {
