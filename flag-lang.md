@@ -59,13 +59,13 @@ Run tests from a source directory:
 go run ./cmd/flag-lang test path/to/src
 ```
 
-Build a temporary native binary and collect profiles:
+`flag profile` compiles, then collects profiles:
 
 ### Profile
 
 ```bash
-go run ./cmd/flag-lang profile --all -o profiles path/to/src
-go tool pprof -http=:8080 profiles/cpu.pprof
+flag profile examples/FRS
+flag profile --all -o profiles path/to/src
 ```
 
 The default profile kinds are CPU and heap. Use `--mem`, `--allocs`, `--block`,

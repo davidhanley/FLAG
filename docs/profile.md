@@ -2,14 +2,15 @@
 
 Part of **[The FLAG Book](flag-book.md)**.
 
-`flag-lang profile` builds and runs a temporary instrumented binary with Go's
-CPU, memory, blocking, mutex, and execution tracing support. The normal
-`.flag-build/` inspect directory is not changed.
+`flag profile` compiles the FLAG program or MUSE project, then runs that binary
+with Go's CPU, memory, blocking, mutex, and execution tracing support. There is
+no separate compile or `go run` step. The normal `.flag-build/` inspect
+directory is not changed.
 
 ```bash
-go run ./cmd/flag-lang profile path/to/main.flag
-go run ./cmd/flag-lang profile -o profiles --all path/to/project.muse
-go run ./cmd/flag-lang profile --cpu --trace --top 10 app.flag -- --workers 4
+flag profile examples/FRS
+flag profile -o frs-profile --top 30 examples/FRS
+flag profile --cpu --trace --top 10 app.flag -- --workers 4
 ```
 
 With no profile-kind flags, the command records CPU and heap profiles. `--all`
@@ -44,7 +45,7 @@ For a long-running server, `--http addr` enables Go's standard `/debug/pprof`
 endpoints on that address; use a suitable timeout:
 
 ```bash
-go run ./cmd/flag-lang profile --http 127.0.0.1:6060 --timeout 1m server.flag
+flag profile --http 127.0.0.1:6060 --timeout 1m server.flag
 ```
 
 `--race` passes Go's race detector to the build of the profiled binary. It is

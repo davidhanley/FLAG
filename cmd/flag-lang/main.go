@@ -1740,13 +1740,17 @@ func usageError(format string, args ...any) error {
 }
 
 func printUsage() {
+	name := filepath.Base(os.Args[0])
+	if name == "" || name == "." || name == string(filepath.Separator) {
+		name = "flag"
+	}
 	fmt.Fprintln(os.Stderr, "Usage:")
-	fmt.Fprintln(os.Stderr, "  flag-lang compile [-o dir] <input.flag|project.muse>")
-	fmt.Fprintln(os.Stderr, "  flag-lang build [-o output-bin] [input.flag|source-dir|project.muse]")
-	fmt.Fprintln(os.Stderr, "  flag-lang test [-race] [-o test-bin] <input.flag|source-dir|project.muse>")
-	fmt.Fprintln(os.Stderr, "  flag-lang profile [-o dir] [--cpu] [--mem] [--allocs] [--block] [--mutex] [--trace] [--all] [--http addr] [--race] [--timeout 5s] [--top 20] [input.flag|source-dir|project.muse] [-- args...]")
-	fmt.Fprintln(os.Stderr, "  flag-lang repl [input.flag|source-dir|project.muse]")
-	fmt.Fprintln(os.Stderr, "  flag-lang repl --connect host:port")
+	fmt.Fprintf(os.Stderr, "  %s compile [-o dir] <input.flag|project.muse>\n", name)
+	fmt.Fprintf(os.Stderr, "  %s build [-o output-bin] [input.flag|source-dir|project.muse]\n", name)
+	fmt.Fprintf(os.Stderr, "  %s test [-race] [-o test-bin] <input.flag|source-dir|project.muse>\n", name)
+	fmt.Fprintf(os.Stderr, "  %s profile [-o dir] [--cpu] [--mem] [--allocs] [--block] [--mutex] [--trace] [--all] [--http addr] [--race] [--timeout 5s] [--top 20] [input.flag|source-dir|project.muse] [-- args...]\n", name)
+	fmt.Fprintf(os.Stderr, "  %s repl [input.flag|source-dir|project.muse]\n", name)
+	fmt.Fprintf(os.Stderr, "  %s repl --connect host:port\n", name)
 }
 
 // resolveCLIInput fetches MUSE libraries when the path is a .muse file or

@@ -71,8 +71,8 @@ go run ./cmd/flag-lang test examples/FRS
 Collect CPU and heap profiles, with pprof summaries:
 
 ```bash
-go run ./cmd/flag-lang profile examples/hello
-go tool pprof -http=:8080 flag-profile/cpu.pprof
+flag profile examples/FRS
+flag profile -o frs-profile --top 30 examples/FRS
 ```
 
 See [docs/profile.md](docs/profile.md) for traces, other profile kinds,
