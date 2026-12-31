@@ -102,6 +102,36 @@ func TestGroupByFastPaths(t *testing.T) {
 	}
 }
 
+func TestMapCatRestMapYieldsValuesInRawKeyOrder(t *testing.T) {
+	ident := NewFunction(func(args ...Value) Value { return args[0] })
+	grouped := GroupBy(ident, NewArray(NewString("b"), NewString("a"), NewString("b"), NewString("\n"), NewString("\t")))
+	keys := Keys(grouped)
+	if got := keys.String(); got != `["\t" "\n" "a" "b"]` {
+		t.Fatalf("string map keys should sort raw text, got %s", got)
+	}
+	got := Vec(MapCat(NewFunction(FnRest), grouped))
+	want := NewArray(
+		NewArray(NewString("\t")),
+		NewArray(NewString("\n")),
+		NewArray(NewString("a")),
+		NewArray(NewString("b"), NewString("b")),
+	)
+	if !Eq(got, want) {
+		t.Fatalf("mapcat rest: %s", got)
+	}
+	if !isType[*lazyListImpl](MapCat(NewFunction(FnRest), grouped)) {
+		t.Fatalf("mapcat rest of a map should stay a lazy list")
+	}
+	byKw := GroupBy(NewKeyword("k"), NewArray(
+		NewMap(NewKeyword("k"), NewKeyword("b"), NewKeyword("v"), NewLong(1)),
+		NewMap(NewKeyword("k"), NewKeyword("a"), NewKeyword("v"), NewLong(2)),
+	))
+	kwVals := Vec(MapCat(NewFunction(FnRest), byKw))
+	if kwVals.ArrayLen() != 2 || KeywordGet(ArrayGet(ArrayGet(kwVals, 0), 0), NewKeyword("k")).String() != ":a" {
+		t.Fatalf("keyword mapcat rest order: %s", kwVals)
+	}
+}
+
 func BenchmarkGroupByUniqueStrings(b *testing.B) {
 	items := make([]Value, 8000)
 	for i := range items {
@@ -759,8 +789,8 @@ func TestLazyListPeekAndConsume(t *testing.T) {
 	if got := First(lazy); got.Long() != 10 {
 		t.Fatalf("expected repeated first to stay 10, got %v", ValueToAny(got))
 	}
-	if index != 1 {
-		t.Fatalf("expected producer to run once after peek, got %d", index)
+	if index < 1 || index > lazyChunkSize {
+		t.Fatalf("expected peek to realize one chunk, got %d", index)
 	}
 
 	lazy = Rest(lazy)

@@ -1,5 +1,17 @@
 package runtime
 
+import "reflect"
+
+var fnRestPtr = reflect.ValueOf(FnRest).Pointer()
+
+func isFnRest(fn Value) bool {
+	f, ok := fn.impl.(*functionImpl)
+	if !ok || f.obj == nil || f.obj.Fn == nil {
+		return false
+	}
+	return reflect.ValueOf(f.obj.Fn).Pointer() == fnRestPtr
+}
+
 func TakeWhile(pred, coll Value, extras ...Value) Value {
 	rest, kvs := SplitRestKWArgs(extras)
 	requireNoRest("take-while expects predicate and collection", rest)
@@ -213,6 +225,12 @@ func MapCat(fn Value, args ...Value) Value {
 		panic("mapcat expects function and at least one sequence")
 	}
 	target, buffer := seqTargetFromKVs(kvs)
+	// (mapcat rest some-map) is the values in key order. Building a [k v]
+	// pair per entry, then calling rest, only to discard the key, showed up
+	// as most of FRS scoring.
+	if len(rest) == 1 && isFnRest(fn) && isMap(rest[0]) {
+		return mapCatRestMap(rest[0], target, buffer)
+	}
 	prod := mapProducer(fn, rest)
 	var inner seqCursor
 	hasInner := false
@@ -235,6 +253,19 @@ func MapCat(fn Value, args ...Value) Value {
 			inner = newSeqCursor(outer)
 			hasInner = true
 		}
+	}, target, buffer, false)
+}
+
+func mapCatRestMap(m, target, buffer Value) Value {
+	entries := m.MapEntries()
+	i := 0
+	return emitNext(func() (Value, bool) {
+		if i >= len(entries) {
+			return Value{}, false
+		}
+		v := entries[i].Value
+		i++
+		return v, true
 	}, target, buffer, false)
 }
 

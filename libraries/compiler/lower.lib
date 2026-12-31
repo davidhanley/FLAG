@@ -642,6 +642,7 @@
    "slow-nth" "FnSlowNth" "map" "FnMap"
    "concat" "FnConcat" "into" "FnInto"
    "sort-by" "FnSortBy" "apply" "FnApply"
+   "partial" "FnPartial" "comp" "FnComp" "max-key" "FnMaxKey"
    "pmap" "FnPmap" "filter" "FnFilter"
    "reduce" "FnReduce"
    "reduced" "FnReduced" "reduced?" "FnReducedQ"
@@ -714,11 +715,13 @@
    "unsigned-bit-shift-right" "UnsignedBitShiftRight"
    "bit-test" "BitTest" "bit-set" "BitSet" "bit-clear" "BitClear"
    "bit-flip" "BitFlip"
-   "print-stack-trace" "PrintStackTrace"})
+   "print-stack-trace" "PrintStackTrace"
+   "select-keys" "SelectKeys"})
 
 (def variadic-runtime-ops
   {"bit-and" "BitAnd" "bit-or" "BitOr" "bit-xor" "BitXor"
-   "max" "Max" "min" "Min"})
+   "max" "Max" "min" "Min"
+   "merge" "Merge"})
 
 (defn qualified-name? [name]
   (loop [s name]
@@ -778,7 +781,7 @@
       {:ir {:kind :ident :name ident} :expr-kind :value}
 
       (contains? builtin-fn-idents name)
-      {:ir (literal-rt-call "NewFunction" [{:kind :selector :pkg "flagrt" :name (get builtin-fn-idents name)}])
+      {:ir (literal-rt-call "BuiltinFunction" [{:kind :string :value name}])
        :expr-kind :value}
 
       (and (not (nil? go-fns)) (contains? go-fns name))

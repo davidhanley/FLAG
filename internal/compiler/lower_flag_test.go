@@ -455,7 +455,7 @@ func TestFLAGSymbolToIR(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.code != `flagrt.NewFunction(flagrt.FnFirst)` {
+	if got.code != `flagrt.BuiltinFunction("first")` {
 		t.Fatalf("builtin %q", got.code)
 	}
 	got, err = flagSymbolToGoExpr("identity", "identity", compileContext{

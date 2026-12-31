@@ -7,26 +7,31 @@ import (
 
 type lazyNextFn func() (Value, bool)
 
-type lazyListNode struct {
-	value Value
-	next  *lazyListNode
+// lazyChunkSize matches Clojure's chunk-first batch. Realizing one cell at a
+// time dominated vec/map pipelines (FRS scoring).
+const lazyChunkSize = 32
+
+type lazyChunk struct {
+	vals []Value
+	next *lazyChunk
 }
 
 type lazyListState struct {
 	mu   sync.Mutex
 	next lazyNextFn
-	head *lazyListNode
-	tail *lazyListNode
+	head *lazyChunk
+	tail *lazyChunk
 	done bool
 }
 
 // lazyListView is one position in a shared lazy list.
-// init=false is the start (head not yet bound). init=true and node=nil is empty.
+// init=false is the start (head not yet bound). init=true and chunk=nil is empty.
 type lazyListView struct {
-	state *lazyListState
-	node  *lazyListNode
-	init  bool
-	index int
+	state  *lazyListState
+	chunk  *lazyChunk
+	offset int
+	init   bool
+	index  int
 }
 
 func NewLazyList(next lazyNextFn) Value {
@@ -68,24 +73,22 @@ func lazyPeek(list Value) (Value, bool) {
 	s := view.state
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	node, ok := s.realize(view)
+	chunk, offset, ok := s.realize(view)
 	if !ok {
 		return Value{}, false
 	}
-	return node.value, true
+	return chunk.vals[offset], true
 }
 
 func lazyTail(list Value) Value {
 	view := list.lazyListViewPointer()
 	s := view.state
 	s.mu.Lock()
-	node, ok := s.realize(view)
-	var next *lazyListNode
+	chunk, offset, ok := s.realize(view)
+	var next *lazyChunk
+	nextOffset := 0
 	if ok {
-		if node.next == nil && !s.done {
-			s.produceOne()
-		}
-		next = node.next
+		next, nextOffset = s.step(chunk, offset)
 	}
 	remaining := int64(-1)
 	if hint := list.lazyListRemainingHint(); hint >= 0 {
@@ -99,44 +102,64 @@ func lazyTail(list Value) Value {
 	out := newLazyListValue(s, remaining, view.index+1)
 	outView := out.lazyListViewPointer()
 	outView.init = true
-	outView.node = next
+	outView.chunk = next
+	outView.offset = nextOffset
 	return out
 }
 
-func (s *lazyListState) realize(view *lazyListView) (*lazyListNode, bool) {
+func (s *lazyListState) realize(view *lazyListView) (*lazyChunk, int, bool) {
 	if view.init {
-		if view.node == nil {
-			return nil, false
+		if view.chunk == nil || view.offset >= len(view.chunk.vals) {
+			return nil, 0, false
 		}
-		return view.node, true
+		return view.chunk, view.offset, true
 	}
-	if s.head == nil && !s.produceOne() {
+	if s.head == nil && !s.produceChunk() {
 		view.init = true
-		view.node = nil
-		return nil, false
+		view.chunk = nil
+		return nil, 0, false
 	}
 	view.init = true
-	view.node = s.head
-	return view.node, true
+	view.chunk = s.head
+	view.offset = 0
+	return view.chunk, 0, true
 }
 
-func (s *lazyListState) produceOne() bool {
+// step advances one element. Caller holds s.mu.
+func (s *lazyListState) step(chunk *lazyChunk, offset int) (*lazyChunk, int) {
+	if offset+1 < len(chunk.vals) {
+		return chunk, offset + 1
+	}
+	if chunk.next == nil && !s.done {
+		s.produceChunk()
+	}
+	return chunk.next, 0
+}
+
+func (s *lazyListState) produceChunk() bool {
 	if s.done {
 		return false
 	}
-	next, ok := s.next()
-	if !ok {
-		s.done = true
+	vals := make([]Value, 0, lazyChunkSize)
+	for len(vals) < lazyChunkSize {
+		next, ok := s.next()
+		if !ok {
+			s.done = true
+			break
+		}
+		vals = append(vals, next)
+	}
+	if len(vals) == 0 {
 		return false
 	}
-	node := &lazyListNode{value: next}
+	chunk := &lazyChunk{vals: vals}
 	if s.head == nil {
-		s.head = node
-		s.tail = node
+		s.head = chunk
+		s.tail = chunk
 		return true
 	}
-	s.tail.next = node
-	s.tail = node
+	s.tail.next = chunk
+	s.tail = chunk
 	return true
 }
 

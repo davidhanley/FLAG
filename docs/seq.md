@@ -7,10 +7,14 @@ Sequence *builders* (`map`, `filter`, `take`, `take-while`, `remove`, `keep`,
 `mapcat`, `concat`, `partition`, `partition-all`, `partition-by`, `pmap`) are Go
 runtime builtins. They share `& :target` / `:buffer-size` (and `pmap` `:workers`)
 via `runtime/seq_target.go` — prefer kwargs over `mapv`-style extra names.
+Lazy lists realize in chunks of 32, including `first`. A seq cursor walks the
+chunk and does not allocate a rest cell per element.
 See [map.md](map.md) and [kwargs.md](kwargs.md).
 
 Other extras here are still prologue (`drop-while`, `split-*`, `cycle`, …).
 `reduced` / `reduced?` / `ensure-reduced` / `unreduced` are runtime builtins.
+`partial`, `comp`, and `max-key` are runtime builtins too: `(partial apply f k)`
+does not build a concat seq, and a one-element `max-key` does not call `k`.
 End-relative helpers walk with `drop` / `next`; `n` must be an integer
 (`pos?` for “how many”). Compare with `vec` when you only care about values.
 
@@ -231,8 +235,10 @@ and `coll` is non-empty, Clojure repeats the first item forever (`repeat`).
 order. Empty/`nil` coll is `{}`. Implemented in Go (`flagrt.GroupBy`): it walks
 a seq cursor, indexes string, long, and keyword keys in native maps (other keys
 use hash + `=`), then freezes arrays. Large all-string results stay a string-keyed
-hash map (`type-of` is still `:map`) instead of a Value HAMT. A keyword `f` uses `KeywordGet`
-(no `Call`).
+hash map (`type-of` is still `:map`) instead of a Value HAMT. `seq` / `keys`
+of that map sort the raw strings, not the quoted print form. `(mapcat rest m)`
+walks those values in that order and does not build a `[k v]` pair per entry.
+A keyword `f` uses `KeywordGet` (no `Call`).
 
 ```clojure
 (group-by identity [1 2 2])   ;; {1 [1] 2 [2 2]}

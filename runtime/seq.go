@@ -71,6 +71,15 @@ func ApplyFn(fn func(...Value) Value, args ...Value) Value {
 	return fn(spreadApplyArgs(args)...)
 }
 
+func flatArrayItems(v Value) ([]Value, bool) {
+	impl, ok := v.impl.(*arrayImpl)
+	if !ok || impl.data == nil {
+		return nil, false
+	}
+	n := v.ArrayLen()
+	return impl.data.items[:n], true
+}
+
 func spreadApplyArgs(args []Value) []Value {
 	if len(args) == 0 {
 		panic("apply expects function and sequence arguments")
@@ -81,6 +90,16 @@ func spreadApplyArgs(args []Value) []Value {
 	}
 	fixed := rest[:len(rest)-1]
 	tail := rest[len(rest)-1]
+	if items, ok := flatArrayItems(tail); ok {
+		callArgs := make([]Value, 0, len(fixed)+len(items)+len(kvs)+1)
+		callArgs = append(callArgs, fixed...)
+		callArgs = append(callArgs, items...)
+		if len(kvs) > 0 {
+			callArgs = append(callArgs, AmpersandSymbol())
+			callArgs = append(callArgs, kvs...)
+		}
+		return callArgs
+	}
 	cursor := newSeqCursor(tail)
 	callArgs := make([]Value, 0, len(fixed)+1+len(kvs))
 	callArgs = append(callArgs, fixed...)
@@ -360,6 +379,16 @@ func SortBy(keyFn Value, args ...Value) Value {
 	}
 
 	cursor := newSeqCursor(coll)
+	if remaining, ok := cursor.remainingKnown(); ok && remaining <= 1 {
+		if remaining == 0 {
+			return NewArray()
+		}
+		value, ok := cursor.nextOrDone()
+		if !ok {
+			return NewArray()
+		}
+		return NewArray(value)
+	}
 	type sortItem struct {
 		value Value
 		key   Value
@@ -571,16 +600,21 @@ func GroupBy(fn, coll Value) Value {
 	}
 }
 
+func singletonGroup(key, item Value) Value {
+	return newArrayMap([]Value{key, NewArray(item)})
+}
+
 func groupByStrings(extract func(Value) Value, key, item Value, cursor seqCursor, hint int) Value {
+	second, ok := cursor.nextOrDone()
+	if !ok {
+		return singletonGroup(key, item)
+	}
 	groups := make([]groupBucket, 1, hintOr(hint, 8))
 	groups[0] = groupBucket{key: key, one: item, hasOne: true}
 	idx := make(map[string]int, hint)
 	idx[key.impl.(*stringImpl).value] = 0
+	item = second
 	for {
-		item, ok := cursor.nextOrDone()
-		if !ok {
-			break
-		}
 		key = extract(item)
 		s, isStr := key.impl.(*stringImpl)
 		if !isStr {
@@ -588,24 +622,29 @@ func groupByStrings(extract func(Value) Value, key, item Value, cursor seqCursor
 		}
 		if i, found := idx[s.value]; found {
 			groups[i].add(item)
-			continue
+		} else {
+			idx[s.value] = len(groups)
+			groups = append(groups, groupBucket{key: key, one: item, hasOne: true})
 		}
-		idx[s.value] = len(groups)
-		groups = append(groups, groupBucket{key: key, one: item, hasOne: true})
+		item, ok = cursor.nextOrDone()
+		if !ok {
+			break
+		}
 	}
 	return groupsToStringMap(groups)
 }
 
 func groupByLongs(extract func(Value) Value, key, item Value, cursor seqCursor, hint int) Value {
+	second, ok := cursor.nextOrDone()
+	if !ok {
+		return singletonGroup(key, item)
+	}
 	groups := make([]groupBucket, 1, hintOr(hint, 8))
 	groups[0] = groupBucket{key: key, one: item, hasOne: true}
 	idx := make(map[int64]int, hint)
 	idx[key.Long()] = 0
+	item = second
 	for {
-		item, ok := cursor.nextOrDone()
-		if !ok {
-			break
-		}
 		key = extract(item)
 		if key.impl != longType {
 			return groupByGeneric(groups, key, item, extract, cursor)
@@ -613,24 +652,29 @@ func groupByLongs(extract func(Value) Value, key, item Value, cursor seqCursor, 
 		n := key.Long()
 		if i, found := idx[n]; found {
 			groups[i].add(item)
-			continue
+		} else {
+			idx[n] = len(groups)
+			groups = append(groups, groupBucket{key: key, one: item, hasOne: true})
 		}
-		idx[n] = len(groups)
-		groups = append(groups, groupBucket{key: key, one: item, hasOne: true})
+		item, ok = cursor.nextOrDone()
+		if !ok {
+			break
+		}
 	}
 	return groupsToMap(groups)
 }
 
 func groupByKeywords(extract func(Value) Value, key, item Value, cursor seqCursor, hint int) Value {
+	second, ok := cursor.nextOrDone()
+	if !ok {
+		return singletonGroup(key, item)
+	}
 	groups := make([]groupBucket, 1, hintOr(hint, 8))
 	groups[0] = groupBucket{key: key, one: item, hasOne: true}
 	idx := make(map[*symbolImpl]int, hint)
 	idx[key.impl.(*symbolImpl)] = 0
+	item = second
 	for {
-		item, ok := cursor.nextOrDone()
-		if !ok {
-			break
-		}
 		key = extract(item)
 		s, isKw := key.impl.(*symbolImpl)
 		if !isKw || !s.obj.IsKeyword {
@@ -638,10 +682,14 @@ func groupByKeywords(extract func(Value) Value, key, item Value, cursor seqCurso
 		}
 		if i, found := idx[s]; found {
 			groups[i].add(item)
-			continue
+		} else {
+			idx[s] = len(groups)
+			groups = append(groups, groupBucket{key: key, one: item, hasOne: true})
 		}
-		idx[s] = len(groups)
-		groups = append(groups, groupBucket{key: key, one: item, hasOne: true})
+		item, ok = cursor.nextOrDone()
+		if !ok {
+			break
+		}
 	}
 	return groupsToMap(groups)
 }
@@ -1092,7 +1140,10 @@ const (
 type seqCursor struct {
 	kind       seqCursorKind
 	listNode   *listNode
-	lazyList   Value
+	lazyState  *lazyListState
+	lazyChunk  *lazyChunk
+	lazyOffset int
+	lazyInit   bool
 	arrayVals  []Value
 	strValue   string
 	strIndex   int
@@ -1129,12 +1180,54 @@ func listSeqCursor(node *listNode, length int) seqCursor {
 	}
 }
 
+// lazyNext walks a chunked lazy list without allocating a rest view per element.
+// Values inside a published chunk are immutable, so the cursor does not lock
+// until it needs the next chunk.
+func (c *seqCursor) lazyNext() (Value, bool) {
+	if c.lazyInit && c.lazyChunk != nil && c.lazyOffset < len(c.lazyChunk.vals) {
+		value := c.lazyChunk.vals[c.lazyOffset]
+		c.lazyOffset++
+		return value, true
+	}
+	s := c.lazyState
+	if s == nil {
+		return Value{}, false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !c.lazyInit {
+		if s.head == nil && !s.produceChunk() {
+			c.lazyInit = true
+			return Value{}, false
+		}
+		c.lazyChunk = s.head
+		c.lazyOffset = 0
+		c.lazyInit = true
+	} else if c.lazyChunk != nil && c.lazyOffset >= len(c.lazyChunk.vals) {
+		if c.lazyChunk.next == nil && !s.done {
+			s.produceChunk()
+		}
+		c.lazyChunk = c.lazyChunk.next
+		c.lazyOffset = 0
+	}
+	if c.lazyChunk == nil || c.lazyOffset >= len(c.lazyChunk.vals) {
+		return Value{}, false
+	}
+	value := c.lazyChunk.vals[c.lazyOffset]
+	c.lazyOffset++
+	return value, true
+}
+
 func lazySeqCursor(list Value, length int, hasLength bool) seqCursor {
+	view := list.lazyListViewPointer()
 	return seqCursor{
-		kind:      seqKindLazy,
-		lazyList:  list,
-		length:    length,
-		hasLength: hasLength,
+		kind:       seqKindLazy,
+		lazyState:  view.state,
+		lazyChunk:  view.chunk,
+		lazyOffset: view.offset,
+		lazyInit:   view.init,
+		length:     length,
+		hasLength:  hasLength,
 	}
 }
 
@@ -1200,14 +1293,13 @@ func (c *seqCursor) nextOrDone() (Value, bool) {
 		c.arrayIdx++
 		return value, true
 	case seqKindLazy:
-		value, ok := lazyPeek(c.lazyList)
+		value, ok := c.lazyNext()
 		if !ok {
 			if c.hasLength {
 				c.length = 0
 			}
 			return Value{}, false
 		}
-		c.lazyList = lazyTail(c.lazyList)
 		if c.hasLength && c.length > 0 {
 			c.length--
 		}

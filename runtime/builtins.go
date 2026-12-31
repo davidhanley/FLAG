@@ -1,6 +1,19 @@
 package runtime
 
+import "sync"
+
+var builtinFnValues sync.Map
+
 func BuiltinFunction(name string) Value {
+	if v, ok := builtinFnValues.Load(name); ok {
+		return v.(Value)
+	}
+	v := newBuiltinFunction(name)
+	actual, _ := builtinFnValues.LoadOrStore(name, v)
+	return actual.(Value)
+}
+
+func newBuiltinFunction(name string) Value {
 	switch name {
 	case "+":
 		return NewFunction(FnPlus)
@@ -114,6 +127,12 @@ func BuiltinFunction(name string) Value {
 		return NewFunction(FnUnreduced)
 	case "group-by":
 		return NewFunction(FnGroupBy)
+	case "partial":
+		return NewFunction(FnPartial)
+	case "comp":
+		return NewFunction(FnComp)
+	case "max-key":
+		return NewFunction(FnMaxKey)
 	case "memoize":
 		return NewFunction(FnMemoize)
 	case "juxt":

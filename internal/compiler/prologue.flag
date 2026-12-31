@@ -9,11 +9,11 @@
            keyword? map? vector? set? sequential? coll? empty
            zero? pos? neg? even? odd? not-empty? not-any?
            update get-in update-in assoc-in dissoc-in
-           partial complement fnil comp iterate repeatedly
+           complement fnil iterate repeatedly
            drop-while take-last drop-last take-nth
            split-at split-with cycle reductions frequencies butlast
            reduce-kv
-           every? every-pred some-fn max-key zipmap select-keys
+           every? every-pred some-fn zipmap select-keys
            merge merge-with sort
            walk prewalk postwalk tree-seq
            zipper seq-zip vector-zip
@@ -438,10 +438,6 @@
           (dissoc m k)))
       m)))
 
-(defn partial [f & bound]
-  (fn [& more]
-    (apply f (concat bound more))))
-
 (defn complement [f]
   (fn [& xs]
     (not (apply f xs))))
@@ -478,16 +474,6 @@
                     (if (nil? (second xs)) y (second xs))
                     (if (nil? (nth xs 2)) z (nth xs 2))
                     (drop 3 xs)))))))))
-
-(defn comp [& fs]
-  (if (empty? fs)
-    identity
-    (if (empty? (rest fs))
-      (first fs)
-      (reduce (fn [a b]
-                (fn [& xs]
-                  (a (apply b xs))))
-              fs))))
 
 (defn iterate [f x]
   (let [^{:volatile true} v x]
@@ -622,14 +608,6 @@
           (if r
             r
             (recur (rest ps))))))))
-
-(defn max-key [kfn x & more]
-  (reduce (fn [best cand]
-            (if (> (kfn cand) (kfn best))
-              cand
-              best))
-          x
-          more))
 
 (defn zipmap [ks vs]
   (loop [ks ks vs vs out {}]

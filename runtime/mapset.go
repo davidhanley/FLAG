@@ -660,10 +660,29 @@ func (v Value) MapEntries() []MapEntry {
 	if isType[*sortedMapImpl](v) || isType[*orderedMapImpl](v) {
 		return unsortedMapEntries(v)
 	}
+	if m, ok := v.impl.(*stringMapImpl); ok {
+		return stringMapSortedEntries(m)
+	}
 	entries := unsortedMapEntries(v)
 	sort.Slice(entries, func(i, j int) bool {
 		return valueLess(entries[i].Key, entries[j].Key)
 	})
+	return entries
+}
+
+// stringMapSortedEntries sorts raw Go strings. valueLess would quote each
+// key on every comparison, which dominated group-by consumption.
+func stringMapSortedEntries(m *stringMapImpl) []MapEntry {
+	keys := make([]string, 0, len(m.data.items))
+	for k := range m.data.items {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	entries := make([]MapEntry, len(keys))
+	for i, k := range keys {
+		entry := m.data.items[k]
+		entries[i] = MapEntry{Key: entry.key, Value: entry.val}
+	}
 	return entries
 }
 
