@@ -233,6 +233,7 @@ func runCompile(args []string) error {
 func runBuild(args []string) error {
 	outputPath := ""
 	inputPath := ""
+	defaultMuseOutputName := ""
 
 	for index := 0; index < len(args); index++ {
 		arg := args[index]
@@ -258,7 +259,7 @@ func runBuild(args []string) error {
 	}
 
 	if inputPath == "" {
-		return usageError("build expects exactly one input file or directory")
+		inputPath = "."
 	}
 	replPort := 0
 	if musePath, found := muse.Find(inputPath); found {
@@ -269,6 +270,11 @@ func runBuild(args []string) error {
 		if manifest.Repl != nil {
 			replPort = manifest.Repl.Port
 		}
+		if manifest.ExecutableName != "" {
+			defaultMuseOutputName = manifest.ExecutableName
+		} else {
+			defaultMuseOutputName = strings.TrimSuffix(filepath.Base(musePath), filepath.Ext(musePath))
+		}
 	}
 
 	inputPath, err := resolveCLIInput(inputPath)
@@ -277,8 +283,12 @@ func runBuild(args []string) error {
 	}
 
 	if outputPath == "" {
-		base := filepath.Base(inputPath)
-		outputPath = strings.TrimSuffix(base, filepath.Ext(base))
+		if defaultMuseOutputName != "" {
+			outputPath = defaultMuseOutputName
+		} else {
+			base := filepath.Base(inputPath)
+			outputPath = strings.TrimSuffix(base, filepath.Ext(base))
+		}
 	}
 	absOut, err := filepath.Abs(outputPath)
 	if err != nil {
@@ -1400,7 +1410,7 @@ func usageError(format string, args ...any) error {
 func printUsage() {
 	fmt.Fprintln(os.Stderr, "Usage:")
 	fmt.Fprintln(os.Stderr, "  flag-lang compile [-o dir] <input.flag|project.muse>")
-	fmt.Fprintln(os.Stderr, "  flag-lang build [-o output-bin] <input.flag|source-dir|project.muse>")
+	fmt.Fprintln(os.Stderr, "  flag-lang build [-o output-bin] [input.flag|source-dir|project.muse]")
 	fmt.Fprintln(os.Stderr, "  flag-lang test [-o test-bin] <input.flag|source-dir|project.muse>")
 	fmt.Fprintln(os.Stderr, "  flag-lang repl [input.flag|source-dir|project.muse]")
 	fmt.Fprintln(os.Stderr, "  flag-lang repl --connect host:port")
@@ -1416,6 +1426,13 @@ func resolveCLIInput(inputPath string) (string, error) {
 	}
 	musePath, ok := muse.Find(abs)
 	if !ok {
+		projectDir := abs
+		if !isDir(abs) {
+			projectDir = filepath.Dir(abs)
+		}
+		if err := muse.MaterializeBundledLibraries(projectDir); err != nil {
+			return "", err
+		}
 		return abs, nil
 	}
 	dir, err := muse.Prepare(musePath)

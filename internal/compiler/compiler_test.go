@@ -708,9 +708,9 @@ func TestCompileLoopInsideTryAllowsRecur(t *testing.T) {
 
 func TestCompileVariadicSelfReferenceUsesFunctionSymbol(t *testing.T) {
 	output, err := Compile(`
-(defn walk [x & more]
+(defn walkself [x & more]
   (if x
-    (apply walk more)
+    (apply walkself more)
     0))
 `)
 	if err != nil {
@@ -718,10 +718,10 @@ func TestCompileVariadicSelfReferenceUsesFunctionSymbol(t *testing.T) {
 	}
 
 	got := string(output)
-	if !strings.Contains(got, "flagrt.Apply(flagrt.NewFunction(walk_variadic),") {
-		t.Fatalf("expected self function value reference to use walk_variadic:\n%s", got)
+	if !strings.Contains(got, "flagrt.Apply(flagrt.NewFunction(walkself_variadic),") {
+		t.Fatalf("expected self function value reference to use walkself_variadic:\n%s", got)
 	}
-	if strings.Contains(got, "flagrt.Apply(walk,") {
+	if strings.Contains(got, "flagrt.Apply(walkself,") {
 		t.Fatalf("expected no self value var reference in variadic recursion path:\n%s", got)
 	}
 }

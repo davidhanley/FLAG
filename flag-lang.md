@@ -38,7 +38,8 @@ go run ./cmd/flag-lang build examples/hello -o hello
 A `.muse` file is a FLAG map listing git libraries. `compile` / `build` / `test` accept it like a directory (see [docs/muse.md](docs/muse.md)):
 
 ```clojure
-{:libraries ["csv"]}
+{:libraries [{:name "csv" :version "0.0.1"}
+             {:name "burp" :version "0.0.2"}]}
 ```
 
 Build from a source directory:
@@ -151,7 +152,7 @@ Not in the language core. Full reference: **[docs/async.md](docs/async.md)**.
 | `go` / `future` | macros | Async body; future returns a 0-arg fn `(f)` for the result |
 | `sleep` | function | Pause current goroutine (milliseconds) |
 | `make-channel` / `channel-send` / `channel-receive` | functions | FLAG-value channels |
-| `atom` / `deref` / `reset!` / `swap!` | functions | Atoms (no watches) |
+| `atom` / `deref` / `reset!` / `compare-and-set!` / `swap!` | functions | Atoms (no watches) |
 | `select` | function | Non-blocking multi-receive + handlers; returns count |
 | `channel-every?` / `channel-some?` | FLAG fns | Close the input on short-circuit |
 
@@ -339,14 +340,12 @@ Supported in both `let` and function argument vectors (`defn` / `fn`). Bindings 
 - explicit key bindings: `{:a a :b b}`
 - `:keys [a b]`
 - `:syms [x y]`
-- `:strs ["k"]`
+- `:strs [k]` (binds `k` from string key `"k"`)
 - defaults: `:or {a 1}`
 - alias: `:as m`
 - nesting supported
 - rest kwargs: `[a b & {:keys [c] :or {c 0}}]` — leftover args stay a Go `...Value` of `:k v` pairs (`KWGet`); no map unless `:as`. Optional call-site `&` before the pairs.
 - mixed rest + kwargs: `[f & colls & {:keys [target]}]` — `(f xs ys & :target :vector)`. Bare `&` in the call is a self-evaluating sentinel, not a name lookup. Without `&`, extras are rest and kwargs use defaults. Same param syntax for `defmacro`. See [docs/kwargs.md](docs/kwargs.md).
-
-Note: `:strs` currently maps via symbol-key lookup (runtime does not yet have a first-class string `Value` key type).
 
 ## Builtin functions
 
@@ -448,7 +447,7 @@ Source of truth: `runtime/builtins.go` (Go) and `internal/compiler/prologue.flag
 
 - **R/special** `symbol` / `name` / `keyword` / `str` / `print` / `println` / `format` (Go `fmt.Sprintf`)
 - **R** `subs` (`(subs s start)` or `(subs s start end)`; rune indices, exclusive end; panics out of range)
-- **R** `re-pattern` / `re-matches`
+- **R** `re-pattern` / `re-matches` / `re-find` / `re-seq`
 
 ### JSON
 
@@ -479,6 +478,9 @@ Canonical names (aliases such as `string/…`, `datetime/…` also bind):
 | `long/` | `parse` |
 
 `(.endsWith s suffix)` is a compiler method (string suffix).
+
+Regex details, grouped return shapes, and RE2-vs-Java differences:
+[docs/regex.md](docs/regex.md).
 
 ### Prelude aliases (not extra implementations)
 
@@ -512,7 +514,8 @@ Name resolution accepts common forms for registered symbols (for example `fmt.Pr
 
 ### Burp HTML rendering
 
-Import the library module (searched under `libraries/`):
+Import the library module (fetched by MUSE and materialized into project
+`libraries/`):
 
 ```clojure
 {:namespace "app"
@@ -526,7 +529,10 @@ Then:
 - `burp/escape`
 - `burp/raw`
 
-Burp is a Hiccup-style HTML renderer (`libraries/burp` Go code + `libraries/burp.lib` FLAG exports).
+Burp is a Hiccup-style HTML renderer (`BURP` GitHub library + `burp.lib` FLAG
+exports).
+
+Full BURP behavior and examples: [docs/burp.md](docs/burp.md).
 
 ```clojure
 (burp/html [:div#app.hero {:data-role "main"} [:span "Hello"]])

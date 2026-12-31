@@ -576,6 +576,7 @@
    "close-channel" "FnCloseChannel" "file-to-strings" "FnFileToStrings"
    "go-fn" "FnGoFn" "go-fn-args" "FnGoFnArgs"
    "re-pattern" "FnRePattern" "re-matches" "FnReMatches"
+   "re-find" "FnReFind" "re-seq" "FnReSeq"
    "ex-message" "FnExMessage" "ex-data" "FnExData"
    "ex-cause" "FnExCause"
    "ex-stacktrace" "FnExStacktrace"
@@ -1700,11 +1701,11 @@
                        (conj out {:key (literal-rt-call "NewSymbol" [{:kind :string :value (:name node)}])
                                   :binding item})))
               (= name "strs")
-              (if (not (= :string (:kind node)))
-                (throw (ex-info "map destructuring :strs entries must be strings" {:node item}))
+              (if (or (not (= :symbol (:kind node))) (= "" (:name node)))
+                (throw (ex-info "map destructuring :strs entries must be symbols" {:node item}))
                 (recur (rest remaining)
-                       (conj out {:key (literal-rt-call "NewString" [{:kind :string :value (:value node)}])
-                                  :binding {:kind :symbol :name (go-ident (:value node))}})))
+                       (conj out {:key (literal-rt-call "NewString" [{:kind :string :value (:name node)}])
+                                  :binding item})))
               :else (throw (ex-info (str "unsupported map destructuring key :" name) {})))))))))
 
 (defn bind-pattern-node [mode state pattern source]

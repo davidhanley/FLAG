@@ -1589,10 +1589,8 @@ func flagCompileProgramPackages(entryPath string, testPaths []string) (pkgs []Co
 	if err != nil {
 		return nil, err
 	}
-	if len(testPaths) > 0 {
-		if err := appendTestForms(prog.Entry, testPaths); err != nil {
-			return nil, err
-		}
+	if err := appendTestForms(prog.Entry, testPaths); err != nil {
+		return nil, err
 	}
 	shared := newEmptyCompileContext()
 	shared.packageMode = true
@@ -1665,16 +1663,5 @@ func flagWriteCompiledPackages(dir string, pkgs []CompiledPackage) (err error) {
 }
 
 func flagWriteProgramPackages(dir string, pkgs []CompiledPackage, entryPath string) (err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			err = recoverFLAG(r)
-		}
-	}()
-	flagrt.Call(
-		compiler__write_program_packages,
-		flagrt.NewString(dir),
-		compiledPackagesToFLAG(pkgs),
-		flagrt.NewString(entryPath),
-	)
-	return nil
+	return writeProgramPackagesGo(dir, pkgs, entryPath)
 }

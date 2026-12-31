@@ -974,6 +974,22 @@ func FnReMatches(args ...Value) Value {
 	return NewBool(RegexMatches(args[0], valueAsString(args[1])))
 }
 
+// FnReFind implements builtin re-find.
+func FnReFind(args ...Value) Value {
+	if len(args) != 2 {
+		panic("re-find expects pattern and string")
+	}
+	return RegexFind(args[0], valueAsString(args[1]))
+}
+
+// FnReSeq implements builtin re-seq.
+func FnReSeq(args ...Value) Value {
+	if len(args) != 2 {
+		panic("re-seq expects pattern and string")
+	}
+	return RegexSeq(args[0], valueAsString(args[1]))
+}
+
 // FnExMessage implements builtin ex-message.
 func FnExMessage(args ...Value) Value {
 	if len(args) != 1 {

@@ -3,406 +3,485 @@ package burp
 import (
 	"fmt"
 	"html"
+	"io"
 	"reflect"
-	"strconv"
+	"sort"
 	"strings"
 )
 
+// RawHTML marks trusted HTML content that should not be escaped.
 type RawHTML string
 
-func Raw(text string) RawHTML {
-	return RawHTML(text)
-}
+// Raw marks trusted HTML content that should not be escaped.
+func Raw(s string) RawHTML { return RawHTML(s) }
 
-func Escape(text string) string {
-	return html.EscapeString(text)
-}
+// Escape escapes a string for HTML text context.
+func Escape(s string) string { return html.EscapeString(s) }
 
+// Html renders one or more hiccup-style nodes to HTML.
+//
+// Optional writer arity: when the first argument implements io.Writer,
+// output is streamed into that writer and Html returns an empty string.
 func Html(nodes ...any) string {
+	if writer, rest, ok := splitWriterArity(nodes); ok {
+		renderNodes(writer, rest)
+		return ""
+	}
+
 	var out strings.Builder
 	renderNodes(&out, nodes)
 	return out.String()
 }
 
+// Html5 renders one or more nodes prefixed with <!DOCTYPE html>.
+//
+// Optional writer arity: when the first argument implements io.Writer,
+// output is streamed into that writer and Html5 returns an empty string.
 func Html5(nodes ...any) string {
-	if len(nodes) > 0 && isAttrMap(nodes[0]) {
-		wrapped := make([]any, 0, len(nodes)+1)
-		wrapped = append(wrapped, ":html", nodes[0])
-		wrapped = append(wrapped, nodes[1:]...)
-		return "<!DOCTYPE html>" + Html(wrapped)
-	}
-	return "<!DOCTYPE html>" + Html(nodes...)
-}
-
-var voidTags = map[string]struct{}{
-	"area": {}, "base": {}, "br": {}, "col": {}, "embed": {}, "hr": {},
-	"img": {}, "input": {}, "link": {}, "meta": {}, "param": {}, "source": {},
-	"track": {}, "wbr": {},
-}
-
-func renderNodes(out *strings.Builder, nodes []any) {
-	for _, node := range nodes {
-		renderNode(out, node)
-	}
-}
-
-func renderNode(out *strings.Builder, node any) {
-	switch value := node.(type) {
-	case nil:
-		return
-	case RawHTML:
-		out.WriteString(string(value))
-	case string:
-		out.WriteString(html.EscapeString(value))
-	case []any:
-		renderNodeSlice(out, value)
-	default:
-		renderReflectValue(out, reflect.ValueOf(node))
-	}
-}
-
-func renderReflectValue(out *strings.Builder, value reflect.Value) {
-	if !value.IsValid() {
-		return
-	}
-
-	switch value.Kind() {
-	case reflect.Slice, reflect.Array:
-		items := make([]any, 0, value.Len())
-		for i := 0; i < value.Len(); i++ {
-			items = append(items, value.Index(i).Interface())
-		}
-		renderNodeSlice(out, items)
-	case reflect.Map:
-		out.WriteString(html.EscapeString(fmt.Sprint(value.Interface())))
-	case reflect.String:
-		out.WriteString(html.EscapeString(value.String()))
-	case reflect.Bool:
-		out.WriteString(strconv.FormatBool(value.Bool()))
-	default:
-		out.WriteString(html.EscapeString(fmt.Sprint(value.Interface())))
-	}
-}
-
-func renderNodeSlice(out *strings.Builder, items []any) {
-	if len(items) == 0 {
-		return
-	}
-	if looksLikeElement(items) {
-		renderElement(out, items)
-		return
-	}
-	for _, item := range items {
-		renderNode(out, item)
-	}
-}
-
-func looksLikeElement(items []any) bool {
-	if len(items) == 0 {
-		return false
-	}
-	return isTagToken(items[0])
-}
-
-func isTagToken(node any) bool {
-	if isSeqNode(node) {
-		return false
-	}
-	tag, ok := tagToken(node)
-	if !ok || tag == "" || strings.HasPrefix(tag, "[") {
-		return false
-	}
-	name := strings.TrimPrefix(tag, ":")
-	if name == "" {
-		return false
-	}
-	r := rune(name[0])
-	return (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
-}
-
-func isSeqNode(node any) bool {
-	switch node.(type) {
-	case []any:
-		return true
-	}
-	rv := reflect.ValueOf(node)
-	return rv.IsValid() && (rv.Kind() == reflect.Slice || rv.Kind() == reflect.Array)
-}
-
-func renderElement(out *strings.Builder, items []any) {
-	tagSpec, ok := parseTag(items[0])
-	if !ok {
-		renderNodeSlice(out, items)
-		return
-	}
-
-	attrIndex := 1
-	if len(items) > 1 && isAttrMap(items[1]) {
-		attrIndex = 2
-	}
-
-	out.WriteByte('<')
-	out.WriteString(tagSpec.name)
-	if tagSpec.id != "" {
-		writeAttr(out, "id", tagSpec.id)
-	}
-	if len(tagSpec.classes) > 0 {
-		writeAttr(out, "class", strings.Join(tagSpec.classes, " "))
-	}
-	if attrIndex > 1 {
-		renderAttrs(out, items[1])
-	}
-
-	if _, ok := voidTags[tagSpec.name]; ok {
-		out.WriteByte('>')
-		return
-	}
-
-	out.WriteByte('>')
-	renderNodes(out, items[attrIndex:])
-	out.WriteString("</")
-	out.WriteString(tagSpec.name)
-	out.WriteByte('>')
-}
-
-func renderAttrs(out *strings.Builder, attrs any) {
-	switch value := attrs.(type) {
-	case map[any]any:
-		for key, val := range value {
-			renderAttr(out, key, val)
-		}
-	case map[string]any:
-		for key, val := range value {
-			renderAttr(out, key, val)
-		}
-	default:
-		rv := reflect.ValueOf(attrs)
-		if rv.IsValid() && rv.Kind() == reflect.Map {
-			iter := rv.MapRange()
-			for iter.Next() {
-				renderAttr(out, iter.Key().Interface(), iter.Value().Interface())
-			}
-		}
-	}
-}
-
-func renderAttr(out *strings.Builder, key any, value any) {
-	name, ok := attrName(key)
-	if !ok || name == "" {
-		return
-	}
-
-	rendered, ok := attrValue(value)
-	if !ok {
-		return
-	}
-	writeAttr(out, name, rendered)
-}
-
-func writeAttr(out *strings.Builder, name string, value string) {
-	out.WriteByte(' ')
-	out.WriteString(name)
-	out.WriteString(`="`)
-	out.WriteString(html.EscapeString(value))
-	out.WriteByte('"')
-}
-
-func attrName(key any) (string, bool) {
-	switch value := key.(type) {
-	case string:
-		return strings.TrimPrefix(value, ":"), true
-	case RawHTML:
-		return strings.TrimPrefix(string(value), ":"), true
-	default:
-		rv := reflect.ValueOf(key)
-		if !rv.IsValid() {
-			return "", false
-		}
-		if rv.Kind() == reflect.String {
-			return strings.TrimPrefix(rv.String(), ":"), true
-		}
-		return strings.TrimPrefix(fmt.Sprint(key), ":"), true
-	}
-}
-
-func attrValue(value any) (string, bool) {
-	switch v := value.(type) {
-	case nil:
-		return "", false
-	case bool:
-		if !v {
-			return "", false
-		}
-		return "true", true
-	case string:
-		return v, true
-	case RawHTML:
-		return string(v), true
-	case []any:
-		return joinValues(v), true
-	default:
-		rv := reflect.ValueOf(value)
-		if !rv.IsValid() {
-			return "", false
-		}
-		switch rv.Kind() {
-		case reflect.Slice, reflect.Array:
-			items := make([]any, 0, rv.Len())
-			for i := 0; i < rv.Len(); i++ {
-				items = append(items, rv.Index(i).Interface())
-			}
-			return joinValues(items), true
-		case reflect.Bool:
-			if !rv.Bool() {
-				return "", false
-			}
-			return "true", true
-		case reflect.String:
-			return rv.String(), true
-		default:
-			return fmt.Sprint(value), true
-		}
-	}
-}
-
-func joinValues(values []any) string {
-	parts := make([]string, 0, len(values))
-	for _, value := range values {
-		if rendered := textValue(value); rendered != "" {
-			parts = append(parts, rendered)
-		}
-	}
-	return strings.Join(parts, " ")
-}
-
-func textValue(value any) string {
-	switch v := value.(type) {
-	case nil:
+	if writer, rest, ok := splitWriterArity(nodes); ok {
+		writeString(writer, "<!DOCTYPE html>")
+		renderHTML5Body(writer, rest)
 		return ""
-	case string:
-		return v
+	}
+
+	var out strings.Builder
+	out.WriteString("<!DOCTYPE html>")
+	renderHTML5Body(&out, nodes)
+	return out.String()
+}
+
+func renderHTML5Body(out io.Writer, nodes []any) {
+	if len(nodes) > 0 && isAttrMap(nodes[0]) {
+		htmlNode := make([]any, 0, len(nodes)+1)
+		htmlNode = append(htmlNode, "html", nodes[0])
+		htmlNode = append(htmlNode, nodes[1:]...)
+		renderNode(out, htmlNode)
+		return
+	}
+	renderNodes(out, nodes)
+}
+
+func splitWriterArity(nodes []any) (io.Writer, []any, bool) {
+	if len(nodes) == 0 {
+		return nil, nil, false
+	}
+	writer, ok := nodes[0].(io.Writer)
+	if !ok {
+		return nil, nil, false
+	}
+	return writer, nodes[1:], true
+}
+
+func renderNodes(out io.Writer, nodes []any) {
+	for _, n := range nodes {
+		renderNode(out, n)
+	}
+}
+
+func renderNode(out io.Writer, node any) {
+	if node == nil {
+		return
+	}
+
+	switch v := node.(type) {
 	case RawHTML:
-		return string(v)
+		writeString(out, string(v))
+	case string:
+		writeString(out, Escape(v))
+	case fmt.Stringer:
+		writeString(out, Escape(v.String()))
+	case []any:
+		renderElement(out, v)
 	default:
-		rv := reflect.ValueOf(value)
+		rv := reflect.ValueOf(node)
 		if !rv.IsValid() {
-			return ""
+			return
 		}
 		switch rv.Kind() {
 		case reflect.Slice, reflect.Array:
-			items := make([]any, 0, rv.Len())
-			for i := 0; i < rv.Len(); i++ {
-				items = append(items, rv.Index(i).Interface())
+			items := anySlice(rv)
+			if len(items) == 0 {
+				return
 			}
-			return joinValues(items)
-		case reflect.String:
-			return rv.String()
+			if _, ok := items[0].(string); ok {
+				renderElement(out, items)
+			} else {
+				for _, item := range items {
+					renderNode(out, item)
+				}
+			}
 		default:
-			return fmt.Sprint(value)
+			renderReflectValue(out, rv)
 		}
 	}
 }
 
-func isAttrMap(value any) bool {
-	switch value.(type) {
-	case map[any]any, map[string]any:
-		return true
+func renderReflectValue(out io.Writer, rv reflect.Value) {
+	switch rv.Kind() {
+	case reflect.String:
+		writeString(out, Escape(rv.String()))
+	case reflect.Bool:
+		if rv.Bool() {
+			writeString(out, "true")
+		}
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		writeString(out, fmt.Sprintf("%d", rv.Int()))
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		writeString(out, fmt.Sprintf("%d", rv.Uint()))
+	case reflect.Float32, reflect.Float64:
+		writeString(out, fmt.Sprintf("%v", rv.Float()))
+	case reflect.Map:
+		writeString(out, Escape(fmt.Sprint(rv.Interface())))
+	default:
+		writeString(out, Escape(fmt.Sprint(rv.Interface())))
 	}
-	rv := reflect.ValueOf(value)
-	return rv.IsValid() && rv.Kind() == reflect.Map
 }
 
-type tagInfo struct {
+type tagSpec struct {
 	name    string
 	id      string
 	classes []string
 }
 
-func parseTag(tag any) (tagInfo, bool) {
-	name, ok := tagName(tag)
-	if !ok || name == "" {
-		return tagInfo{}, false
+func parseTag(token string) tagSpec {
+	spec := tagSpec{name: "div"}
+	if token == "" {
+		return spec
 	}
+	token = strings.TrimPrefix(token, ":")
+	if token == "" {
+		return spec
+	}
+	if token[0] == '#' || token[0] == '.' {
+		parseTagSuffix(token, &spec)
+		return spec
+	}
+	first := strings.IndexAny(token, "#.")
+	if first == -1 {
+		spec.name = token
+		return spec
+	}
+	spec.name = token[:first]
+	parseTagSuffix(token[first:], &spec)
+	return spec
+}
 
-	parsed := tagInfo{name: name}
-	for i := 0; i < len(name); i++ {
-		if name[i] != '#' && name[i] != '.' {
-			continue
-		}
-
-		parsed.name = name[:i]
-		rest := name[i:]
-		for len(rest) > 0 {
-			switch rest[0] {
-			case '#':
-				rest = rest[1:]
-				next := strings.IndexAny(rest, "#.")
-				if next < 0 {
-					parsed.id = rest
-					rest = ""
-				} else {
-					parsed.id = rest[:next]
-					rest = rest[next:]
-				}
-			case '.':
-				rest = rest[1:]
-				next := strings.IndexAny(rest, "#.")
-				if next < 0 {
-					if rest != "" {
-						parsed.classes = append(parsed.classes, rest)
-					}
-					rest = ""
-				} else {
-					if next > 0 {
-						parsed.classes = append(parsed.classes, rest[:next])
-					}
-					rest = rest[next:]
-				}
-			default:
-				rest = ""
+func parseTagSuffix(s string, spec *tagSpec) {
+	i := 0
+	for i < len(s) {
+		switch s[i] {
+		case '#':
+			j := i + 1
+			for j < len(s) && s[j] != '#' && s[j] != '.' {
+				j++
 			}
+			if j > i+1 {
+				spec.id = s[i+1 : j]
+			}
+			i = j
+		case '.':
+			j := i + 1
+			for j < len(s) && s[j] != '#' && s[j] != '.' {
+				j++
+			}
+			if j > i+1 {
+				spec.classes = append(spec.classes, s[i+1:j])
+			}
+			i = j
+		default:
+			i++
 		}
-		if parsed.name == "" {
-			parsed.name = name[:i]
-		}
-		return parsed, true
-	}
-
-	return parsed, true
-}
-
-func tagName(tag any) (string, bool) {
-	switch value := tag.(type) {
-	case string:
-		return strings.TrimPrefix(value, ":"), true
-	case RawHTML:
-		return strings.TrimPrefix(string(value), ":"), true
-	default:
-		rv := reflect.ValueOf(tag)
-		if !rv.IsValid() {
-			return "", false
-		}
-		if rv.Kind() == reflect.String {
-			return strings.TrimPrefix(rv.String(), ":"), true
-		}
-		return strings.TrimPrefix(fmt.Sprint(tag), ":"), true
 	}
 }
 
-func tagToken(tag any) (string, bool) {
-	switch value := tag.(type) {
+func renderElement(out io.Writer, items []any) {
+	if len(items) == 0 {
+		return
+	}
+	tag, ok := items[0].(string)
+	if !ok {
+		for _, it := range items {
+			renderNode(out, it)
+		}
+		return
+	}
+
+	spec := parseTag(tag)
+	start := 1
+
+	var attrs map[string]any
+	if start < len(items) && isAttrMap(items[start]) {
+		attrs = normalizedAttrMap(items[start])
+		start++
+	} else {
+		attrs = map[string]any{}
+	}
+
+	if id, ok := attrs["id"]; ok {
+		if idText, ok := attrValueText(id); ok {
+			spec.id = idText
+		} else {
+			spec.id = ""
+		}
+		delete(attrs, "id")
+	}
+
+	classes := make([]string, 0, len(spec.classes)+2)
+	classes = append(classes, spec.classes...)
+	if classAttr, ok := attrs["class"]; ok {
+		classes = append(classes, classList(classAttr)...)
+		delete(attrs, "class")
+	}
+
+	writeString(out, "<")
+	writeString(out, spec.name)
+
+	if spec.id != "" {
+		writeString(out, ` id="`)
+		writeString(out, Escape(spec.id))
+		writeString(out, `"`)
+	}
+	if len(classes) > 0 {
+		writeString(out, ` class="`)
+		writeString(out, Escape(strings.Join(classes, " ")))
+		writeString(out, `"`)
+	}
+	renderAttrs(out, attrs)
+
+	if isVoidTag(spec.name) {
+		writeString(out, ">")
+		return
+	}
+
+	writeString(out, ">")
+	for i := start; i < len(items); i++ {
+		renderNode(out, items[i])
+	}
+	writeString(out, "</")
+	writeString(out, spec.name)
+	writeString(out, ">")
+}
+
+func isAttrMap(v any) bool {
+	if v == nil {
+		return false
+	}
+	switch v.(type) {
+	case map[string]any, map[any]any:
+		return true
+	}
+	rv := reflect.ValueOf(v)
+	return rv.IsValid() && rv.Kind() == reflect.Map
+}
+
+func normalizedAttrMap(raw any) map[string]any {
+	out := map[string]any{}
+	if raw == nil {
+		return out
+	}
+	switch m := raw.(type) {
+	case map[string]any:
+		for k, v := range m {
+			out[normalizeAttrName(k)] = v
+		}
+		return out
+	case map[any]any:
+		for k, v := range m {
+			out[normalizeAttrName(fmt.Sprint(k))] = v
+		}
+		return out
+	}
+
+	rv := reflect.ValueOf(raw)
+	if !rv.IsValid() || rv.Kind() != reflect.Map {
+		return out
+	}
+	iter := rv.MapRange()
+	for iter.Next() {
+		out[normalizeAttrName(fmt.Sprint(iter.Key().Interface()))] = iter.Value().Interface()
+	}
+	return out
+}
+
+func normalizeAttrName(raw string) string {
+	key := strings.TrimSpace(raw)
+	if strings.HasPrefix(key, ":") {
+		key = key[1:]
+	}
+	return key
+}
+
+func classList(v any) []string {
+	text, ok := attrValueText(v)
+	if !ok {
+		return nil
+	}
+	parts := strings.Fields(text)
+	if len(parts) == 0 {
+		return nil
+	}
+	return parts
+}
+
+func attrValueText(v any) (string, bool) {
+	if v == nil {
+		return "", false
+	}
+	switch value := v.(type) {
 	case string:
 		return value, true
-	case RawHTML:
-		return string(value), true
-	default:
-		rv := reflect.ValueOf(tag)
-		if !rv.IsValid() {
+	case fmt.Stringer:
+		return value.String(), true
+	case bool:
+		if value {
+			return "true", true
+		}
+		return "", false
+	case []string:
+		return strings.Join(value, " "), true
+	case []any:
+		parts := make([]string, 0, len(value))
+		for _, item := range value {
+			if item == nil {
+				continue
+			}
+			parts = append(parts, fmt.Sprint(item))
+		}
+		if len(parts) == 0 {
 			return "", false
 		}
-		if rv.Kind() == reflect.String {
-			return rv.String(), true
+		return strings.Join(parts, " "), true
+	}
+
+	rv := reflect.ValueOf(v)
+	if !rv.IsValid() {
+		return "", false
+	}
+	if rv.Kind() == reflect.Bool {
+		if rv.Bool() {
+			return "true", true
 		}
-		return fmt.Sprint(tag), true
+		return "", false
+	}
+	if rv.Kind() == reflect.Slice || rv.Kind() == reflect.Array {
+		parts := make([]string, 0, rv.Len())
+		for i := 0; i < rv.Len(); i++ {
+			item := rv.Index(i)
+			if item.IsValid() && item.Kind() == reflect.Interface && !item.IsNil() {
+				item = item.Elem()
+			}
+			if !item.IsValid() {
+				continue
+			}
+			parts = append(parts, fmt.Sprint(item.Interface()))
+		}
+		if len(parts) == 0 {
+			return "", false
+		}
+		return strings.Join(parts, " "), true
+	}
+
+	return fmt.Sprint(v), true
+}
+
+func styleText(v any) (string, bool) {
+	if v == nil {
+		return "", false
+	}
+	m := normalizedAttrMap(v)
+	if len(m) == 0 {
+		return "", false
+	}
+	keys := make([]string, 0, len(m))
+	for key := range m {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+
+	parts := make([]string, 0, len(keys))
+	for _, key := range keys {
+		value := m[key]
+		if value == nil {
+			continue
+		}
+		if b, ok := value.(bool); ok && !b {
+			continue
+		}
+		text, ok := attrValueText(value)
+		if !ok || text == "" {
+			continue
+		}
+		parts = append(parts, fmt.Sprintf("%s: %s", key, text))
+	}
+	if len(parts) == 0 {
+		return "", false
+	}
+	return strings.Join(parts, "; "), true
+}
+
+func renderAttrs(out io.Writer, attrs map[string]any) {
+	if len(attrs) == 0 {
+		return
+	}
+
+	keys := make([]string, 0, len(attrs))
+	for key := range attrs {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+
+	for _, key := range keys {
+		value := attrs[key]
+		if value == nil {
+			continue
+		}
+		if b, ok := value.(bool); ok {
+			if b {
+				writeString(out, " ")
+				writeString(out, key)
+			}
+			continue
+		}
+		if key == "style" {
+			if style, ok := styleText(value); ok {
+				writeAttr(out, key, style)
+			}
+			continue
+		}
+		text, ok := attrValueText(value)
+		if !ok {
+			continue
+		}
+		writeAttr(out, key, text)
+	}
+}
+
+func writeAttr(out io.Writer, key, value string) {
+	writeString(out, " ")
+	writeString(out, key)
+	writeString(out, `="`)
+	writeString(out, Escape(value))
+	writeString(out, `"`)
+}
+
+func writeString(out io.Writer, value string) {
+	_, _ = io.WriteString(out, value)
+}
+
+func anySlice(rv reflect.Value) []any {
+	n := rv.Len()
+	out := make([]any, n)
+	for i := 0; i < n; i++ {
+		out[i] = rv.Index(i).Interface()
+	}
+	return out
+}
+
+func isVoidTag(tag string) bool {
+	switch strings.ToLower(tag) {
+	case "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr":
+		return true
+	default:
+		return false
 	}
 }

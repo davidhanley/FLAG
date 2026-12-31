@@ -1,6 +1,7 @@
 package compiler
 
 import (
+	flaglang "flag-lang"
 	"fmt"
 	"os"
 	"os/exec"
@@ -484,7 +485,7 @@ func WriteProgramPackagesWithTests(dir, entryPath string, testPaths []string) er
 }
 
 func writeProgramPackagesGo(dir string, pkgs []CompiledPackage, entryPath string) error {
-	root, err := findFlagLangRoot(entryPath)
+	root, err := resolveFlagLangRoot(entryPath)
 	if err != nil {
 		return err
 	}
@@ -533,6 +534,21 @@ func writeProgramPackagesGo(dir string, pkgs []CompiledPackage, entryPath string
 		return fmt.Errorf("go mod tidy: %w\n%s", err, strings.TrimSpace(string(output)))
 	}
 	return nil
+}
+
+func resolveFlagLangRoot(entryPath string) (string, error) {
+	if root, err := findFlagLangRoot(entryPath); err == nil {
+		return root, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		home = os.TempDir()
+	}
+	dest := filepath.Join(home, ".flag", "toolchain", "flag-lang")
+	if err := flaglang.MaterializeRuntimeModule(dest); err != nil {
+		return "", fmt.Errorf("materialize embedded flag-lang runtime: %w", err)
+	}
+	return dest, nil
 }
 
 func libraryGoModuleReplaces(flagRoot string) string {

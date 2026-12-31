@@ -24,11 +24,13 @@ binaries—not a JVM image with an always-on evaluator.
 | Dates, times, durations (`date/of`, `dateTime/of`, `t/plus`, `duration/of`) | [datetime.md](datetime.md) |
 | Persistent vectors (`\| \|`) | [vectors.md](vectors.md) |
 | Sequence extras (`take-while`, `cycle`, `reduced`, `peek`/`pop`, …) | [seq.md](seq.md) |
+| Regex (`re-find`, `re-seq`, groups, RE2 differences) | [regex.md](regex.md) |
 | Printing (`print`) | [print.md](print.md) |
 | Transients (`transient`, `conj!`, `persistent!`) | [transients.md](transients.md) |
 | Errors and FLAG stack traces (`//line`) | [errors.md](errors.md) |
 | `loop` / `fn` / `recur` tail position | [recur.md](recur.md) |
 | File lines (`line-seq`) | [io.md](io.md) |
+| HTML rendering (BURP) | [burp.md](burp.md) |
 | Write and run tests | [Testing guide](#testing-guide) |
 | Interactive workflow | [REPL guide](#repl-guide) |
 | Multi-file programs & imports | [Chapter 3 — Modules](#3-modules) |
@@ -80,6 +82,9 @@ Companion: **[map.md](map.md)** — `(map f colls… & :target …)` into array,
 Companion: **[errors.md](errors.md)** — uncaught panics show FLAG file/line via
 Go `//line` directives; `(ex-stacktrace)`, `(stacktrace-to-strings)`,
 `(print-stack-trace)`, `(stacktrace-frames)`.
+
+Companion: **[burp.md](burp.md)** — Hiccup-style HTML rendering (`burp/html`,
+`burp/html5`, escaping/raw HTML, style/class/id merge rules, writer arity).
 
 Companion: **[doc.md](doc.md)** — `(doc)` / `(source)` / `(doc-info)` / `(apropos)`
 on functions and values (side tables, zero call-path cost).

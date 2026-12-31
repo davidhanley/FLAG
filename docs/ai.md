@@ -10,16 +10,17 @@ FLAG = Clojure-like Lisp → Go. Write Clojure **except** below. Source of truth
 
 - `[1 2 3]` **array** (slice). Persistent vector is `| 1 2 3 |` / `(vector/vector 1 2 3)`. `vector?` only `| |`. Persistent array `conj` / grow-`assoc` panic; grow with `conj!`/`assoc!`/`into` or `| |`. `[]` for small literals. `vec` → array.
 - Modules: **first form** `{:namespace "foo" :exports [a b] :imports ["bar.flag" ["async.lib" :as "async" :refer [go]]]}`. Private default. Bare import → `ns/name`. `(ns x)` display-only, no require.
-- Concurrency **not core**: `{:imports [["async.lib" :refer [go future atom deref reset! swap! make-channel channel-send channel-receive]]]}`. `future` → 0-arg fn `(f)` (or chan if `[:piped? true …]`). Atoms: no watches, no `@`. No `core.async`.
+- Concurrency **not core**: `{:imports [["async.lib" :refer [go future atom deref reset! compare-and-set! swap! make-channel channel-send channel-receive]]]}`. `future` → 0-arg fn `(f)` (or chan if `[:piped? true …]`). Atoms: no watches, no `@`. No `core.async`.
 - `for` → eager **array**. `doseq` eager (`DoAll`). `dotimes` eager `0..n-1` → `nil`. No `while`; use `loop`/`recur`.
 - `peek`/`pop`: list **front**; array/vector **end**. Empty `pop` panics; empty `peek` → `nil`.
 - `%` = `mod` (sign of divisor). `format` = Go `fmt.Sprintf`. `type-of` not `type`. `contains?` not `contains`.
 - `line-seq` / `file-to-strings` → **strings**.
 - Transients: array, list, vector, map, set, **string** (Clojure has no list/string transients). `conj!` list prepends; string append-only.
 - `rest`/`drop` of vector stay vector views (Clojure: seq).
-- `:strs` destructure looks up **symbol** keys, not strings.
+- `:strs` destructure uses symbol bindings and looks up **string** keys (Clojure-style): `{:strs [k]}` binds `k` from `"k"`.
 - `and`/`or`/`not=` macros (`not=` **2 args only**). `inc`/`dec` **fns** (ok in `map`/`swap!`).
 - Host ns (no import): `str/` `io/` `vector/` `json/` `math/` `regex/` `date/` `dateTime/` `t/` `duration/` `character/` `long/`. Libs `burp.lib` `csv.lib` need `:imports`.
+- BURP: `burp/html` and `burp/html5` support writer-first streaming arity `(burp/html w ...)` in addition to string-return arity.
 - `print` no newline, returns `nil`; no `pr`. Nested strings may Go-quote.
 - Errors: `throw`/`ex-info`; `try`/`catch`/`finally`. Catch: `ExceptionInfo` | `Exception`|`Throwable`|`:default`. No Java. Uncaught: FLAG file/fn/line only.
 - Recur: tail of `loop`/`fn`/`defn`/`#()` including nested `if`/`let`/`do` last; **not** across `try`; not in call args.
@@ -57,7 +58,7 @@ Prologue macros: `when` `when-not` `when-let` `if-let` `if-not` `if-some` `when-
 
 `defrecord Name [fields]` → `->Name` `map->Name`. Generated structs implement `RecordAccess` with a field-name `switch` (no reflection on FLAG records). `(assoc rec :extra v)` / `(dissoc rec :basis)` promote to maps like Clojure. Print is `{Name:"dave", Age:3}` (no Go type/`flag:` tags); `(doc rec)` is the declaration. `^int`/`^string`/… on let, fn args, loop/recur, `update!`, and record fields/assoc are runtime checks (`docs/types.md`); mismatch panics.
 
-Destructure `let`/`fn`/`defn`: seq `[a b & r :as all]`; map `{:keys [a] :syms [x] :strs ["k"] :or {a 1} :as m}` + nested. Rest kwargs: `[a & {:keys [target] :or {target :array}}]` → Go `args[n:]` k/v pairs, no map. `recur` positionals only; kwargs persist. Core `map` colls then `& :target` (`:array` `:vector` `:list` `:channel` `:lazy-list`) and optional `:buffer-size`.
+Destructure `let`/`fn`/`defn`: seq `[a b & r :as all]`; map `{:keys [a] :syms [x] :strs [k] :or {a 1} :as m}` + nested. Rest kwargs: `[a & {:keys [target] :or {target :array}}]` → Go `args[n:]` k/v pairs, no map. `recur` positionals only; kwargs persist. Core `map` colls then `& :target` (`:array` `:vector` `:list` `:channel` `:lazy-list`) and optional `:buffer-size`.
 
 ## Call / seq / coll (ok)
 
@@ -72,7 +73,7 @@ Preds: `nil? some? true? false? boolean string? symbol? keyword? map? vector? se
 Dates (docs/datetime.md): `date/of dateTime/of dateTime/parse t/plus t/minus t/between t/in-zone duration/of date? datetime? duration?`.
 Fn: `identity constantly partial memoize juxt comp complement fnil every-pred some-fn`.
 
-Str: `str subs name symbol keyword format print println` + `str/{trim,triml,trimr,trim-newline,replace,replace-first,escape,split,split-lines,join,blank?,includes?,index-of,last-index-of,starts-with?,ends-with?,upper-case,lower-case,capitalize,reverse}`. Regex: `re-pattern re-matches` (`regex/compile`).
+Str: `str subs name symbol keyword format print println` + `str/{trim,triml,trimr,trim-newline,replace,replace-first,escape,split,split-lines,join,blank?,includes?,index-of,last-index-of,starts-with?,ends-with?,upper-case,lower-case,capitalize,reverse}`. Regex: `re-pattern re-matches re-find re-seq` (`regex/compile`; RE2 semantics, not Java lookbehind/backrefs).
 
 IO: `open-file close-file close-channel close file-to-strings line-seq io/{reader,writer,readline,scan-directory}` `(.write f s)`.
 
@@ -89,7 +90,7 @@ Files `*_test.flag`. Forms: `(deftest name …)` `(testing "lbl" …)` `(is expr
 ## Program shape
 
 ```
-{:namespace "app" :exports [main] :imports [["async.lib" :refer [atom deref swap!]]]}
+{:namespace "app" :exports [main] :imports [["async.lib" :refer [atom deref compare-and-set! swap!]]]}
 (defn main [] (println "hi"))
 ```
 

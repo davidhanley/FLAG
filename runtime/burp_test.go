@@ -1,6 +1,10 @@
 package runtime
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestBurpHtmlThroughStaticBind(t *testing.T) {
 	// Burp is a libraries/*.lib module for FLAG code; the runtime still exposes
@@ -36,5 +40,35 @@ func TestBurpHtmlFlattensForLikeSequences(t *testing.T) {
 	want := `<tr><th>Name</th><th>Event 1</th><th>Event 2</th></tr>`
 	if !isType[*stringImpl](got) || got.StringValue() != want {
 		t.Fatalf("unexpected nested burp html: %q", got.String())
+	}
+}
+
+func TestBurpHtmlWriterArityThroughStaticBind(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "burp.html")
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatalf("create file: %v", err)
+	}
+	defer func() { _ = file.Close() }()
+
+	got := Call(
+		GoBind_burp_Html,
+		NewFile(file),
+		NewArray(NewKeyword("p"), NewString("streamed")),
+	)
+	if !isType[*stringImpl](got) || got.StringValue() != "" {
+		t.Fatalf("writer arity return = %q, want empty string", got.String())
+	}
+
+	if err := file.Close(); err != nil {
+		t.Fatalf("close file: %v", err)
+	}
+	bytes, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read file: %v", err)
+	}
+	if string(bytes) != "<p>streamed</p>" {
+		t.Fatalf("streamed output = %q, want %q", string(bytes), "<p>streamed</p>")
 	}
 }

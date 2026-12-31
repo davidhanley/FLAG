@@ -393,6 +393,8 @@
                (+ a b (first r) (count all)))))
     (is (= 11 (let [{:keys [a b] :or {b 9} :as m} {:a 1}]
                 (+ a b (count m)))))
+    (is (= "s" (let [{:strs [k]} {"k" "s" 'k "sym"}]
+                 k)))
     (is (= 3 (let [{:keys [a] :or {a (+ 1 2)}} {}] a)))
     (is (= 3 (let [(a b) [1 2]] (+ a b))))
     (is (= 10 (let [#{x} #{10}] x)))
@@ -1931,6 +1933,63 @@
     (is (= [2 3] (vec ((partial map add1) [1 2]))))
     (is (= 6 ((partial + 1 2) 3)))))
 
+(deftest walk-tree-seq-and-zippers
+  (testing "walk prewalk postwalk"
+    (is (= {:a [1 2] :b {:c 3} :n 2}
+           (walk (fn [x] (if (number? x) (inc x) x))
+                 identity
+                 {:a [1 2] :b {:c 3} :n 1})))
+    (is (= {:x {:x 1} :y [:x]}
+           (prewalk (fn [x] (if (= x :a) :x x))
+                    {:a {:a 1} :y [:a]})))
+    (is (= {:a [2 {:b 3}]}
+           (postwalk (fn [x]
+                       (if (number? x)
+                         (inc x)
+                         x))
+                     {:a [1 {:b 2}]}))))
+  (testing "tree-seq preorder traversal"
+    (let [tree {:v 1 :kids [{:v 2}
+                            {:v 3 :kids [{:v 4}]}]}]
+      (is (= [1 2 3 4]
+             (vec (map :v (tree-seq #(seq (:kids %))
+                                    (fn [n] (:kids n))
+                                    tree))))))
+    (is (= [[:leaf]]
+           (vec (tree-seq vector? seq [:leaf])))))
+  (testing "zipper navigation and edits"
+    (let [loc (vector-zip [[:a :b] :c])]
+      (is (= [[:a :b] :c] (zip-node loc)))
+      (is (zip-branch? loc))
+      (is (= [[:a :b] :c] (vec (zip-children loc))))
+      (let [down (zip-down loc)
+            right (zip-right down)]
+        (is (= [:a :b] (zip-node down)))
+        (is (some? (zip-path down)))
+        (is (= [] (vec (zip-lefts down))))
+        (is (= [:c] (vec (zip-rights down))))
+        (is (= :c (zip-node right)))
+        (is (= [[:a :b] :x] (zip-root (zip-replace right :x))))
+        (is (= [[:a :b] :x :c] (zip-root (zip-insert-left right :x))))
+        (is (= [[:a :b] :c :x] (zip-root (zip-insert-right right :x))))
+        (is (= [[:q :r] :c]
+               (zip-root (zip-edit down (fn [_] [:q :r])))))
+        (is (= [[:start :a :b] :c]
+               (zip-root (zip-insert-child down :start))))
+        (is (= [[:a :b :end] :c]
+               (zip-root (zip-append-child down :end))))
+        (is (= [[:a :b]] (zip-root (zip-remove right)))))
+      (let [seq-values
+            (loop [p loc acc | |]
+              (if (zip-end? p)
+                acc
+                (recur (zip-next p) (conj acc (zip-node p)))))]
+        (is (= | [[:a :b] :c] [:a :b] :a :b :c | seq-values))
+        (is (= :b (zip-node (zip-prev (zip-rightmost (zip-down loc))))))))
+    (let [s (seq-zip (list 1 (list 2 3)))]
+      (is (= (list 9 (list 2 3))
+             (zip-root (zip-replace (zip-down s) 9)))))))
+
 (deftest expect-exception-form
   (testing "throw is caught and message is matched"
     (expect-exception (throw "nope") "nope")
@@ -2200,6 +2259,16 @@
   (testing "math abs regex compile character long"
     (is (= 3 (math/abs -3)))
     (is (re-matches (regex/compile "^he.*o$") "hello"))
+    (is (= "12" (re-find (re-pattern "\\d+") "ab12cd")))
+    (is (= ["hello" "he" "llo"] (re-find (re-pattern "(he)(llo)") "xxhelloyy")))
+    (is (nil? (re-find (re-pattern "\\d+") "abc")))
+    (is (= [["a-1" "a" "1"] ["b-22" "b" "22"]]
+           (re-seq (re-pattern "(\\w+)-(\\d+)") "a-1 b-22")))
+    (is (= ["1" "22"] (re-seq (re-pattern "\\d+") "a1b22")))
+    (is (= [["b" nil] ["b" nil]]
+           (re-seq (re-pattern "(a)?b") "b b")))
+    (is (nil? (re-seq (re-pattern "z+") "a1b22")))
+    (expect-exception (re-pattern "(?<=a)b") "regex/compile failed")
     (is (= "HI" (character/toUpperCase "hi")))
     (is (= 42 (long/parse "42"))))
   (testing "dates"

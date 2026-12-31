@@ -68,8 +68,30 @@
       (is (= 1 (deref a)))
       (is (= 9 (reset! a 9)))
       (is (= 9 (deref a)))
-      (is (= 10 (swap! a + 1)))
-      (is (= 10 (deref a))))))
+      (is (= true (compare-and-set! a 9 10)))
+      (is (= false (compare-and-set! a 9 11)))
+      (is (= 10 (deref a)))
+      (is (= 11 (swap! a + 1)))
+      (is (= 11 (deref a))))))
+
+(deftest atom-compare-and-set-identity
+  (testing "compare-and-set! compares reference values by identity"
+    (let [a (atom (conj | | 1))]
+      (is (= false (compare-and-set! a (conj | | 1) | 2 |)))
+      (is (= true (compare-and-set! a (deref a) | 2 |)))
+      (is (= | 2 | (deref a)))))
+  (testing "compare-and-set! distinguishes immediate value types"
+    (let [a (atom 1)]
+      (is (= false (compare-and-set! a 1.0 2)))
+      (is (= 1 (deref a)))))
+  (testing "compare-and-set! can match nil"
+    (let [a (atom)]
+      (is (= true (compare-and-set! a nil :set)))
+      (is (= :set (deref a)))))
+  (testing "compare-and-set! validates its arguments"
+    (expect-exception (compare-and-set! 1 1 2) "atom")
+    (expect-exception (compare-and-set! (atom 1) 1) "exactly 3")
+    (expect-exception (compare-and-set! (atom 1) 1 2 3) "exactly 3")))
 
 (deftest atom-swap-concurrent
   (testing "swap! is atomic across goroutines"

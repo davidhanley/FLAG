@@ -252,6 +252,10 @@ func BuiltinFunction(name string) Value {
 		return NewFunction(FnRePattern)
 	case "re-matches":
 		return NewFunction(FnReMatches)
+	case "re-find":
+		return NewFunction(FnReFind)
+	case "re-seq":
+		return NewFunction(FnReSeq)
 	case "ex-message":
 		return NewFunction(FnExMessage)
 	case "ex-data":

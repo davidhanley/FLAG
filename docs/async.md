@@ -19,7 +19,7 @@ Policy for Go-backed libs: [go-libraries.md](go-libraries.md). Modules/imports:
  :imports   [["async.lib" :refer [go future sleep
                                   make-channel channel-send channel-receive
                                   channel-close select
-                                  atom deref reset! swap!
+                                  atom deref reset! compare-and-set! swap!
                                   channel-map channel-filter channel-reduce
                                   channel-every? channel-some? channel-lines]]]}
 ```
@@ -56,6 +56,7 @@ Demo and tests: [`examples/concurrency`](../examples/concurrency).
 | `atom` | function | Create an atom (`(atom)` → nil, `(atom x)` → x). No watches |
 | `deref` | function | Current value of an atom |
 | `reset!` | function | Set atom to a value; returns the new value |
+| `compare-and-set!` | function | Atomically set a value if the current value matches by slot identity; returns a boolean |
 | `swap!` | function | `(swap! a f & args)` apply `f` to the old value plus `args`; CAS retry; returns new value |
 | `with-channel` | core macro | Bind channels and close them with `defer` when the body returns |
 | `select` | function | Non-blocking multi-receive; call handlers for ready channels |
@@ -236,12 +237,16 @@ Uncoordinated synchronous state. No watches.
 (def a (atom 0))
 (deref a)          ; 0
 (reset! a 10)      ; 10
-(swap! a + 1)      ; 11
+(compare-and-set! a 10 11) ; true
+(swap! a + 1)      ; 12
 ```
 
 `(atom)` starts as `nil`. `swap!` applies `f` to the current value plus extra
 args and retries if another swap won; `f` may run more than once. `type-of`
-returns `:atom`.
+returns `:atom`. `compare-and-set!` updates the atom only when its current value
+matches the expected value by slot identity: immediate values match by type and
+value, while reference values must be the same object. It returns `true` when
+the update succeeds and `false` without changing the atom on a mismatch.
 
 ---
 
