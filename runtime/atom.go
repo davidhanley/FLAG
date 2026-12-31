@@ -64,6 +64,22 @@ func Reset(atom, v Value) Value {
 	return v
 }
 
+// CompareAndSet replaces the atom's value when it matches old. Values match
+// using the same slot identity used by Swap's retry loop.
+func CompareAndSet(atom, old, neu Value) Value {
+	if !isType[*atomImpl](atom) {
+		panic(fmt.Sprintf("compare-and-set! expects an atom, got %s", atom.String()))
+	}
+	a := atom.AtomObject()
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if !valueSlotEq(a.v, old) {
+		return FalseValue
+	}
+	a.v = neu
+	return TrueValue
+}
+
 // Swap applies f to the current value plus extra args, CAS-retrying until it
 // stores the result. Returns the new value. f may run more than once.
 func Swap(args ...Value) Value {

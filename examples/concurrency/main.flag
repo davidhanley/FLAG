@@ -2,7 +2,7 @@
  :imports   [["async.lib" :refer [go future sleep
                                   make-channel channel-send channel-receive
                                   channel-close select
-                                  atom deref reset! swap!
+                                  atom deref reset! compare-and-set! swap!
                                   channel-some? channel-every?
                                   channel-map channel-filter channel-reduce
                                   channel-lines go-run future-run]]]}

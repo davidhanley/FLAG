@@ -14,7 +14,16 @@
            split-at split-with cycle reductions frequencies butlast
            reduce-kv
            every? every-pred some-fn max-key zipmap select-keys
-           merge merge-with sort]}
+           merge merge-with sort
+           walk prewalk postwalk tree-seq
+           zipper seq-zip vector-zip
+           zip-node zip-branch? zip-children zip-make-node
+           zip-path zip-lefts zip-rights
+           zip-down zip-up zip-root
+           zip-right zip-rightmost zip-left zip-leftmost
+           zip-insert-left zip-insert-right zip-replace zip-edit
+           zip-insert-child zip-append-child
+           zip-next zip-prev zip-end? zip-remove]}
 
 (defmacro when [test & body]
   (if test (do body)))
@@ -44,10 +53,10 @@
      (let [and-tmp x]
        (if and-tmp (and y rest) and-tmp)))))
 
-(defn inc [x]
+(defn inc "Add 1 to x." [x]
   (+ x 1))
 
-(defn dec [x]
+(defn dec "Subtract 1 from x." [x]
   (- x 1))
 
 (defmacro not= [a b]
@@ -234,7 +243,7 @@
 (defmacro not [x]
   (if x false true))
 
-(defn identity [x] x)
+(defn identity "Return x unchanged." [x] x)
 
 (defn constantly [x]
   (fn [& rest] (do rest x)))
@@ -318,6 +327,15 @@
 (defn map? [x]
   (or (= (type-of x) :map)
       (= (type-of x) :record)))
+
+(defn date? [x]
+  (= (type-of x) :date))
+
+(defn datetime? [x]
+  (= (type-of x) :datetime))
+
+(defn duration? [x]
+  (= (type-of x) :duration))
 
 (defn vector? [x]
   (= (type-of x) :vector))
@@ -515,21 +533,21 @@
     []
     (if (not (pos? n))
       (repeat (first coll))
-      (loop [xs coll acc []]
+      (loop [xs coll acc (transient [])]
         (if (or (nil? xs) (empty? xs))
-          acc
-          (recur (drop n xs) (conj acc (first xs))))))))
+          (persistent! acc)
+          (recur (drop n xs) (conj! acc (first xs))))))))
 
 (defn split-at [n coll]
   [(take n coll) (drop n coll)])
 
 (defn split-with [pred coll]
-  (loop [xs coll acc []]
+  (loop [xs coll acc (transient [])]
     (if (or (nil? xs) (empty? xs))
-      [acc xs]
+      [(persistent! acc) xs]
       (if (pred (first xs))
-        (recur (rest xs) (conj acc (first xs)))
-        [acc xs]))))
+        (recur (rest xs) (conj! acc (first xs)))
+        [(persistent! acc) xs]))))
 
 (defn cycle [coll]
   (if (or (nil? coll) (empty? coll))
@@ -657,3 +675,242 @@
   ([coll] (sort-by identity coll))
   ([comp coll] (sort-by identity comp coll)))
 
+(defn walk [inner outer form]
+  (outer
+   (let [t (type-of form)]
+     (cond
+       (= t :list) (apply list (map inner form))
+       (= t :array) (vec (map inner form))
+       (= t :vector) (reduce (fn [acc x] (conj acc x)) | | (map inner form))
+       (= t :set) (reduce conj #{} (map inner form))
+       (= t :map) (reduce (fn [m entry]
+                            (assoc m
+                                   (inner (first entry))
+                                   (inner (val entry))))
+                          {}
+                          form)
+       (= t :record) (reduce (fn [m entry]
+                               (conj m
+                                     [(inner (first entry))
+                                      (inner (val entry))]))
+                             form
+                             form)
+       (sequential? form) (map inner form)
+       :else form))))
+
+(defn postwalk [f form]
+  (walk (partial postwalk f) f form))
+
+(defn prewalk [f form]
+  (walk (partial prewalk f) identity (f form)))
+
+(defn tree-seq-node [branch? children node]
+  (cons node
+        (if (branch? node)
+          (mapcat (fn [child]
+                    (tree-seq-node branch? children child))
+                  (children node))
+          [])))
+
+(defn tree-seq [branch? children root]
+  (tree-seq-node branch? children root))
+
+(defn zipper [branch? children make-node root]
+  {:node      root
+   :path      nil
+   :branch?   branch?
+   :children  children
+   :make-node make-node
+   :end?      false})
+
+(defn seq-zip [root]
+  (zipper sequential?
+          seq
+          (fn [_node children] (apply list children))
+          root))
+
+(defn vector-zip [root]
+  (zipper (fn [node]
+            (let [t (type-of node)]
+              (or (= t :array) (= t :vector))))
+          seq
+          (fn [_node children] (vec children))
+          root))
+
+(defn zip-node [loc]
+  (:node loc))
+
+(defn zip-branch? [loc]
+  ((:branch? loc) (:node loc)))
+
+(defn zip-children [loc]
+  ((:children loc) (:node loc)))
+
+(defn zip-make-node [loc node children]
+  ((:make-node loc) node children))
+
+(defn zip-path [loc]
+  (:path loc))
+
+(defn zip-lefts [loc]
+  (reverse (:l (:path loc))))
+
+(defn zip-rights [loc]
+  (:r (:path loc)))
+
+(defn zip-end? [loc]
+  (:end? loc))
+
+(defn zip-mark-changed [path]
+  (if path
+    (assoc path :changed? true)
+    nil))
+
+(defn zip-down [loc]
+  (if (zip-branch? loc)
+    (let [cs (seq (zip-children loc))]
+      (when cs
+        (let [path (:path loc)]
+          (assoc loc
+                 :node (first cs)
+                 :path {:l []
+                        :pnodes (cons (zip-node loc) (:pnodes path))
+                        :ppath path
+                        :r (next cs)
+                        :changed? false}
+                 :end? false))))
+    nil))
+
+(defn zip-up [loc]
+  (let [path (:path loc)]
+    (when path
+      (let [pnodes (:pnodes path)
+            parent (first pnodes)
+            changed? (:changed? path)
+            ppath (:ppath path)
+            node (zip-node loc)
+            parent-node (if changed?
+                          (zip-make-node loc
+                                         parent
+                                         (concat (reverse (:l path))
+                                                 (cons node (:r path))))
+                          parent)
+            up-path (if changed?
+                      (zip-mark-changed ppath)
+                      ppath)]
+        (assoc loc :node parent-node :path up-path :end? false)))))
+
+(defn zip-root [loc]
+  (loop [p loc]
+    (let [up (zip-up p)]
+      (if up
+        (recur up)
+        (zip-node p)))))
+
+(defn zip-right [loc]
+  (let [path (:path loc)]
+    (when (and path (seq (:r path)))
+      (assoc loc
+             :node (first (:r path))
+             :path (assoc path
+                          :l (cons (zip-node loc) (:l path))
+                          :r (next (:r path)))
+             :end? false))))
+
+(defn zip-rightmost [loc]
+  (loop [p loc]
+    (let [r (zip-right p)]
+      (if r
+        (recur r)
+        p))))
+
+(defn zip-left [loc]
+  (let [path (:path loc)]
+    (when (and path (seq (:l path)))
+      (assoc loc
+             :node (first (:l path))
+             :path (assoc path
+                          :l (next (:l path))
+                          :r (cons (zip-node loc) (:r path)))
+             :end? false))))
+
+(defn zip-leftmost [loc]
+  (loop [p loc]
+    (let [l (zip-left p)]
+      (if l
+        (recur l)
+        p))))
+
+(defn zip-insert-left [loc item]
+  (let [path (:path loc)]
+    (if path
+      (assoc loc :path (assoc path :l (cons item (:l path)) :changed? true))
+      (throw "zip-insert-left at top"))))
+
+(defn zip-insert-right [loc item]
+  (let [path (:path loc)]
+    (if path
+      (assoc loc :path (assoc path :r (cons item (:r path)) :changed? true))
+      (throw "zip-insert-right at top"))))
+
+(defn zip-replace [loc node]
+  (assoc loc :node node :path (zip-mark-changed (:path loc)) :end? false))
+
+(defn zip-edit [loc f & args]
+  (zip-replace loc (apply f (zip-node loc) args)))
+
+(defn zip-insert-child [loc item]
+  (if (zip-branch? loc)
+    (zip-replace loc (zip-make-node loc (zip-node loc) (cons item (zip-children loc))))
+    (throw "zip-insert-child on leaf")))
+
+(defn zip-append-child [loc item]
+  (if (zip-branch? loc)
+    (zip-replace loc (zip-make-node loc (zip-node loc) (concat (zip-children loc) [item])))
+    (throw "zip-append-child on leaf")))
+
+(defn zip-next [loc]
+  (if (zip-end? loc)
+    loc
+    (if-let [down (zip-down loc)]
+      down
+      (if-let [right (zip-right loc)]
+        right
+        (loop [p loc]
+          (if-let [up (zip-up p)]
+            (if-let [r (zip-right up)]
+              r
+              (recur up))
+            (assoc p :end? true)))))))
+
+(defn zip-prev [loc]
+  (if-let [left (zip-left loc)]
+    (loop [p left]
+      (if (zip-branch? p)
+        (if-let [down (zip-down p)]
+          (recur (zip-rightmost down))
+          p)
+        p))
+    (zip-up loc)))
+
+(defn zip-remove [loc]
+  (let [path (:path loc)]
+    (if (nil? path)
+      (throw "zip-remove at top")
+      (if (seq (:l path))
+        (let [left-loc (assoc loc
+                              :node (first (:l path))
+                              :path (assoc path :l (next (:l path)) :changed? true)
+                              :end? false)]
+          (loop [p left-loc]
+            (if (zip-branch? p)
+              (if-let [down (zip-down p)]
+                (recur (zip-rightmost down))
+                p)
+              p)))
+        (let [pnodes (:pnodes path)
+              parent (first pnodes)
+              ppath (:ppath path)
+              parent-node (zip-make-node loc parent (:r path))
+              up-path (zip-mark-changed ppath)]
+          (assoc loc :node parent-node :path up-path :end? false))))))

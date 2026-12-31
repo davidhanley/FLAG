@@ -3,7 +3,7 @@
 ;;   {:imports [["async.lib" :refer [go future sleep
 ;;                                    make-channel channel-send channel-receive
 ;;                                    channel-close select
-;;                                    atom deref reset! swap!
+;;                                    atom deref reset! compare-and-set! swap!
 ;;                                    channel-map channel-filter channel-reduce
 ;;                                    channel-every? channel-some? channel-lines]]]}
 ;;
@@ -12,7 +12,7 @@
 {:namespace "async"
  :exports   [go future go-run future-run future-piped-run
              sleep make-channel channel-send channel-receive channel-close select
-             atom deref reset! swap!
+             atom deref reset! compare-and-set! swap!
              channel-map channel-filter channel-reduce channel-every? channel-some? channel-lines]
  :go-exports {go-run          "async/go-run"
               future-run      "async/future-run"
@@ -30,6 +30,7 @@
               atom            "async/atom"
               deref           "async/deref"
               reset!          "async/reset!"
+              compare-and-set! "async/compare-and-set!"
               swap!           "async/swap!"}}
 
 (defmacro go

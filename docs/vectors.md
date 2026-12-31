@@ -4,7 +4,7 @@ Part of **[The FLAG Book](flag-book.md)**.
 
 FLAG vectors (`| 1 2 3 |`, `vector?`) are a **Clojure-style 32-way trie plus
 tail**, not a Go slice. Arrays (`[]`) stay slices: cheap to share a prefix,
-expensive to `conj`. Vectors are for cheap **append**, **pop** (end), and
+illegal to persistent-`conj` (use a transient or a vector). Vectors are for cheap **append**, **pop** (end), and
 **assoc** at an index.
 
 This is FLAG-owned code in `runtime/vector_tree.go`. It is not the HAMT
@@ -42,6 +42,6 @@ and mutates owned nodes in place (same session stamp as the HAMT).
 
 | | Array `[]` | Vector `\| \|` |
 |---|---|---|
-| Persistent `conj` | copies every time | O(log₃₂ n) path / tail |
+| Persistent `conj` | error (use `conj!` / vector) | O(log₃₂ n) path / tail |
 | Transient | growable slice, min cap 8 | trie + 32-slot tail |
 | `rest` / `drop` | slice share | offset view over the trie |

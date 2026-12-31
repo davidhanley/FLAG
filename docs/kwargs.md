@@ -18,7 +18,13 @@ is allocated.
 ## Rules
 
 - Even number of extra args (else panic: `"keyword arguments expect even key/value pairs"`).
-- Unknown keys are ignored.
+- At a direct call to a known same-compilation `defn`, FLAG checks the keyword
+  sequence while compiling. An odd sequence and an unknown literal key produce
+  compiler warnings; compilation continues.
+- Computed keys cannot be checked by the compiler. Through `apply`, another
+  dynamic callee, or otherwise unknown signatures, the compiler stays silent.
+- Unknown keys are ignored by runtime `KWGet`; runtime keeps the even-length
+  check.
 - `:or {c 0}` uses the default when the key is absent.
 - `:as m` **does** build a map (only if you ask).
 - `& xs` is still an array (unchanged).
@@ -135,4 +141,3 @@ func mixed(args ...flagrt.Value) flagrt.Value {
   returns `(rest, kvs)` where `kvs` is `nil` if no sentinel
 - `flagrt.StripLeadingAmpersand(kvs)` — removes leading `&` if present;
   used by kwargs-only callees to tolerate optional `&`
-

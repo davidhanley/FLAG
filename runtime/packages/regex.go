@@ -15,6 +15,11 @@ const (
 )
 
 func CompileRegex(pattern string, flags ...int64) func(string) bool {
+	re := CompileRegexExpr(pattern, flags...)
+	return re.MatchString
+}
+
+func CompileRegexExpr(pattern string, flags ...int64) *regexp.Regexp {
 	if len(flags) > 1 {
 		panic("regex/compile expects pattern and optional flags")
 	}
@@ -25,7 +30,7 @@ func CompileRegex(pattern string, flags ...int64) func(string) bool {
 	if err != nil {
 		panic("regex/compile failed: " + err.Error())
 	}
-	return re.MatchString
+	return re
 }
 
 func applyRegexFlags(pattern string, flags int64) string {

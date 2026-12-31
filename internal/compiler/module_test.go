@@ -530,6 +530,7 @@ func TestProjectExportsSkipsPrivateMacrosAndPrologue(t *testing.T) {
  :imports ["math.flag"]
  :exports [answer]}
 (defn answer [] (math/add 40 2))
+(def scratch 1)
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -542,7 +543,7 @@ func TestProjectExportsSkipsPrivateMacrosAndPrologue(t *testing.T) {
 	for _, export := range exports {
 		got[export.QualName] = export
 	}
-	if len(got) != 2 {
+	if len(got) != 3 {
 		t.Fatalf("exports: %#v", exports)
 	}
 	add := got["math/add"]
@@ -553,10 +554,42 @@ func TestProjectExportsSkipsPrivateMacrosAndPrologue(t *testing.T) {
 	if answer.Package != "main" || !answer.Main || answer.GoIdent != "Answer" {
 		t.Fatalf("main/answer: %#v", answer)
 	}
+	scratch := got["main/scratch"]
+	if scratch.FlagName != "scratch" || scratch.GoIdent != "scratch" || !scratch.Main {
+		t.Fatalf("main/scratch: %#v", scratch)
+	}
 	for _, forbidden := range []string{"math/hidden", "math/twice!", "prologue/inc"} {
 		if _, ok := got[forbidden]; ok {
 			t.Fatalf("unexpected export %s in %#v", forbidden, exports)
 		}
+	}
+}
+
+func TestProjectExportsIncludesEntryDefsWithoutExports(t *testing.T) {
+	dir := t.TempDir()
+	main := filepath.Join(dir, "main.flag")
+	if err := os.WriteFile(main, []byte(`{:namespace "frs"
+ :imports []}
+(def fractions [1 2 3])
+(defn get-scores-list [base] base)
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	exports, err := ProjectExports(main)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]ProjectExport{}
+	for _, export := range exports {
+		got[export.QualName] = export
+	}
+	fractions := got["frs/fractions"]
+	if fractions.FlagName != "fractions" || fractions.GoIdent != "fractions" || !fractions.Main {
+		t.Fatalf("frs/fractions: %#v", fractions)
+	}
+	scores := got["frs/get-scores-list"]
+	if scores.FlagName != "get-scores-list" || !scores.Main {
+		t.Fatalf("frs/get-scores-list: %#v", scores)
 	}
 }
 

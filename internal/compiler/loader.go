@@ -1,6 +1,7 @@
 package compiler
 
 import (
+	flaglibs "flag-lang/libraries"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -89,13 +90,18 @@ func loadProgramGo(entryPath string) (*Program, error) {
 // resolveImportPath resolves an import path relative to the importing file,
 // the working directory, and project libraries/ directories (for "burp.lib").
 func resolveImportPath(importerPath, importPath string) (string, error) {
-	return flagResolveImportPath(importerPath, importPath)
+	return resolveImportPathGo(importerPath, importPath)
 }
 
 func resolveImportPathGo(importerPath, importPath string) (string, error) {
 	importPath = strings.TrimSpace(importPath)
 	if importPath == "" {
 		return "", fmt.Errorf("empty import path")
+	}
+	if bundled, ok, err := materializeBundledImport(importPath); err != nil {
+		return "", err
+	} else if ok {
+		return bundled, nil
 	}
 
 	candidates := []string{}
@@ -137,6 +143,32 @@ func resolveImportPathGo(importerPath, importPath string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("not found (tried %s)", strings.Join(tried, ", "))
+}
+
+func materializeBundledImport(importPath string) (string, bool, error) {
+	data, ok := flaglibs.ReadBundledModule(importPath)
+	if !ok {
+		return "", false, nil
+	}
+	cacheRoot := bundledLibCacheDir()
+	target := filepath.Join(cacheRoot, filepath.FromSlash(importPath))
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return "", true, fmt.Errorf("create bundled library cache: %w", err)
+	}
+	if current, err := os.ReadFile(target); err == nil && string(current) == string(data) {
+		return target, true, nil
+	}
+	if err := os.WriteFile(target, data, 0o644); err != nil {
+		return "", true, fmt.Errorf("write bundled library cache: %w", err)
+	}
+	return target, true, nil
+}
+
+func bundledLibCacheDir() string {
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		return filepath.Join(home, ".flag", "bundled-libraries")
+	}
+	return filepath.Join(os.TempDir(), ".flag-bundled-libraries")
 }
 
 var (

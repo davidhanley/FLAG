@@ -35,6 +35,34 @@ func TestAtomSwap(t *testing.T) {
 	}
 }
 
+func TestAtomCompareAndSet(t *testing.T) {
+	a := Atom(NewLong(7))
+	if got := CompareAndSet(a, NewLong(7), NewLong(9)); !IsTruthy(got) {
+		t.Fatalf("compare-and-set! should succeed: got %v", got.String())
+	}
+	if got := Deref(a); !isType[longImpl](got) || got.Long() != 9 {
+		t.Fatalf("value after successful compare-and-set!: got %v", got.String())
+	}
+	if got := CompareAndSet(a, NewLong(7), NewLong(11)); IsTruthy(got) {
+		t.Fatalf("compare-and-set! should fail on mismatch: got %v", got.String())
+	}
+	if got := Deref(a); !isType[longImpl](got) || got.Long() != 9 {
+		t.Fatalf("value after failed compare-and-set!: got %v", got.String())
+	}
+	if got := CompareAndSet(a, NewDouble(9), NewLong(11)); IsTruthy(got) {
+		t.Fatalf("compare-and-set! should distinguish immediate value types")
+	}
+
+	initial := NewString("same")
+	a = Atom(initial)
+	if got := CompareAndSet(a, NewString("same"), NewString("different")); IsTruthy(got) {
+		t.Fatalf("compare-and-set! should compare references by identity")
+	}
+	if got := CompareAndSet(a, initial, NewString("changed")); !IsTruthy(got) {
+		t.Fatalf("compare-and-set! should succeed for the same reference")
+	}
+}
+
 func TestAtomSwapConcurrent(t *testing.T) {
 	a := Atom(NewLong(0))
 	inc := NewFunction(func(args ...Value) Value {
@@ -55,6 +83,28 @@ func TestAtomSwapConcurrent(t *testing.T) {
 	}
 }
 
+func TestAtomCompareAndSetConcurrent(t *testing.T) {
+	a := Atom(NewLong(0))
+	const n = 100
+	var wg sync.WaitGroup
+	wg.Add(n)
+	for i := 0; i < n; i++ {
+		go func() {
+			defer wg.Done()
+			for {
+				old := Deref(a)
+				if IsTruthy(CompareAndSet(a, old, Add(old, NewLong(1)))) {
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	if got := Deref(a); !isType[longImpl](got) || got.Long() != n {
+		t.Fatalf("expected %d, got %v", n, got.String())
+	}
+}
+
 func TestAtomTypeOf(t *testing.T) {
 	if got := TypeOf(Atom()).String(); got != ":atom" {
 		t.Fatalf("type-of atom: %s", got)
@@ -64,6 +114,7 @@ func TestAtomTypeOf(t *testing.T) {
 func TestAtomRejectsNonAtom(t *testing.T) {
 	assertPanics(t, func() { _ = Deref(NewLong(1)) })
 	assertPanics(t, func() { _ = Reset(NewLong(1), NewLong(2)) })
+	assertPanics(t, func() { _ = CompareAndSet(NewLong(1), NewLong(1), NewLong(2)) })
 	assertPanics(t, func() { _ = Swap(NewLong(1), BuiltinFunction("+")) })
 	assertPanics(t, func() { _ = Atom(NewLong(1), NewLong(2)) })
 }

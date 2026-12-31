@@ -1,6 +1,10 @@
 package burp
 
-import "testing"
+import (
+	"bytes"
+	"strings"
+	"testing"
+)
 
 func TestHtmlRendersNestedElements(t *testing.T) {
 	got := Html(
@@ -58,5 +62,98 @@ func TestRawBypassesEscaping(t *testing.T) {
 	want := `<p><strong>raw</strong></p>`
 	if got != want {
 		t.Fatalf("unexpected raw html: %q", got)
+	}
+}
+
+func TestStyleMapRendersAsCSSDeclarations(t *testing.T) {
+	got := Html([]any{
+		":div",
+		map[any]any{
+			":style": map[any]any{
+				":font-size": "12px",
+				":color":     "red",
+			},
+		},
+	})
+
+	if !strings.HasPrefix(got, `<div style="`) || !strings.HasSuffix(got, `"></div>`) {
+		t.Fatalf("unexpected style markup shell: %q", got)
+	}
+	if !strings.Contains(got, `color: red`) || !strings.Contains(got, `font-size: 12px`) {
+		t.Fatalf("expected css declarations in style attr, got %q", got)
+	}
+	if strings.Contains(got, "map[") {
+		t.Fatalf("style attr should not stringify map: %q", got)
+	}
+}
+
+func TestTagTokenAndAttrMapMergeIDAndClass(t *testing.T) {
+	got := Html([]any{
+		":div#token-id.token-a",
+		map[any]any{":id": "map-id", ":class": "token-b map-c"},
+		"ok",
+	})
+	want := `<div id="map-id" class="token-a token-b map-c">ok</div>`
+	if got != want {
+		t.Fatalf("unexpected id/class merge: %q", got)
+	}
+}
+
+func TestBooleanAttrsRenderAsBareOrOmitted(t *testing.T) {
+	got := Html([]any{
+		":input",
+		map[any]any{
+			":disabled": true,
+			":readonly": false,
+			":required": nil,
+			":name":     "n",
+		},
+	})
+	want := `<input disabled name="n">`
+	if got != want {
+		t.Fatalf("unexpected boolean attrs: %q", got)
+	}
+}
+
+func TestHtmlWriterArityStreamsWithoutBuildingString(t *testing.T) {
+	var out bytes.Buffer
+	ret := Html(&out, []any{":p", "stream"})
+	if ret != "" {
+		t.Fatalf("writer arity should return empty string, got %q", ret)
+	}
+	if out.String() != `<p>stream</p>` {
+		t.Fatalf("unexpected streamed html: %q", out.String())
+	}
+}
+
+func TestHtml5WriterArityStreamsWithoutBuildingString(t *testing.T) {
+	var out bytes.Buffer
+	ret := Html5(&out, map[any]any{":lang": "en"}, []any{":body", "ok"})
+	if ret != "" {
+		t.Fatalf("writer arity should return empty string, got %q", ret)
+	}
+	want := `<!DOCTYPE html><html lang="en"><body>ok</body></html>`
+	if out.String() != want {
+		t.Fatalf("unexpected streamed html5: %q", out.String())
+	}
+}
+
+func TestFRSStyleTableSnippet(t *testing.T) {
+	got := Html([]any{
+		":table.results",
+		[]any{
+			":tr",
+			[]any{":th", "Race"},
+			[]any{":th", "Category"},
+		},
+		[]any{
+			":tr",
+			[]any{":td", []any{":span", "FFA Milwaukee 2026"}},
+			[]any{":td", []any{":span", "Power Hour"}},
+		},
+	})
+	want := `<table class="results"><tr><th>Race</th><th>Category</th></tr><tr><td><span>FFA Milwaukee 2026</span></td><td><span>Power Hour</span></td></tr></table>`
+	if got != want {
+		t.Fatalf("unexpected frs-style html: %q", got)
 	}
 }

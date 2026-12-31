@@ -163,9 +163,7 @@ func TestAssocArrayAndVector(t *testing.T) {
 	if got := arr.String(); got != "[1 2 3]" {
 		t.Fatalf("assoc should not mutate original array: %q", got)
 	}
-	if got := (Assoc(NewArray(NewLong(1), NewLong(2)), NewLong(2), NewLong(3))).String(); got != "[1 2 3]" {
-		t.Fatalf("unexpected array assoc append: %q", got)
-	}
+	assertPanics(t, func() { Assoc(NewArray(NewLong(1), NewLong(2)), NewLong(2), NewLong(3)) })
 	if got := (Assoc(NewArray(NewLong(1), NewLong(2)), NewLong(0), NewKeyword("a"), NewLong(1), NewKeyword("b"))).String(); got != "[:a :b]" {
 		t.Fatalf("unexpected multi-pair array assoc: %q", got)
 	}

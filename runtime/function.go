@@ -35,6 +35,28 @@ func Call(fn Value, args ...Value) Value {
 	return fn.impl.apply(fn, args...)
 }
 
+// Call1 is (f a) without a variadic arg slice. Bound-keyword lookups
+// (sex race) go through KeywordGet like compiled (:kw coll).
+func Call1(fn, a Value) Value {
+	if s, ok := fn.impl.(*symbolImpl); ok && s.obj.IsKeyword {
+		return KeywordGet(a, fn)
+	}
+	return fn.impl.apply(fn, a)
+}
+
+// Call2 is (f a b) without a variadic arg slice.
+func Call2(fn, a, b Value) Value {
+	if s, ok := fn.impl.(*symbolImpl); ok && s.obj.IsKeyword {
+		return KeywordGetDefault(a, fn, b)
+	}
+	return fn.impl.apply(fn, a, b)
+}
+
+// Call3 is (f a b c) without a variadic arg slice at the call site.
+func Call3(fn, a, b, c Value) Value {
+	return fn.impl.apply(fn, a, b, c)
+}
+
 func lookupApply(coll Value, args []Value, kind string) Value {
 	if len(args) != 1 && len(args) != 2 {
 		panic(kind + " invocation expects key and optional default")

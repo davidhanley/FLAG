@@ -13,7 +13,9 @@ open Java interop.
 - **Explicit adapters** that unbox FLAG values, call Go, and box results.
 - **Source in, binary out** — libraries are Go modules/packages; `go build`
   compiles and caches for the local OS/arch. No custom `.o` distribution.
-- **Importable FLAG surface** via `.lib` modules (in-tree `libraries/*.lib` or MUSE git libraries; see [modules.md](modules.md) and [muse.md](muse.md)).
+- **Importable FLAG surface** via `.lib` modules — either bundled with the
+  FLAG binary or fetched by MUSE git libraries (see [modules.md](modules.md)
+  and [muse.md](muse.md)).
 
 ## Three layers
 
@@ -21,7 +23,7 @@ open Java interop.
 FLAG user code
     │  import "csv.lib" / "kafka.lib"
     ▼
-FLAG module  (.lib, in-tree or MUSE-fetched)  — :exports, optional thin FLAG wrappers
+FLAG module  (.lib, bundled or MUSE-fetched)  — :exports, optional thin FLAG wrappers
     │
     ▼
 Adapter  (runtime or hand-written binds)  — only layer that imports flag-lang/runtime
@@ -118,11 +120,6 @@ calling the matching pure function. The pure package still has only typed entry 
 ## Layout
 
 ```text
-libraries/
-  burp.lib              # in-tree FLAG surface
-  kafka/
-    kafka.lib
-
 github.com/davidhanley/CSV   # git repo fetched by MUSE
   libraries/csv.lib          # FLAG exports
   read.go, options.go        # pure Go module
@@ -130,8 +127,8 @@ github.com/davidhanley/CSV   # git repo fetched by MUSE
 ```
 
 CSV adapters live in the library repo (`flagbind/`) and are copied into the
-generated Go module. In-tree libraries such as HTTP still keep adapters under
-`runtime/`. Hand-written adapters are preferred when signatures involve options
+generated Go module. Core runtime adapters (for example HTTP plumbing) remain
+under `runtime/`. Hand-written adapters are preferred when signatures involve options
 maps or multi-arity dispatch; simple unary string/int APIs may stay generated.
 
 HTTP follows the same pattern: `http.lib` re-exports a thin wrapper over
@@ -167,7 +164,7 @@ AOT programs should use static adapters and `.lib` imports only.
 1. Write pure Go package + Go tests (no `flag-lang/runtime`).
 2. Define `Options` / constructors with sensible defaults.
 3. Write adapters (unbox / call / box); map FLAG option keywords.
-4. Add `libraries/<name>.lib` (in-tree or a MUSE git repo) with `:exports` and `:go-exports`.
+4. Add `libraries/<name>.lib` in a bundled library set or a MUSE git repo with `:exports` and `:go-exports`.
 5. Document FLAG arities and option keys in `flag-lang.md` or the lib README.
 6. Ensure nothing is ambient without import.
 ```
