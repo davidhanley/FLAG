@@ -7,4 +7,6 @@ hello.go
 tests/*.go
 .flag-build/
 .flag-repl-build/
+.flag-profile-build-*/
+flag-profile/
 examples/FRS/*.go

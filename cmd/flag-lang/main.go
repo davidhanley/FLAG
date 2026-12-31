@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"flag-lang/internal/compiler"
 	"flag-lang/internal/muse"
@@ -40,6 +41,8 @@ func run(args []string) error {
 		return runBuild(args[1:])
 	case "test":
 		return runTest(args[1:])
+	case "profile":
+		return runProfile(args[1:])
 	case "repl":
 		return runRepl(args[1:])
 	case "help", "-h", "--help":
@@ -641,13 +644,16 @@ func tidyGeneratedModule(dir string) error {
 	return nil
 }
 
-func goBuildGenerated(dir, output string, packageMode bool) error {
+func goBuildGenerated(dir, output string, packageMode bool, extraBuildArgs ...string) error {
+	buildArgs := append([]string{"build"}, extraBuildArgs...)
+	buildArgs = append(buildArgs, "-o", output)
 	var cmd *exec.Cmd
 	if packageMode {
-		cmd = exec.Command("go", "build", "-o", output)
+		cmd = exec.Command("go", buildArgs...)
 		cmd.Dir = dir
 	} else {
-		cmd = exec.Command("go", "build", "-o", output, filepath.Join(dir, "main.go"))
+		buildArgs = append(buildArgs, filepath.Join(dir, "main.go"))
+		cmd = exec.Command("go", buildArgs...)
 	}
 	if combined, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("go build failed: %w\n%s", err, strings.TrimSpace(string(combined)))
@@ -658,6 +664,7 @@ func goBuildGenerated(dir, output string, packageMode bool) error {
 func runTest(args []string) error {
 	outputPath := ""
 	inputPath := ""
+	race := false
 
 	for index := 0; index < len(args); index++ {
 		arg := args[index]
@@ -671,6 +678,8 @@ func runTest(args []string) error {
 				return usageError("missing value for %s", arg)
 			}
 			outputPath = args[index]
+		case "-race", "--race":
+			race = true
 		default:
 			if len(arg) > 0 && arg[0] == '-' {
 				return usageError("unknown flag %q", arg)
@@ -717,12 +726,16 @@ func runTest(args []string) error {
 	}
 
 	sourceOffset := 0
+	var buildArgs []string
+	if race {
+		buildArgs = append(buildArgs, "-race")
+	}
 	if pkgMode {
 		linked, err := writePackagesOrInline(tempDir, entryPath, testPaths)
 		if err != nil {
 			return err
 		}
-		if err := goBuildGenerated(tempDir, absOut, linked); err != nil {
+		if err := goBuildGenerated(tempDir, absOut, linked, buildArgs...); err != nil {
 			return err
 		}
 	} else {
@@ -735,7 +748,9 @@ func runTest(args []string) error {
 		if err := os.WriteFile(tempMainPath, goSource, 0o644); err != nil {
 			return fmt.Errorf("write generated Go: %w", err)
 		}
-		cmd := exec.Command("go", "build", "-o", absOut, tempMainPath)
+		cmdArgs := append([]string{"build"}, buildArgs...)
+		cmdArgs = append(cmdArgs, "-o", absOut, tempMainPath)
+		cmd := exec.Command("go", cmdArgs...)
 		if output, err := cmd.CombinedOutput(); err != nil {
 			return fmt.Errorf("go build failed: %w\n%s", err, strings.TrimSpace(string(output)))
 		}
@@ -751,6 +766,321 @@ func runTest(args []string) error {
 	}
 
 	return nil
+}
+
+type profileOptions struct {
+	outputPath  string
+	inputPath   string
+	programArgs []string
+	cpu         bool
+	mem         bool
+	allocs      bool
+	block       bool
+	mutex       bool
+	trace       bool
+	http        string
+	race        bool
+	timeout     time.Duration
+	top         int
+	kindSet     bool
+}
+
+func runProfile(args []string) error {
+	options := profileOptions{
+		timeout: 5 * time.Second,
+		top:     20,
+	}
+	for index := 0; index < len(args); index++ {
+		arg := args[index]
+		switch arg {
+		case "-h", "--help", "help":
+			printUsage()
+			return nil
+		case "-o", "--output":
+			index++
+			if index >= len(args) {
+				return usageError("missing value for %s", arg)
+			}
+			options.outputPath = args[index]
+		case "--cpu":
+			options.cpu = true
+			options.kindSet = true
+		case "--mem":
+			options.mem = true
+			options.kindSet = true
+		case "--allocs":
+			options.allocs = true
+			options.kindSet = true
+		case "--block":
+			options.block = true
+			options.kindSet = true
+		case "--mutex":
+			options.mutex = true
+			options.kindSet = true
+		case "--trace":
+			options.trace = true
+			options.kindSet = true
+		case "--all":
+			options.cpu = true
+			options.mem = true
+			options.allocs = true
+			options.block = true
+			options.mutex = true
+			options.trace = true
+			options.kindSet = true
+		case "--http":
+			index++
+			if index >= len(args) {
+				return usageError("missing value for %s", arg)
+			}
+			options.http = args[index]
+		case "--race":
+			options.race = true
+		case "--timeout":
+			index++
+			if index >= len(args) {
+				return usageError("missing value for %s", arg)
+			}
+			timeout, err := time.ParseDuration(args[index])
+			if err != nil || timeout < 0 {
+				return usageError("invalid timeout %q", args[index])
+			}
+			options.timeout = timeout
+		case "--top":
+			index++
+			if index >= len(args) {
+				return usageError("missing value for %s", arg)
+			}
+			top, err := strconv.Atoi(args[index])
+			if err != nil || top < 0 {
+				return usageError("invalid top count %q", args[index])
+			}
+			options.top = top
+		case "--":
+			options.programArgs = append(options.programArgs, args[index+1:]...)
+			index = len(args)
+		default:
+			if len(arg) > 0 && arg[0] == '-' {
+				return usageError("unknown flag %q", arg)
+			}
+			if options.inputPath != "" {
+				return usageError("profile expects at most one input path; use -- before program arguments")
+			}
+			options.inputPath = arg
+		}
+	}
+
+	if !options.kindSet {
+		options.cpu = true
+		options.mem = true
+	}
+	if options.inputPath == "" {
+		options.inputPath = "."
+	}
+	if options.outputPath == "" {
+		options.outputPath = "flag-profile"
+	}
+
+	inputPath, err := resolveCLIInput(options.inputPath)
+	if err != nil {
+		return err
+	}
+	outputDir, err := filepath.Abs(options.outputPath)
+	if err != nil {
+		return fmt.Errorf("resolve profile output: %w", err)
+	}
+	if err := os.MkdirAll(outputDir, 0o755); err != nil {
+		return fmt.Errorf("create profile output dir: %w", err)
+	}
+
+	tempDir, err := os.MkdirTemp(".", ".flag-profile-build-*")
+	if err != nil {
+		return fmt.Errorf("create temp profile build dir: %w", err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	entryPath, packageEntry, err := resolvePackageBuildEntry(inputPath)
+	if err != nil {
+		return err
+	}
+	pkgMode := false
+	if packageEntry {
+		pkgMode, err = writePackagesOrInline(tempDir, entryPath, nil)
+		if err != nil {
+			return err
+		}
+	} else {
+		goSource, err := compileBuildInput(inputPath)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(tempDir, "main.go"), goSource, 0o644); err != nil {
+			return fmt.Errorf("write generated Go: %w", err)
+		}
+	}
+	if err := injectProfileHooks(filepath.Join(tempDir, "main.go")); err != nil {
+		return err
+	}
+
+	absBuildDir, err := filepath.Abs(tempDir)
+	if err != nil {
+		return fmt.Errorf("resolve profile build dir: %w", err)
+	}
+	binaryPath := filepath.Join(absBuildDir, "flag-profile-bin")
+	var buildArgs []string
+	if options.race {
+		buildArgs = append(buildArgs, "-race")
+	}
+	if options.http != "" {
+		buildArgs = append(buildArgs, "-tags", "flagprofilehttp")
+	}
+	if err := goBuildGenerated(absBuildDir, binaryPath, pkgMode, buildArgs...); err != nil {
+		return err
+	}
+
+	profileEnv, profiles := configuredProfileEnv(options, outputDir)
+	cmd := exec.Command(binaryPath, options.programArgs...)
+	cmd.Env = profileEnv
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("start profiled program: %w", err)
+	}
+	runErr := waitForProfile(cmd, options.timeout)
+
+	fmt.Fprintf(os.Stdout, "flag-lang: profiles written to %s\n", outputDir)
+	printProfileSummaries(profiles, options.top)
+	if runErr != nil {
+		return fmt.Errorf("profiled program failed: %w", runErr)
+	}
+	return nil
+}
+
+type profileOutput struct {
+	kind  string
+	path  string
+	trace bool
+}
+
+func configuredProfileEnv(options profileOptions, outputDir string) ([]string, []profileOutput) {
+	used := map[string]string{}
+	outputs := make([]profileOutput, 0, 6)
+	add := func(enabled bool, envName, kind, fileName string, isTrace bool) {
+		if !enabled {
+			return
+		}
+		path := filepath.Join(outputDir, fileName)
+		used[envName] = path
+		outputs = append(outputs, profileOutput{kind: kind, path: path, trace: isTrace})
+	}
+	add(options.cpu, "FLAG_CPU_PROFILE", "cpu", "cpu.pprof", false)
+	add(options.mem, "FLAG_MEM_PROFILE", "heap", "heap.pprof", false)
+	add(options.allocs, "FLAG_ALLOC_PROFILE", "allocs", "allocs.pprof", false)
+	add(options.block, "FLAG_BLOCK_PROFILE", "block", "block.pprof", false)
+	add(options.mutex, "FLAG_MUTEX_PROFILE", "mutex", "mutex.pprof", false)
+	add(options.trace, "FLAG_TRACE", "trace", "trace.out", true)
+	if options.http != "" {
+		used["FLAG_PROFILE_HTTP"] = options.http
+	}
+
+	allNames := map[string]bool{
+		"FLAG_CPU_PROFILE":    true,
+		"FLAG_MEM_PROFILE":    true,
+		"FLAG_ALLOC_PROFILE":  true,
+		"FLAG_BLOCK_PROFILE":  true,
+		"FLAG_MUTEX_PROFILE":  true,
+		"FLAG_TRACE":          true,
+		"FLAG_PROFILE_HTTP":   true,
+		"FLAG_BLOCK_RATE":     true,
+		"FLAG_MUTEX_FRACTION": true,
+	}
+	env := make([]string, 0, len(os.Environ())+len(used))
+	for _, item := range os.Environ() {
+		name, _, _ := strings.Cut(item, "=")
+		if !allNames[name] {
+			env = append(env, item)
+		}
+	}
+	for name, value := range used {
+		env = append(env, name+"="+value)
+	}
+	return env, outputs
+}
+
+func injectProfileHooks(mainPath string) error {
+	source, err := os.ReadFile(mainPath)
+	if err != nil {
+		return fmt.Errorf("read generated main: %w", err)
+	}
+	needle := "\tdefer flagrt.ExitOnPanic()\n"
+	replacement := needle + "\tflagrt.StartProfiles()\n\tdefer flagrt.StopProfiles()\n"
+	if count := strings.Count(string(source), needle); count == 1 {
+		source = []byte(strings.Replace(string(source), needle, replacement, 1))
+	} else if count == 0 {
+		fallback := "func main() {\n"
+		if strings.Count(string(source), fallback) != 1 {
+			return fmt.Errorf("generated main is missing its profile hook insertion point")
+		}
+		hooks := "\tflagrt.StartProfiles()\n\tdefer flagrt.StopProfiles()\n"
+		source = []byte(strings.Replace(string(source), fallback, fallback+hooks, 1))
+	} else {
+		return fmt.Errorf("generated main has %d ExitOnPanic defers; expected one", count)
+	}
+	if err := os.WriteFile(mainPath, source, 0o644); err != nil {
+		return fmt.Errorf("write profile hooks: %w", err)
+	}
+	return nil
+}
+
+func waitForProfile(cmd *exec.Cmd, timeout time.Duration) error {
+	done := make(chan error, 1)
+	go func() {
+		done <- cmd.Wait()
+	}()
+
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case err := <-done:
+		return err
+	case <-timer.C:
+	}
+
+	if err := cmd.Process.Signal(os.Interrupt); err != nil {
+		fmt.Fprintf(os.Stderr, "flag-lang: failed to interrupt timed-out profile: %v\n", err)
+	}
+	grace := time.NewTimer(2 * time.Second)
+	defer grace.Stop()
+	select {
+	case <-done:
+		return nil
+	case <-grace.C:
+		fmt.Fprintln(os.Stderr, "flag-lang: timed-out profile did not exit after SIGINT; killing it (profiles may be incomplete)")
+		_ = cmd.Process.Kill()
+		<-done
+		return nil
+	}
+}
+
+func printProfileSummaries(outputs []profileOutput, top int) {
+	for _, output := range outputs {
+		fmt.Fprintf(os.Stdout, "flag-lang: %s profile: %s\n", output.kind, output.path)
+		if output.trace {
+			fmt.Fprintf(os.Stdout, "flag-lang: view trace with: go tool trace %s\n", output.path)
+			continue
+		}
+		if top == 0 {
+			continue
+		}
+		cmd := exec.Command("go", "tool", "pprof", "-top", "-nodecount="+strconv.Itoa(top), output.path)
+		summary, err := cmd.CombinedOutput()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "flag-lang: could not summarize %s profile: %v\n%s", output.kind, err, summary)
+			continue
+		}
+		fmt.Fprint(os.Stdout, string(summary))
+	}
 }
 
 // packageTestInput is the package-mode entry for `flag-lang test`: one program
@@ -1411,7 +1741,8 @@ func printUsage() {
 	fmt.Fprintln(os.Stderr, "Usage:")
 	fmt.Fprintln(os.Stderr, "  flag-lang compile [-o dir] <input.flag|project.muse>")
 	fmt.Fprintln(os.Stderr, "  flag-lang build [-o output-bin] [input.flag|source-dir|project.muse]")
-	fmt.Fprintln(os.Stderr, "  flag-lang test [-o test-bin] <input.flag|source-dir|project.muse>")
+	fmt.Fprintln(os.Stderr, "  flag-lang test [-race] [-o test-bin] <input.flag|source-dir|project.muse>")
+	fmt.Fprintln(os.Stderr, "  flag-lang profile [-o dir] [--cpu] [--mem] [--allocs] [--block] [--mutex] [--trace] [--all] [--http addr] [--race] [--timeout 5s] [--top 20] [input.flag|source-dir|project.muse] [-- args...]")
 	fmt.Fprintln(os.Stderr, "  flag-lang repl [input.flag|source-dir|project.muse]")
 	fmt.Fprintln(os.Stderr, "  flag-lang repl --connect host:port")
 }

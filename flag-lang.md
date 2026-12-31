@@ -59,6 +59,20 @@ Run tests from a source directory:
 go run ./cmd/flag-lang test path/to/src
 ```
 
+Build a temporary native binary and collect profiles:
+
+### Profile
+
+```bash
+go run ./cmd/flag-lang profile --all -o profiles path/to/src
+go tool pprof -http=:8080 profiles/cpu.pprof
+```
+
+The default profile kinds are CPU and heap. Use `--mem`, `--allocs`, `--block`,
+`--mutex`, `--trace`, or `--all` to select others; see
+[docs/profile.md](docs/profile.md). Pass `-race` to either `flag-lang test` or
+`flag-lang profile` to build with Go's race detector.
+
 Compare FLAG to Clojure on lispy microbenches (FRS-shaped lazy seqs, ratios, maps):
 
 ```bash

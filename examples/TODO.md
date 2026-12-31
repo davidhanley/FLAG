@@ -340,7 +340,7 @@ Positioning line: *a practical Lisp that compiles to Go. Millisecond start,
 - [ ] **WASM target** (`GOOS=js GOARCH=wasm` or WASI) for edge/CLI-in-browser
       playground.
 - [ ] **`//line` completeness**: macros, inlined calls, generated helpers.
-- [ ] **pprof / trace / race detector** wrapped as `flag test -race`,
+- [x] **pprof / trace / race detector** wrapped as `flag test -race`,
       `flag profile`.
 - [ ] **Go fuzz** exposed as `flag fuzz`.
 - [ ] `flag test -fuzz` parity with Go fuzz workflow (seed corpus, reproduce,

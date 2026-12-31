@@ -15,6 +15,9 @@ go run ./cmd/flag-lang test examples/lispbench/work.flag
 go test ./...
 ```
 
+Use `flag-lang test -race` (or `--race`) to build the temporary Smoke harness
+with Go's race detector.
+
 The repo `./test` script runs `go test ./...`, FLAG `tests/`, then
 `scripts/test-stacktrace.sh` (built binaries must print cwd- or MUSE-relative
 FLAG stacks).

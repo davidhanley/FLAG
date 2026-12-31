@@ -67,3 +67,13 @@ This builds `bin/flag-lang` and installs it as `flag` into `/usr/local/bin`
 ```bash
 go run ./cmd/flag-lang test examples/FRS
 ```
+
+Collect CPU and heap profiles, with pprof summaries:
+
+```bash
+go run ./cmd/flag-lang profile examples/hello
+go tool pprof -http=:8080 flag-profile/cpu.pprof
+```
+
+See [docs/profile.md](docs/profile.md) for traces, other profile kinds,
+timeouts, live HTTP profiling, and race-detector builds.
