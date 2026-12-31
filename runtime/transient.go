@@ -68,6 +68,8 @@ func Transient(coll Value) Value {
 		return newTransientMapFromArray(m.pairs())
 	case isType[*mapImpl](coll):
 		return newTransientMapFromHamt(coll.mapPointer().items)
+	case isType[*stringMapImpl](coll):
+		return Transient(stringMapToHAMT(coll))
 	case isType[*setImpl](coll):
 		return newTransientSetFrom(coll.setPointer().items)
 	case isType[*stringImpl](coll):

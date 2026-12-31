@@ -57,6 +57,9 @@
 (defn group-by-name [n]
   (count (group-by :name (athletes n))))
 
+(defn group-by-unique [n]
+  (count (group-by (fn [i] (str i)) (range n))))
+
 (defn mapcat-filter [n]
   (let [xs (athletes n)]
     (count (mapcat (fn [sex]
@@ -368,6 +371,7 @@
   (run-bench "nested-keyword" (fn [] (nested-keyword 200000)))
   (run-bench "assoc-scores" (fn [] (assoc-scores 4000)))
   (run-bench "group-by-name" (fn [] (group-by-name 4000)))
+  (run-bench "group-by-unique" (fn [] (group-by-unique 8000)))
   (run-bench "mapcat-filter" (fn [] (mapcat-filter 4000)))
   (run-bench "sort-by-points" (fn [] (sort-by-points 4000)))
   (run-bench "juxt-keys" (fn [] (juxt-keys 4000)))

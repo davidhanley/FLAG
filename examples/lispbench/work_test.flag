@@ -26,6 +26,7 @@
   (testing "collection pipelines preserve count"
     (is (= 8 (assoc-scores 8)))
     (is (= 8 (group-by-name 8)))
+    (is (= 8 (group-by-unique 8)))
     (is (= 8 (mapcat-filter 8)))
     (is (= 8 (sort-by-points 8)))
     (is (= 8 (juxt-keys 8)))

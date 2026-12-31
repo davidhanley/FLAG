@@ -161,9 +161,11 @@ func (t *Transient[K, V]) Persistent() Map[K, V] {
 
 func newLeaf[K, V any](e *session, h uint64, k K, v V) node[K, V] {
 	bit := bitpos(h, 0)
+	slots := make([]slot[K, V], 1, slotCap(0, e))
+	slots[0] = slot[K, V]{k: k, v: v}
 	return &bitmapNode[K, V]{
 		edit:   e,
 		bitmap: bit,
-		slots:  []slot[K, V]{{k: k, v: v}},
+		slots:  slots,
 	}
 }

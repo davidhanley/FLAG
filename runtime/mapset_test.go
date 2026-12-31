@@ -67,6 +67,16 @@ func TestArrayMapPromotesAtNine(t *testing.T) {
 		t.Fatalf("promoted hash %d != nine hash %d", Hash(promoted), Hash(nine))
 	}
 
+	large := make([]Value, 0, 42)
+	for i := 0; i < 20; i++ {
+		large = append(large, NewString("k"+string(rune('a'+i))), NewLong(int64(i)))
+	}
+	large = append(large, NewString("ka"), NewLong(99))
+	gotLarge := NewMap(large...)
+	if gotLarge.MapLen() != 20 || Get(gotLarge, NewString("ka")).Long() != 99 || Get(gotLarge, NewString("kb")).Long() != 1 {
+		t.Fatalf("hashed compact last-wins: %s", gotLarge)
+	}
+
 	dup := NewMap(NewKeyword("a"), NewLong(1), NewKeyword("a"), NewLong(2))
 	if !isType[*arrayMapImpl](dup) || dup.MapLen() != 1 {
 		t.Fatalf("expected last-wins compact array-map, got %T len=%d", dup.impl, dup.MapLen())

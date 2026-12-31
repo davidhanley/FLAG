@@ -1,7 +1,7 @@
 {:namespace "lispbench"
  :imports [["work.flag" :refer [loop-sum eager-range-sum lazy-range-sum lazy-map-inc
                                 ratio-scores keyword-gets nested-keyword
-                                assoc-scores group-by-name mapcat-filter
+                                assoc-scores group-by-name group-by-unique mapcat-filter
                                 sort-by-points juxt-keys string-pipeline
                                 apply-max frs-score-shape
                                 keyword-call nth-loop mod-loop
@@ -30,6 +30,7 @@
 (run-bench "nested-keyword" (fn [] (nested-keyword 200000)))
 (run-bench "assoc-scores" (fn [] (assoc-scores 4000)))
 (run-bench "group-by-name" (fn [] (group-by-name 4000)))
+(run-bench "group-by-unique" (fn [] (group-by-unique 8000)))
 (run-bench "mapcat-filter" (fn [] (mapcat-filter 4000)))
 (run-bench "sort-by-points" (fn [] (sort-by-points 4000)))
 (run-bench "juxt-keys" (fn [] (juxt-keys 4000)))

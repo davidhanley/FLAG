@@ -24,7 +24,7 @@ func (m *arrayMapImpl) pairs() []Value {
 }
 
 func isHashMap(v Value) bool {
-	return isType[*arrayMapImpl](v) || isType[*mapImpl](v)
+	return isType[*arrayMapImpl](v) || isType[*mapImpl](v) || isType[*stringMapImpl](v)
 }
 
 func isMap(v Value) bool {

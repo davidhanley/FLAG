@@ -5,6 +5,8 @@ import (
 	"sort"
 	"sync"
 	"unicode/utf8"
+
+	"flag-lang/runtime/hamt"
 )
 
 func Map(fn Value, seqs ...Value) Value {
@@ -502,29 +504,155 @@ func Juxt(fns ...Value) Value {
 	})
 }
 
-func GroupBy(fn, coll Value) Value {
-	type groupBucket struct {
-		key Value
-		xs  []Value
+type groupBucket struct {
+	key    Value
+	one    Value
+	xs     []Value
+	hasOne bool
+}
+
+func (g *groupBucket) add(item Value) {
+	if g.xs != nil {
+		g.xs = append(g.xs, item)
+		return
 	}
-	byHash := map[uint64][]int{}
-	groups := []groupBucket{}
+	if !g.hasOne {
+		g.one = item
+		g.hasOne = true
+		return
+	}
+	g.xs = make([]Value, 2, 4)
+	g.xs[0] = g.one
+	g.xs[1] = item
+}
+
+func bucketArray(g groupBucket) Value {
+	if g.xs != nil {
+		return newArrayValue(g.xs, len(g.xs))
+	}
+	if !g.hasOne {
+		return NewArray()
+	}
+	return NewArray(g.one)
+}
+
+func GroupBy(fn, coll Value) Value {
 	keyword := false
 	if s, ok := fn.impl.(*symbolImpl); ok && s.obj.IsKeyword {
 		keyword = true
 	}
+	extract := func(item Value) Value {
+		if keyword {
+			return KeywordGet(item, fn)
+		}
+		return Call(fn, item)
+	}
 	cursor := newSeqCursor(coll)
+	item, ok := cursor.nextOrDone()
+	if !ok {
+		return NewMap()
+	}
+	key := extract(item)
+	hint := 0
+	if remaining, known := cursor.remainingKnown(); known && remaining > 0 {
+		hint = remaining + 1
+	}
+	switch key.impl.(type) {
+	case *stringImpl:
+		return groupByStrings(extract, key, item, cursor, hint)
+	default:
+		if key.impl == longType {
+			return groupByLongs(extract, key, item, cursor, hint)
+		}
+		if s, ok := key.impl.(*symbolImpl); ok && s.obj.IsKeyword {
+			return groupByKeywords(extract, key, item, cursor, hint)
+		}
+		return groupByGeneric(nil, key, item, extract, cursor)
+	}
+}
+
+func groupByStrings(extract func(Value) Value, key, item Value, cursor seqCursor, hint int) Value {
+	groups := make([]groupBucket, 1, hintOr(hint, 8))
+	groups[0] = groupBucket{key: key, one: item, hasOne: true}
+	idx := make(map[string]int, hint)
+	idx[key.impl.(*stringImpl).value] = 0
 	for {
 		item, ok := cursor.nextOrDone()
 		if !ok {
 			break
 		}
-		var key Value
-		if keyword {
-			key = KeywordGet(item, fn)
-		} else {
-			key = Call(fn, item)
+		key = extract(item)
+		s, isStr := key.impl.(*stringImpl)
+		if !isStr {
+			return groupByGeneric(groups, key, item, extract, cursor)
 		}
+		if i, found := idx[s.value]; found {
+			groups[i].add(item)
+			continue
+		}
+		idx[s.value] = len(groups)
+		groups = append(groups, groupBucket{key: key, one: item, hasOne: true})
+	}
+	return groupsToStringMap(groups)
+}
+
+func groupByLongs(extract func(Value) Value, key, item Value, cursor seqCursor, hint int) Value {
+	groups := make([]groupBucket, 1, hintOr(hint, 8))
+	groups[0] = groupBucket{key: key, one: item, hasOne: true}
+	idx := make(map[int64]int, hint)
+	idx[key.Long()] = 0
+	for {
+		item, ok := cursor.nextOrDone()
+		if !ok {
+			break
+		}
+		key = extract(item)
+		if key.impl != longType {
+			return groupByGeneric(groups, key, item, extract, cursor)
+		}
+		n := key.Long()
+		if i, found := idx[n]; found {
+			groups[i].add(item)
+			continue
+		}
+		idx[n] = len(groups)
+		groups = append(groups, groupBucket{key: key, one: item, hasOne: true})
+	}
+	return groupsToMap(groups)
+}
+
+func groupByKeywords(extract func(Value) Value, key, item Value, cursor seqCursor, hint int) Value {
+	groups := make([]groupBucket, 1, hintOr(hint, 8))
+	groups[0] = groupBucket{key: key, one: item, hasOne: true}
+	idx := make(map[*symbolImpl]int, hint)
+	idx[key.impl.(*symbolImpl)] = 0
+	for {
+		item, ok := cursor.nextOrDone()
+		if !ok {
+			break
+		}
+		key = extract(item)
+		s, isKw := key.impl.(*symbolImpl)
+		if !isKw || !s.obj.IsKeyword {
+			return groupByGeneric(groups, key, item, extract, cursor)
+		}
+		if i, found := idx[s]; found {
+			groups[i].add(item)
+			continue
+		}
+		idx[s] = len(groups)
+		groups = append(groups, groupBucket{key: key, one: item, hasOne: true})
+	}
+	return groupsToMap(groups)
+}
+
+func groupByGeneric(groups []groupBucket, key, item Value, extract func(Value) Value, cursor seqCursor) Value {
+	byHash := make(map[uint64][]int, len(groups)+1)
+	for i := range groups {
+		h := Hash(groups[i].key)
+		byHash[h] = append(byHash[h], i)
+	}
+	add := func(key, item Value) {
 		h := Hash(key)
 		found := -1
 		for _, gi := range byHash[h] {
@@ -538,13 +666,92 @@ func GroupBy(fn, coll Value) Value {
 			groups = append(groups, groupBucket{key: key})
 			byHash[h] = append(byHash[h], found)
 		}
-		groups[found].xs = append(groups[found].xs, item)
+		groups[found].add(item)
 	}
-	entries := make([]Value, 0, len(groups)*2)
+	add(key, item)
+	for {
+		next, ok := cursor.nextOrDone()
+		if !ok {
+			break
+		}
+		add(extract(next), next)
+	}
+	return groupsToMap(groups)
+}
+
+func groupsToStringMap(groups []groupBucket) Value {
+	if len(groups) <= arrayMapMax {
+		return groupsToMap(groups)
+	}
+	total := 0
+	for i := range groups {
+		total += bucketLen(groups[i])
+	}
+	flat := make([]Value, total)
+	impls := make([]arrayImpl, len(groups))
+	datas := make([]arrayData, len(groups))
+	items := make(map[string]stringMapEntry, len(groups))
+	off := 0
+	for i := range groups {
+		g := &groups[i]
+		n := copyBucket(flat[off:], g)
+		datas[i].items = flat[off : off+n]
+		impls[i].data = &datas[i]
+		items[g.key.impl.(*stringImpl).value] = stringMapEntry{
+			key: g.key,
+			val: Value{d: packLong(int64(n)), impl: &impls[i]},
+		}
+		off += n
+	}
+	return newStringMap(items)
+}
+
+func bucketLen(g groupBucket) int {
+	if g.xs != nil {
+		return len(g.xs)
+	}
+	if g.hasOne {
+		return 1
+	}
+	return 0
+}
+
+func copyBucket(dst []Value, g *groupBucket) int {
+	if g.xs != nil {
+		copy(dst, g.xs)
+		return len(g.xs)
+	}
+	if g.hasOne {
+		dst[0] = g.one
+		return 1
+	}
+	return 0
+}
+
+func groupsToMap(groups []groupBucket) Value {
+	if len(groups) == 0 {
+		return NewMap()
+	}
+	if len(groups) <= arrayMapMax {
+		kvs := make([]Value, len(groups)*2)
+		for i, g := range groups {
+			kvs[i*2] = g.key
+			kvs[i*2+1] = bucketArray(g)
+		}
+		return newArrayMap(kvs)
+	}
+	tr := hamt.NewMap[Value, Value](Hash, valuesHamtEq).Transient()
 	for _, g := range groups {
-		entries = append(entries, g.key, newArrayValue(g.xs, len(g.xs)))
+		tr.Assoc(g.key, bucketArray(g))
 	}
-	return NewMap(entries...)
+	return newMapValue(tr.Persistent())
+}
+
+func hintOr(hint, fallback int) int {
+	if hint > 0 {
+		return hint
+	}
+	return fallback
 }
 
 func Reduce(fn Value, args ...Value) Value {

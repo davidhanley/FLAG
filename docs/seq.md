@@ -229,8 +229,10 @@ and `coll` is non-empty, Clojure repeats the first item forever (`repeat`).
 
 `(group-by f coll)` is a map from `(f x)` to an array of the `x`s in encounter
 order. Empty/`nil` coll is `{}`. Implemented in Go (`flagrt.GroupBy`): it walks
-a seq cursor, grows per-key slices, then freezes arrays. A keyword `f` uses
-`KeywordGet` (no `Call`).
+a seq cursor, indexes string, long, and keyword keys in native maps (other keys
+use hash + `=`), then freezes arrays. Large all-string results stay a string-keyed
+hash map (`type-of` is still `:map`) instead of a Value HAMT. A keyword `f` uses `KeywordGet`
+(no `Call`).
 
 ```clojure
 (group-by identity [1 2 2])   ;; {1 [1] 2 [2 2]}

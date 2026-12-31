@@ -55,6 +55,83 @@ func TestGroupByIdentityAndKeyword(t *testing.T) {
 	}
 }
 
+func TestGroupByFastPaths(t *testing.T) {
+	ident := NewFunction(func(args ...Value) Value { return args[0] })
+
+	names := make([]Value, 0, 40)
+	for i := 0; i < 20; i++ {
+		names = append(names, NewString("A"+string(rune('a'+i))), NewString("A"+string(rune('a'+i))))
+	}
+	byName := GroupBy(ident, NewArray(names...))
+	if byName.MapLen() != 20 {
+		t.Fatalf("unique strings: %s", byName)
+	}
+	if Get(byName, NewString("Aa")).ArrayLen() != 2 || ArrayGet(Get(byName, NewString("Aa")), 0).StringValue() != "Aa" {
+		t.Fatalf("string group order: %s", Get(byName, NewString("Aa")))
+	}
+	want := NewMap()
+	for i := 0; i < 20; i++ {
+		k := NewString("A" + string(rune('a'+i)))
+		want = Assoc(want, k, NewArray(k, k))
+	}
+	if !Eq(byName, want) {
+		t.Fatalf("string group-by should equal NewMap: %s vs %s", byName, want)
+	}
+	if Assoc(byName, NewString("z"), NewLong(1)).MapLen() != 21 {
+		t.Fatalf("assoc on string group-by map")
+	}
+
+	longs := GroupBy(ident, NewArray(NewLong(1), NewLong(2), NewLong(1), NewLong(3)))
+	if longs.MapLen() != 3 || Get(longs, NewLong(1)).ArrayLen() != 2 {
+		t.Fatalf("long groups: %s", longs)
+	}
+
+	kws := GroupBy(ident, NewArray(NewKeyword("a"), NewKeyword("b"), NewKeyword("a")))
+	if kws.MapLen() != 2 || Get(kws, NewKeyword("a")).ArrayLen() != 2 {
+		t.Fatalf("keyword groups: %s", kws)
+	}
+
+	mixed := GroupBy(ident, NewArray(NewString("a"), NewKeyword("a"), NewString("a")))
+	if mixed.MapLen() != 2 || Get(mixed, NewString("a")).ArrayLen() != 2 {
+		t.Fatalf("mixed fallback: %s", mixed)
+	}
+
+	nilGroup := GroupBy(NewFunction(func(args ...Value) Value { return NilValue }), NewArray(NewLong(1), NewLong(2)))
+	if nilGroup.MapLen() != 1 || Get(nilGroup, NilValue).ArrayLen() != 2 {
+		t.Fatalf("nil key: %s", nilGroup)
+	}
+}
+
+func BenchmarkGroupByUniqueStrings(b *testing.B) {
+	items := make([]Value, 8000)
+	for i := range items {
+		items[i] = NewString("A" + itoa(i))
+	}
+	coll := NewArray(items...)
+	ident := NewFunction(func(args ...Value) Value { return args[0] })
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if GroupBy(ident, coll).MapLen() != 8000 {
+			b.Fatal("len")
+		}
+	}
+}
+
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var buf [16]byte
+	i := len(buf)
+	for n > 0 {
+		i--
+		buf[i] = byte('0' + n%10)
+		n /= 10
+	}
+	return string(buf[i:])
+}
+
 func TestMapSingleSequence(t *testing.T) {
 	double := NewFunction(func(args ...Value) Value {
 		return Add(args[0], args[0])
