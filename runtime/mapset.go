@@ -552,6 +552,12 @@ func Get(coll Value, key Value, notFound ...Value) Value {
 }
 
 func fastGet(coll, key, missing Value) Value {
+	if kvs, ok := litPairs(coll); ok {
+		if value, found := arrayMapLookup(kvs, key); found {
+			return value
+		}
+		return missing
+	}
 	if m, ok := coll.impl.(*arrayMapImpl); ok {
 		if value, found := arrayMapLookup(m.pairs(), key); found {
 			return value
@@ -583,6 +589,9 @@ func MapDissoc(coll Value, keys ...Value) Value {
 }
 
 func (v Value) MapLen() int {
+	if kvs, ok := litPairs(v); ok {
+		return len(kvs) / 2
+	}
 	if isType[*arrayMapImpl](v) {
 		return asImpl[*arrayMapImpl](v, "MapLen").n / 2
 	}
@@ -604,7 +613,18 @@ func (v Value) MapLen() int {
 	panic("MapLen called on non-map Value")
 }
 
+func pairsToEntries(kvs []Value) []MapEntry {
+	entries := make([]MapEntry, len(kvs)/2)
+	for i := 0; i < len(kvs); i += 2 {
+		entries[i/2] = MapEntry{Key: kvs[i], Value: kvs[i+1]}
+	}
+	return entries
+}
+
 func unsortedMapEntries(v Value) []MapEntry {
+	if kvs, ok := litPairs(v); ok {
+		return pairsToEntries(kvs)
+	}
 	if am, ok := v.impl.(*arrayMapImpl); ok {
 		entries := make([]MapEntry, 0, am.n/2)
 		for i := 0; i < am.n; i += 2 {

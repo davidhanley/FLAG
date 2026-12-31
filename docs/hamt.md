@@ -5,7 +5,8 @@ Part of **[The FLAG Book](flag-book.md)**.
 Large FLAG maps and sets are a 32-way **bitmap HAMT** in `runtime/hamt`.
 This is FLAG-owned. It does not use `github.com/benbjohnson/immutable`.
 
-Maps of at most 8 unique keys stay array-maps (`docs/value.md`). The 9th unique
+Maps of at most 8 unique keys stay array-maps (`docs/value.md`), not vectors.
+A compiled literal of at most 8 pairs is an exact-size array-map. The 9th unique
 key promotes to this HAMT. `group-by` of many strings is the exception: it
 builds a string-keyed map (`type-of` still `:map`) and converts to this HAMT
 on `assoc` / `dissoc` / `conj` / `transient`. Unsorted sets are HAMTs

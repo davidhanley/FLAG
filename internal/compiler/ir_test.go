@@ -155,9 +155,14 @@ func TestRenderCollectionCalls(t *testing.T) {
 		t.Fatalf("got %q want %q", got, want)
 	}
 	got = renderIRExpr(rtCall("NewMap", rtCall("NewKeyword", IRString{Value: "a"}), rtCall("NewLong", IRInt{Value: 1})))
-	want = `flagrt.NewMap(flagrt.NewKeyword("a"), flagrt.NewLong(1))`
+	want = `flagrt.NewMapLit1(flagrt.NewKeyword("a"), flagrt.NewLong(1))`
 	if got != want {
 		t.Fatalf("got %q want %q", got, want)
+	}
+	got = renderIRExpr(rtCall("NewMap", IRSpread{Expr: IRIdent{Name: "kvs"}}))
+	want = "flagrt.NewMap(kvs...)"
+	if got != want {
+		t.Fatalf("spread got %q want %q", got, want)
 	}
 }
 

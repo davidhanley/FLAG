@@ -89,7 +89,13 @@ element hashes; maps/sets mix keys and values commutatively. Printing is
 is no `ValueToString`. Records print `{Name:"dave", Age:3}` (no Go type, no
 `flag:` tags); `(doc rec)` reconstructs the `defrecord` form. `Assoc` is `v.impl.assoc(v, entries...)`. Map, array, vector, and
 record override `assoc` (record copies the struct and `Require*`s typed fields). Array-maps store up to 8 pairs in `arrayMapImpl.kvs [16]Value` (one heap object,
-no backing slice). `assoc` of any number of pairs copies that array once
+no backing slice). They are not vectors. Compiled `{k v ...}` of 0–8 pairs is
+`NewMapLit(n, k, v, ...)`. `n` is the pair count. Distinct keyword keys are
+copied into an exact-size array-map (the variadic slice is not retained).
+When the compiler can see those keys are distinct keyword constants it emits
+inlinable `NewMapLit0`–`NewMapLit8` instead, and `(:kw {lit})` becomes
+`KeywordGetLitN`, so a discarded literal can stay on the stack. Other keys, or
+a repeated keyword, fall back to `NewMap` so last-wins still holds. `assoc` of any number of pairs copies that array once
 (last-wins if a key repeats), then promotes to HAMT if the result has more than
 8 unique keys. A no-op (same keys and `=` values) returns the original map.
 Keyword and symbol keys are interned, so assoc/get identity-scan `impl` pointers

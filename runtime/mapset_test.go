@@ -42,7 +42,7 @@ func nKeywordMap(n int) Value {
 
 func TestArrayMapPromotesAtNine(t *testing.T) {
 	empty := NewMap()
-	if !isType[*arrayMapImpl](empty) {
+	if !isMap(empty) || empty.MapLen() != 0 || isType[*mapImpl](empty) {
 		t.Fatalf("expected empty array-map, got %T", empty.impl)
 	}
 
@@ -78,7 +78,7 @@ func TestArrayMapPromotesAtNine(t *testing.T) {
 	}
 
 	dup := NewMap(NewKeyword("a"), NewLong(1), NewKeyword("a"), NewLong(2))
-	if !isType[*arrayMapImpl](dup) || dup.MapLen() != 1 {
+	if !isMap(dup) || isType[*mapImpl](dup) || dup.MapLen() != 1 {
 		t.Fatalf("expected last-wins compact array-map, got %T len=%d", dup.impl, dup.MapLen())
 	}
 	if got := Get(dup, NewKeyword("a")); got.Long() != 2 {

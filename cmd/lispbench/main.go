@@ -30,6 +30,7 @@ var benchWhy = map[string]string{
 	"assoc-scores":          "assoc of :header/:points-scored/:overall-rank (add-scores-and-rank)",
 	"group-by-name":         "group-by :name (compute-sex-results); names repeat every 50",
 	"group-by-unique":       "group-by (str i) over (range n): many unique string keys",
+	"map-literal":           "4-key keyword literal: inlinable NewMapLit4 + KeywordGetLit4",
 	"mapcat-filter":         "mapcat + filter by :sex",
 	"sort-by-points":        "sort-by on maps",
 	"juxt-keys":             "(juxt :name :age) distinct-athletes keys",

@@ -95,6 +95,38 @@ func TestFLAGCompileFormKeywordGet(t *testing.T) {
 	}
 }
 
+func TestFLAGCompileFormMapLiteral(t *testing.T) {
+	n := 0
+	ctx := compileContext{ifTemps: &n, constants: newConstantInterner()}
+	got, err := flagCompileForm(ListExpr{Elements: []Expr{
+		KeywordExpr{Name: "name"},
+		MapExpr{Entries: []Expr{
+			KeywordExpr{Name: "name"}, StringExpr{Value: "A0"},
+			KeywordExpr{Name: "age"}, SymbolExpr{Name: "i"},
+			KeywordExpr{Name: "sex"}, KeywordExpr{Name: "male"},
+			KeywordExpr{Name: "points"}, SymbolExpr{Name: "i"},
+		}},
+	}}, ctx, map[string]exprKind{"i": exprKindValue})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "flagrt.KeywordGetLit4(flagrt.NewMapLit4(flagKw_name, flagStr_A0, flagKw_age, i, flagKw_sex, flagKw_male, flagKw_points, i), flagKw_name)"
+	if got.code != want {
+		t.Fatalf("map literal get\n got %s\nwant %s", got.code, want)
+	}
+
+	got, err = flagCompileForm(MapExpr{Entries: []Expr{
+		KeywordExpr{Name: "a"}, SymbolExpr{Name: "x"},
+		KeywordExpr{Name: "a"}, SymbolExpr{Name: "y"},
+	}}, ctx, map[string]exprKind{"x": exprKindValue, "y": exprKindValue})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.code != "flagrt.NewMapLit(2, flagKw_a, x, flagKw_a, y)" {
+		t.Fatalf("duplicate keys %q", got.code)
+	}
+}
+
 func TestFLAGCompileFormInternsLiterals(t *testing.T) {
 	n := 0
 	ctx := compileContext{ifTemps: &n, constants: newConstantInterner()}

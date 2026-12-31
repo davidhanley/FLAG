@@ -270,6 +270,7 @@ func irExprToFlagValue(ir IRExpr) flagrt.Value {
 			flagrt.NewKeyword("pkg"), flagrt.NewString(e.Pkg),
 			flagrt.NewKeyword("name"), flagrt.NewString(e.Name))
 	case IRCall:
+		e = rewriteMapLitCall(e)
 		return flagIRNode("call",
 			flagrt.NewKeyword("fun"), irExprToFlagValue(e.Fun),
 			flagrt.NewKeyword("args"), irExprsToFlagVector(e.Args))

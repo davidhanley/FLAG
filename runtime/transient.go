@@ -63,6 +63,9 @@ func Transient(coll Value) Value {
 		return Value{impl: &transientVectorImpl{data: tr}}
 	case isType[*listImpl](coll):
 		return newTransientList(coll.listPointer(), coll.ListLen())
+	case isLitMap(coll):
+		kvs, _ := litPairs(coll)
+		return newTransientMapFromArray(kvs)
 	case isType[*arrayMapImpl](coll):
 		m := asImpl[*arrayMapImpl](coll, "transient map")
 		return newTransientMapFromArray(m.pairs())

@@ -60,6 +60,13 @@
 (defn group-by-unique [n]
   (count (group-by (fn [i] (str i)) (range n))))
 
+(defn map-literal [n]
+  (loop [i 0 acc 0]
+    (if (>= i n)
+      acc
+      (recur (inc i)
+             (+ acc (if (:name {:name "A0" :age i :sex :male :points i}) 1 0))))))
+
 (defn mapcat-filter [n]
   (let [xs (athletes n)]
     (count (mapcat (fn [sex]
@@ -372,6 +379,7 @@
   (run-bench "assoc-scores" (fn [] (assoc-scores 4000)))
   (run-bench "group-by-name" (fn [] (group-by-name 4000)))
   (run-bench "group-by-unique" (fn [] (group-by-unique 8000)))
+  (run-bench "map-literal" (fn [] (map-literal 80000)))
   (run-bench "mapcat-filter" (fn [] (mapcat-filter 4000)))
   (run-bench "sort-by-points" (fn [] (sort-by-points 4000)))
   (run-bench "juxt-keys" (fn [] (juxt-keys 4000)))
