@@ -1,7 +1,7 @@
 ;; Included database layer. SQLite is the first driver.
 ;; Policy: docs/db.md
 {:namespace "db"
- :exports   [open close query query-one execute! with-transaction
+ :exports   [open close with-open-db query query-one execute! with-transaction
              begin commit rollback]
  :go-exports {open-host      "db/open"
               close-host     "db/close"
@@ -21,6 +21,16 @@
   "Close a pool. Closing a transaction rolls it back."
   [db]
   (db/close-host db))
+
+(defmacro with-open-db
+  "Bind a pool for body, then close it. defer runs after body, including on throw.
+   Do not name the binding db; that hides the db import."
+  [binding & body]
+  (macro-case (do binding)
+    ([name backend spec]
+     (let [name (db/open backend spec)]
+       (defer (fn [] (db/close name)))
+       (do body)))))
 
 (defn query
   "Run text with positional ? params. Returns a lazy seq of keyword maps.

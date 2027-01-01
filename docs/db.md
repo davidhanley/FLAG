@@ -217,13 +217,16 @@ only API. Do not ship D as the included system.
 The included greeting is:
 
 ```clojure
-(db/open backend spec)
-(db/close db)
-(db/query db text & params-and-opts)
-(db/query-one db text & params-and-opts)
-(db/execute! db text & params-and-opts)
-(db/with-transaction [tx db] body)
+(db/with-open-db [conn backend spec] body)
+(db/query conn text & params-and-opts)
+(db/query-one conn text & params-and-opts)
+(db/execute! conn text & params-and-opts)
+(db/with-transaction [tx conn] body)
 ```
+
+`with-open-db` is the greeting. It expands to `open`, then `defer` of `close`,
+so the pool closes when the block returns or throws. `open` and `close`
+stay exported because that expansion runs in the caller.
 
 That is few functions, keyword options, text queries, map rows. It is enough
 that a SQLite script and a Postgres service share a page of documentation.
@@ -353,12 +356,14 @@ import would fail the Go build.
 {:namespace "app"
  :imports   ["db.lib"]}
 
-(def conn (db/open :sqlite ":memory:"))
-(db/execute! conn "create table person (name text)")
-(db/execute! conn "insert into person (name) values (?)" "dave")
-(db/query conn "select name from person where name = ?" "dave")
+(db/with-open-db [conn :sqlite ":memory:"]
+  (db/execute! conn "create table person (name text)")
+  (db/execute! conn "insert into person (name) values (?)" "dave")
+  (db/query conn "select name from person where name = ?" "dave"))
 ;; lazy seq of {:name "dave"}
-(db/query-one conn "select name from person where name = ?" "missing")
+
+(db/with-open-db [conn :sqlite ":memory:"]
+  (db/query-one conn "select name from person where name = ?" "missing"))
 ;; nil
 ```
 
@@ -367,7 +372,7 @@ Do not bind the handle to the name `db`. The import alias is also `db`, and a lo
 `:memory:` is rewritten to a private `cache=shared` memory DSN so the pool
 is one database. A memory DSN without shared cache uses one connection.
 
-`open` takes `:sqlite` and a DSN. Any other backend throws and names
+`with-open-db` takes `:sqlite` and a DSN. Any other backend throws and names
 `db.lib` as the only linked driver. `?` is passed through; Postgres will
 rewrite it later. `:timeout` is seconds and cancels the driver call.
 `execute!` returns `{:rows-affected n :id ...}` when SQLite reports an id.
