@@ -1090,6 +1090,17 @@ func TestAcceptanceConcurrencyDemo(t *testing.T) {
 	}
 }
 
+// Acceptance: examples/db FLAG tests for the SQLite slice.
+func TestAcceptanceDBFlagTests(t *testing.T) {
+	exampleDir, err := filepath.Abs(filepath.Join("..", "..", "examples", "db"))
+	if err != nil {
+		t.Fatalf("Abs exampleDir: %v", err)
+	}
+	if err := run([]string{"test", exampleDir}); err != nil {
+		t.Fatalf("flag-lang test examples/db: %v", err)
+	}
+}
+
 // Acceptance: examples/http FLAG tests for local server routing and client calls.
 func TestAcceptanceHTTPFlagTests(t *testing.T) {
 	exampleDir, err := filepath.Abs(filepath.Join("..", "..", "examples", "http"))

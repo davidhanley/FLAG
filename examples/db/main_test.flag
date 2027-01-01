@@ -1,0 +1,90 @@
+{:namespace "db-example-test"}
+
+(defn person-ddl [conn]
+  (db/execute! conn "create table person (id integer primary key, name text, score integer)"))
+
+(deftest insert-and-query-is-a-lazy-seq-of-maps
+  (db/with-open-db [conn :sqlite ":memory:"]
+    (person-ddl conn)
+    (is (= 1 (:rows-affected (db/execute! conn "insert into person (name, score) values (?, ?)" "dave" 10))))
+    (is (= 2 (:id (db/execute! conn "insert into person (name, score) values (?, ?)" "ada" 11))))
+    (let [rows (db/query conn "select name, score from person order by name")]
+      (is (= :lazy-list (type-of rows)))
+      (is (= ["ada" "dave"] (map :name rows & :target :array)))
+      (is (= 21 (reduce (fn [n row] (+ n (:score row))) 0 (db/query conn "select score from person")))))))
+
+(deftest query-one-null-and-missing
+  (db/with-open-db [conn :sqlite ":memory:"]
+    (person-ddl conn)
+    (db/execute! conn "insert into person (name, score) values (?, ?)" "dave" nil)
+    (is (= "dave" (:name (db/query-one conn "select name, score from person where name = ?" "dave"))))
+    (is (nil? (:score (db/query-one conn "select score from person where name = ?" "dave"))))
+    (is (nil? (db/query-one conn "select name from person where name = ?" "missing")))))
+
+(deftest into-realizes-and-filter-reduce-work
+  (db/with-open-db [conn :sqlite ":memory:"]
+    (person-ddl conn)
+    (db/execute! conn "insert into person (name, score) values (?, ?)" "a" 1)
+    (db/execute! conn "insert into person (name, score) values (?, ?)" "b" 2)
+    (db/execute! conn "insert into person (name, score) values (?, ?)" "c" 3)
+    (let [rows (db/query conn "select score from person order by score" & :into :array)]
+      (is (= :array (type-of rows)))
+      (is (= [1 3] (filter odd? (map :score rows)))))
+    (is (= :vector (type-of (db/query conn "select score from person" & :into :vector))))))
+
+(deftest transaction-rolls-back-and-commits
+  (db/with-open-db [conn :sqlite ":memory:"]
+    (person-ddl conn)
+    (is (= :rolled
+           (try
+             (db/with-transaction [tx conn]
+               (db/execute! tx "insert into person (name) values (?)" "nope")
+               (throw (ex-info "nope" {})))
+             (catch ExceptionInfo e :rolled))))
+    (is (nil? (db/query-one conn "select name from person")))
+    (db/with-transaction [tx conn]
+      (db/execute! tx "insert into person (name) values (?)" "yes")
+      (is (= "yes" (:name (db/query-one tx "select name from person")))))
+    (is (= "yes" (:name (db/query-one conn "select name from person"))))))
+
+(deftest bad-sql-and-unknown-backend-are-ex-info
+  (db/with-open-db [conn :sqlite ":memory:"]
+    (person-ddl conn)
+    (let [err (try (db/query conn "select from") (catch ExceptionInfo e e))]
+      (is (= :db (:kind (ex-data err))))
+      (is (= :sqlite (:backend (ex-data err))))))
+  (let [err (try
+              (db/with-open-db [conn :postgres "postgres://localhost/app"] :opened)
+              (catch ExceptionInfo e e))]
+    (is (= :db (:kind (ex-data err))))))
+
+(deftest unknown-into-and-timeout-option
+  (db/with-open-db [conn :sqlite ":memory:"]
+    (person-ddl conn)
+    (db/execute! conn "insert into person (name) values (?)" "dave")
+    (is (= "dave" (:name (first (db/query conn "select name from person" & :timeout 5)))))
+    (is (= :bad
+           (try (db/query conn "select 1" & :into :nope) (catch ExceptionInfo e :bad))))))
+
+(deftest with-open-db-closes-on-return-and-throw
+  (let [^{:volatile true} held nil]
+    (db/with-open-db [conn :sqlite ":memory:"]
+      (update! held conn))
+    (is (= :closed (try (db/query-one held "select 1") (catch ExceptionInfo e :closed)))))
+  (let [^{:volatile true} held nil]
+    (is (= :boom
+           (try
+             (db/with-open-db [conn :sqlite ":memory:"]
+               (update! held conn)
+               (throw (ex-info "boom" {})))
+             (catch ExceptionInfo e :boom))))
+    (is (= :closed (try (db/query-one held "select 1") (catch ExceptionInfo e :closed))))))
+
+(deftest sqlite-file-round-trip
+  (let [path (str "/tmp/flag-sqlite-" (rand-int 1000000000) ".db")]
+    (db/with-open-db [conn :sqlite path]
+      (db/execute! conn "create table person (name text)")
+      (db/execute! conn "insert into person (name) values (?)" "dave"))
+    (db/with-open-db [conn :sqlite path]
+      (is (= "dave" (:name (db/query-one conn "select name from person"))))
+      (is (= 1 (count (db/query conn "select name from person" & :into :array)))))))

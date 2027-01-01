@@ -1,0 +1,66 @@
+;; Included database layer. SQLite is the first driver.
+;; Policy: docs/db.md
+{:namespace "db"
+ :exports   [open close with-open-db query query-one execute! with-transaction
+             begin commit rollback]
+ :go-exports {open-host      "db/open"
+              close-host     "db/close"
+              query-host     "db/query"
+              query-one-host "db/query-one"
+              execute-host   "db/execute"
+              begin          "db/begin"
+              commit         "db/commit"
+              rollback       "db/rollback"}}
+
+(defn open
+  "Open a pool. backend is :sqlite. spec is a DSN. :memory: is one private database."
+  [backend spec]
+  (db/open-host backend spec))
+
+(defn close
+  "Close a pool. Closing a transaction rolls it back."
+  [db]
+  (db/close-host db))
+
+(defmacro with-open-db
+  "Bind a pool for body, then close it. defer runs after body, including on throw.
+   Do not name the binding db; that hides the db import."
+  [binding & body]
+  (macro-case (do binding)
+    ([name backend spec]
+     (let [name (db/open backend spec)]
+       (defer (fn [] (db/close name)))
+       (do body)))))
+
+(defn query
+  "Run text with positional ? params. Returns a lazy seq of keyword maps.
+   :into realizes as :array, :vector, :list, :channel, or :lazy-list.
+   :timeout is seconds and cancels the driver call.
+   Consume a seq opened on a transaction before the transaction ends."
+  [db text & params & {:keys [timeout into]}]
+  (db/query-host db text params timeout into))
+
+(defn query-one
+  "Return the first row map, or nil. Closes the result."
+  [db text & params & {:keys [timeout]}]
+  (db/query-one-host db text params timeout))
+
+(defn execute!
+  "Run a statement. Returns {:rows-affected n} and :id when SQLite reports one."
+  [db text & params & {:keys [timeout]}]
+  (db/execute-host db text params timeout))
+
+(defmacro with-transaction
+  "Bind a transaction and commit, or roll back if body throws.
+   A lazy query on the transaction must be consumed before body returns."
+  [binding & body]
+  (macro-case (do binding)
+    ([name source]
+     (let [name (db/begin source)]
+       (try
+         (let [result (do body)]
+           (db/commit name)
+           result)
+         (catch Exception e
+           (db/rollback name)
+           (throw e)))))))

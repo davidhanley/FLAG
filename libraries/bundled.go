@@ -8,11 +8,12 @@ import (
 
 // bundledFS stores language libraries that ship with the FLAG binary.
 //
-//go:embed async.lib http.lib interop.lib stdlib.lib compiler/*.lib
+//go:embed async.lib db.lib http.lib interop.lib stdlib.lib compiler/*.lib
 var bundledFS embed.FS
 
 var bundledModulePaths = []string{
 	"async.lib",
+	"db.lib",
 	"http.lib",
 	"interop.lib",
 	"stdlib.lib",

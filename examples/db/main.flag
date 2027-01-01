@@ -1,0 +1,2 @@
+{:namespace "db-example"
+ :imports   ["db.lib"]}

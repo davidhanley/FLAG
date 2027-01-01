@@ -9,12 +9,18 @@ import (
 )
 
 const libraryAdapterPkg = "flagbind"
+const dbDriverPkg = "dbdrv"
+const dbDriverImport = "flag-lang/libraries/db"
 
 func goBindPkg(host string) string {
-	if strings.HasPrefix(host, "csv/") {
+	switch {
+	case strings.HasPrefix(host, "csv/"):
 		return libraryAdapterPkg
+	case strings.HasPrefix(host, "db/"):
+		return dbDriverPkg
+	default:
+		return runtimeAlias
 	}
-	return runtimeAlias
 }
 
 func goBindSelector(host string) (string, error) {
@@ -48,6 +54,26 @@ func ensureLibraryAdapterImports(pkgs []CompiledPackage) []CompiledPackage {
 				src = keepFlagrtImport(src)
 			}
 			out[i].Source = src
+		}
+	}
+	return ensureDBDriverImports(out)
+}
+
+func ensureDBDriverImports(pkgs []CompiledPackage) []CompiledPackage {
+	out := pkgs
+	needle := []byte(dbDriverPkg + ".")
+	imp := []byte(dbDriverPkg + " \"" + dbDriverImport + "\"")
+	for i, pkg := range out {
+		if !bytes.Contains(pkg.Source, needle) {
+			continue
+		}
+		if bytes.Contains(pkg.Source, []byte(dbDriverImport)) {
+			continue
+		}
+		old := []byte("import (\n")
+		neu := []byte("import (\n\t" + string(imp) + "\n")
+		if bytes.Contains(pkg.Source, old) {
+			out[i].Source = bytes.Replace(pkg.Source, old, neu, 1)
 		}
 	}
 	return out
